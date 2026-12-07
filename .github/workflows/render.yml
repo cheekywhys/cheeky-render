@@ -1,0 +1,68 @@
+name: render
+# Manual cloud render: one clip, silent video only (sound is muxed locally afterwards).
+on:
+  workflow_dispatch:
+    inputs:
+      clip:
+        description: 'clip name (folder name for the result)'
+        required: true
+        default: 'penalty_1'
+      renderer:
+        description: 'render script: node <renderer> <outDir> <width> <fps>'
+        required: true
+        default: 'd2/pen_render.mjs'
+      width:
+        description: 'width, px'
+        required: true
+        default: '1080'
+      height:
+        description: 'height, px (checked against the video)'
+        required: true
+        default: '1920'
+      fps:
+        description: 'frames per second'
+        required: true
+        default: '60'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: npm ci
+        run: npm ci
+      - name: ffmpeg + fonts
+        run: |
+          echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | sudo debconf-set-selections
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg ttf-mscorefonts-installer > /dev/null
+          mkdir -p d2/fonts
+          cp /usr/share/fonts/truetype/msttcorefonts/Arial_Black.ttf d2/fonts/ariblk.ttf
+          ffmpeg -version | head -1
+          which google-chrome
+          google-chrome --version
+      - name: render
+        env:
+          CHROME: /usr/bin/google-chrome
+          MUSIC: /nonexistent
+        run: |
+          start=$(date +%s)
+          node "${{ inputs.renderer }}" out/render "${{ inputs.width }}" "${{ inputs.fps }}"
+          echo "render minutes: $(( ($(date +%s) - start) / 60 ))" | tee out/render/render_time.txt
+          size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 out/render/draft_silent.mp4)
+          echo "video: $size" | tee -a out/render/render_time.txt
+          echo "$size" | grep -q "^${{ inputs.width }},${{ inputs.height }}," || { echo "size mismatch: want ${{ inputs.width }}x${{ inputs.height }}"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.clip }}-${{ inputs.width }}x${{ inputs.height }}-${{ inputs.fps }}
+          path: |
+            out/render/draft_silent.mp4
+            out/render/timeline.json
+            out/render/sheet.jpg
+            out/render/render_time.txt
+          retention-days: 7

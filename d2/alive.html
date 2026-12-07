@@ -1,0 +1,183 @@
+<!doctype html>
+<!-- d2/alive.html — test balls_alive_test (05.12): USA vs Russia on the Diomede Islands, 3.5 s, live balls.
+     The map (style A of scene.html) is rendered ONCE by MapLibre; every frame is then painted on a 1080×1920 canvas
+     (camera = 2D zoom/shake of that map, plus glints, date line, signs, balls, header) and scaled to the output size.
+     window.frame(i) → PNG dataURL of frame i; window.metrics() → per-frame measurements of each ball (painted alone). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../map_test/node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>html,body{margin:0;background:#0B2E7A;overflow:hidden}#map{position:absolute;left:0;top:0;width:1080px;height:1920px}</style>
+</head><body>
+<div id="map"></div>
+<script src="../map_test/node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<script src="art.js"></script>
+<script src="life.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), FPS = +(Q.get('fps') || 60), OW = +(Q.get('w') || 540), OH = OW * 16 / 9, DUR = 3.5;
+const LAND = '#5DBB46', SHELF = '#7CD6FF';
+const { ease, cl, seg, lerp } = ART, { rnd, tremor } = LIFE;
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+window.ready = false;
+const RU_LL = [-169.062, 65.783], US_LL = [-168.935, 65.758], DL = -168.98;
+const R = 243;                      // ball radius at 1080: diameter 486 px = 45 % of the frame width
+const CAM_C = [540, 1290];          // the slow push-in is centred between the balls
+
+(async () => {
+  await ART.init();
+  const style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1556C8' } }] };
+  const gj = (id, file) => style.sources[id] = { type: 'geojson', data: new URL(`data/${file}.json`, location.href).href, tolerance: .25, buffer: 64 };
+  gj('land', 'land'); gj('borders', 'borders'); gj('flags', 'flags');
+  style.sources.dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 13 };
+  const L = l => style.layers.push(l);
+  L({ id: 'depth', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+    -7000, '#0A2F8C', -3500, '#0D3FAE', -1200, '#1452C6', -200, '#1C6AD8', -60, '#2584E2', -25, '#2FA4EA', -8, '#3AB6EC', 0, '#4CC4EE', 30, '#55C8EE'] } });
+  L({ id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': LAND } });
+  L({ id: 'flagsA', type: 'fill', source: 'flags', filter: ['==', ['get', 'pair'], 1], layout: { 'fill-sort-key': ['get', 'k'] }, paint: { 'fill-color': ['get', 'col'] } });
+  L({ id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'viewport',
+    'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 7, .6, 9.5, .3, 11, .12],
+    'hillshade-shadow-color': 'rgba(30,20,70,.55)', 'hillshade-highlight-color': 'rgba(255,248,220,.5)', 'hillshade-accent-color': 'rgba(60,50,40,.25)' } });
+  const zi = (a, b, c, d) => ['interpolate', ['linear'], ['zoom'], 2, a, 5, b, 9, c, 12, d];
+  L({ id: 'shadow', type: 'line', source: 'land', paint: { 'line-color': 'rgba(5,20,70,.45)', 'line-width': zi(5, 8, 12, 16), 'line-blur': zi(5, 8, 12, 16), 'line-translate': [5, 8] } });
+  L({ id: 'shelf1', type: 'line', source: 'land', paint: { 'line-color': SHELF, 'line-opacity': .4, 'line-width': zi(18, 34, 46, 60), 'line-blur': zi(14, 26, 34, 46) } });
+  L({ id: 'shelf2', type: 'line', source: 'land', paint: { 'line-color': '#C4EEFF', 'line-opacity': .55, 'line-width': zi(5, 10, 16, 22), 'line-blur': zi(4, 7, 10, 14) } });
+  L({ id: 'foam', type: 'line', source: 'land', minzoom: 7, paint: { 'line-color': '#FFFFFF', 'line-opacity': .75, 'line-width': zi(0, 0, 4, 6), 'line-offset': zi(0, 0, -7, -10), 'line-blur': 1.5, 'line-dasharray': [3, 2] } });
+  L({ id: 'coast', type: 'line', source: 'land', paint: { 'line-color': '#F4FBFF', 'line-opacity': .9, 'line-width': zi(1.4, 2.4, 3.2, 4) } });
+
+  const map = new maplibregl.Map({ container: 'map', style, center: [-169.0, 65.775], zoom: 11.3, interactive: false, attributionControl: false, fadeDuration: 0,
+    preserveDrawingBuffer: true, renderWorldCopies: true, pixelRatio: 1, maxZoom: 14 });
+  await new Promise(r => map.once('idle', r));
+  // fit: the two contact points 470 px apart, their midpoint at y = 1420 (Russia higher, the USA lower — true geography)
+  { const a = map.project(RU_LL), b = map.project(US_LL), z = map.getZoom() + Math.log2(470 / (b.x - a.x));
+    map.jumpTo({ zoom: z }); const a2 = map.project(RU_LL), b2 = map.project(US_LL), m = [(a2.x + b2.x) / 2, (a2.y + b2.y) / 2];
+    map.jumpTo({ center: map.unproject([540 + (m[0] - 540), 960 + (m[1] - 1420)]) }); }
+  await new Promise(r => map.once('idle', r));
+  const P = ll => { const p = map.project(ll); return [p.x, p.y]; };
+  const ru = P(RU_LL), us = P(US_LL), dlx = P([DL, 65.78])[0];
+  const base = document.createElement('canvas'); base.width = 1080; base.height = 1920; base.getContext('2d').drawImage(map.getCanvas(), 0, 0);
+  const bpx = base.getContext('2d').getImageData(0, 0, 1080, 1920).data;
+  const pxAt = (x, y) => { const i = ((y | 0) * 1080 + (x | 0)) * 4; return [bpx[i], bpx[i + 1], bpx[i + 2]]; };
+  const water = (x, y) => { if (x < 0 || y < 0 || x >= 1080 || y >= 1920) return false; const [r, g, b] = pxAt(x, y); return b > r + 60 && b > g - 10; };
+  // glint positions on the water (fixed on the map), each with its own phase
+  const glints = []; for (let i = 0; i < 400 && glints.length < 70; i++) { const x = hash(i * 3.3) * 1080, y = 300 + hash(i * 7.1) * 1620; if (water(x, y)) glints.push([x, y, hash(i * 1.7)]); }
+  document.getElementById('map').style.display = 'none';
+  const work = document.createElement('canvas'); work.width = 1080; work.height = 1920; const c = work.getContext('2d');
+  const out = document.createElement('canvas'); out.width = OW; out.height = OH; const oc = out.getContext('2d'); oc.imageSmoothingQuality = 'high';
+  const meas = document.createElement('canvas'); meas.width = 1080; meas.height = 1920; const mc = meas.getContext('2d', { willReadFrequently: true });
+
+  // ---------- the timeline of one ball ----------
+  // who: 'RU' (left, looks right) or 'US' (right, looks left)
+  function ballAt(t, who) {
+    const RUs = who === 'RU', s = RUs ? 1 : -1, pos = RUs ? ru : us, ph = RUs ? 0 : .37, seed = RUs ? 11 : 29;
+    const b = { x: pos[0], y: pos[1], r: R, id: who, T: t, props: [] };
+    // life layer: breathing ±3 % (0.8 s), sway ±2° (1.7 s)
+    const br = Math.sin((t + ph) * 2 * Math.PI / .8);
+    let sy = 1 + .03 * br, sx = 1 - .015 * br, rot = .035 * Math.sin((t + ph * 2) * 2 * Math.PI / 1.7);
+    let up = 1, drop = 0, look, lid = 0, eye = 1, pupil = .42;
+    const SH = 1.5;   // the shock snap
+    if (t < 1.2) {   // searching with the binoculars
+      look = [s * (.8 + .2 * Math.sin(t * 2.3 + ph * 5)), .15 * Math.sin(t * 1.6 + ph * 3)];
+      b.brows = { kind: 'angry', k: .6 };
+    } else if (t < SH) {   // lowering the binoculars: stretch up 1.1, then settle
+      const k = seg(t, 1.2, 1.5); up = 1 - ease.io(k);
+      const st = .1 * Math.sin(Math.PI * seg(t, 1.2, 1.36)) - .05 * Math.sin(Math.PI * seg(t, 1.36, 1.5));
+      sy *= 1 + st; sx *= 1 - st * .6;
+      look = [s * (.85 + .15 * k), .05];
+      lid = .35 * Math.sin(Math.PI * seg(t, 1.36, 1.5));   // a quick suspicious squint … then the snap
+      b.brows = { kind: 'angry', k: .6 * (1 - k) + .3 };
+    } else {   // SHOCK
+      up = 0; drop = seg(t, SH, SH + .22);
+      const d = t - SH, sn = seg(t, SH, SH + .1);
+      const snap = (a, peak, hold) => sn < .5 ? lerp(a, peak, ease.o(sn / .5)) : lerp(peak, hold, ease.io((sn - .5) / .5));
+      const wob = Math.sin(t * 2 * Math.PI * 9 + ph * 7);
+      eye = snap(1, 2.25, 2.0) + (sn >= 1 ? .035 * wob : 0);
+      pupil = snap(.42, .09, .12) + (sn >= 1 ? .015 * Math.sin(t * 2 * Math.PI * 11) : 0);
+      const jolt = ease.o(seg(t, SH, SH + .035)) * Math.exp(-Math.max(0, d - .035) * 8) * Math.cos(Math.max(0, d - .035) * 24);
+      sy *= 1 + .15 * jolt; sx *= 1 - .1 * jolt;
+      // panic breathing on top: faster, shallower
+      sy *= 1 + .02 * Math.sin(t * 2 * Math.PI / .4) * seg(t, SH + .1, SH + .4);
+      rot += -s * (.17 * ease.o(seg(t, SH, SH + .1)) - .05 * ease.io(seg(t, SH + .1, SH + .5)));
+      const k = seg(t, SH + .05, SH + .1), tr = tremor(t, seed, k);
+      b.dx = tr[0]; b.dy = tr[1]; rot += .012 * k * (rnd(tr[2] * 5.3 + seed) - .5) * 2;
+      const pj = tremor(t + .033, seed + 5, k * .5); b.pj = [pj[0], pj[1]];
+      look = [s * .55, 0];
+      b.veins = seg(t, SH + .05, SH + .25);
+      b.fear = ease.io(seg(t, SH + .1, SH + .7));
+      b.fearCol = RUs ? '88,40,140' : '80,96,130'; b.fearH = RUs ? .5 : .4;   // Russia: a bit lower, the hat covers the top
+      const mo = snap(0, 1.18, 1) * (1 + .08 * Math.sin(t * 2 * Math.PI * 7 + ph * 9));
+      b.mouth = RUs ? { kind: 'O', k: mo, y: .52, h: 1 + .1 * Math.sin(t * 2 * Math.PI * 5) } : { kind: 'scream', k: mo, y: .5, w: 1 + .05 * Math.sin(t * 2 * Math.PI * 6) };
+      b.brows = { kind: 'up', k: snap(0, 1.3, 1) };
+      const sweat = (RUs ? [[1.72, 1], [2.25, -1], [2.85, 1], [3.15, -1]] : [[1.82, -1], [2.4, 1], [2.95, -1], [3.25, 1]])
+        .map(([t0, side], i) => ({ k: (t - t0) / 1.1, side, a0: -1.0 + .15 * (i % 2), a1: .25, size: 1 + .2 * (i % 2) }));
+      b.fx = { shake: seg(t, SH + .1, SH + .2), sweat, bubbles: seg(t, SH + .2, SH + .45), bubY: RUs ? -1.62 : -1.3, bubX: RUs ? .35 : -.35, bubDir: RUs ? 1 : -1 };
+    }
+    b.sx = sx; b.sy = sy; b.rot = rot; b.look = look; b.lid = lid; b.eye = eye; b.pupil = pupil;
+    if (RUs) {
+      const flap = .3 + 2.45 * ease.io(seg(t, 1.7, 3.3)) + .06 * Math.sin(t * 2 * Math.PI * 1.3) + (t > 1.6 ? .1 * Math.sin(t * 2 * Math.PI * 13) : 0);
+      b.props = [LIFE.ushanka(flap), LIFE.binoculars(up, drop, -1)];
+    } else {
+      // the glasses: pop higher at the snap, then slide down onto the eyes (2.0 → 3.2 s)
+      const on = t < 2.0 ? -.25 * Math.sin(Math.PI * seg(t, 1.5, 1.8)) : ease.io(seg(t, 2.0, 3.2));
+      b.props = [LIFE.glasses(on), LIFE.binoculars(up, drop, 1)];
+    }
+    return b;
+  }
+
+  function camera(t) {
+    const z = 1 + .08 * ease.io(seg(t, 1.6, 3.5));
+    let sx = 0, sy = 0; const d = t - 1.5;
+    if (d >= 0 && d < .25) { const a = 20 * (1 - d / .25), i = Math.round(t * FPS); sx = a * Math.cos(rnd(i * 2.1) * 6.283); sy = a * Math.sin(rnd(i * 2.1) * 6.283); }
+    return { z, sx, sy };
+  }
+
+  function paintWorld(c, t) {
+    c.drawImage(base, 0, 0);
+    // glints: small soft crests on the water, twinkling
+    c.save(); c.lineCap = 'round';
+    for (const [x, y, h] of glints) { const a = Math.pow(Math.max(0, Math.sin(t * 3.2 + h * 40)), 2) * .55; if (a < .04) continue; const L2 = 6 + 10 * hash(h * 9);
+      c.strokeStyle = `rgba(235,250,255,${a})`; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - L2, y + 2); c.quadraticCurveTo(x, y - 3, x + L2, y + 2); c.stroke(); }
+    c.restore();
+    ART.dashed(c, [dlx, 330], [dlx, 1700], { offset: t * 60 });
+    ART.txt(c, 'DATE LINE', dlx + 28, 470, { size: 30, rot: -Math.PI / 2, fill: '#FFE36B', stroke: 8 });
+    const RB = ballAt(t, 'RU'), UB = ballAt(t, 'US');
+    LIFE.ball(c, RB); LIFE.ball(c, UB);
+    // signs in front of each ball; they sway, and shiver after the shock
+    const sh = t > 1.55 ? tremor(t, 77, .35) : [0, 0];
+    ART.sign(c, ru[0] - 20 + sh[0], ru[1] + 150 + sh[1], 'TOMORROW', { s: .95, tilt: -.05 + .03 * Math.sin(t * 2.4), post: 50 });
+    ART.sign(c, us[0] + 10 - sh[0], us[1] + 165 + sh[1], 'TODAY', { s: 1, tilt: .05 + .03 * Math.sin(t * 2.1 + 1), post: 50 });
+  }
+
+  window.frame = i => {
+    const t = i / FPS, cam = camera(t);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1556C8'; c.fillRect(0, 0, 1080, 1920);
+    c.save(); c.translate(cam.sx, cam.sy); c.translate(CAM_C[0], CAM_C[1]); c.scale(cam.z * (cam.sx || cam.sy ? 1.03 : 1), cam.z * (cam.sx || cam.sy ? 1.03 : 1)); c.translate(-CAM_C[0], -CAM_C[1]);
+    paintWorld(c, t);
+    c.restore();
+    ART.vignette(c);
+    ART.header(c, { A: 'US', B: 'RU', num: '3.8 KM', red: 1 });
+    ART.place(c, 'DIOMEDE ISLANDS');
+    if (t >= 1.5) ART.flash(c, .7 * (1 - seg(t, 1.5, 1.62)));
+    oc.drawImage(work, 0, 0, OW, OH);
+    return out.toDataURL('image/png');
+  };
+
+  // ---------- measurements: each ball painted ALONE (no camera, no map) and compared with the previous frame ----------
+  const prev = {}, M = { RU: [], US: [] };
+  window.measure = i => {
+    const t = i / FPS;
+    for (const who of ['RU', 'US']) {
+      const b = ballAt(t, who), x0 = Math.max(0, Math.round(b.x - 1.6 * R)), y0 = Math.max(0, Math.round(b.y - 2.6 * R)), w = Math.min(1080 - x0, Math.round(3.2 * R)), h = Math.round(2.9 * R);
+      mc.clearRect(0, 0, 1080, 1920); LIFE.ball(mc, b);
+      const d = mc.getImageData(x0, y0, w, h).data;
+      let changed = 0, n = 0, cx = 0, cy = 0;
+      const pv = prev[who];
+      for (let k = 0; k < d.length; k += 4) {
+        if (d[k + 3] > 128) { const p = k / 4; cx += p % w; cy += p / w | 0; n++; }
+        if (pv && (Math.abs(d[k] - pv[k]) > 6 || Math.abs(d[k + 1] - pv[k + 1]) > 6 || Math.abs(d[k + 2] - pv[k + 2]) > 6 || Math.abs(d[k + 3] - pv[k + 3]) > 6)) changed++;
+      }
+      prev[who] = d;
+      M[who].push({ i, t: +t.toFixed(4), changed: pv ? changed : null, cx: +(x0 + cx / n).toFixed(2), cy: +(y0 + cy / n).toFixed(2), dx: +(b.dx || 0).toFixed(2), dy: +(b.dy || 0).toFixed(2), eye: +b.eye.toFixed(4), mouth: b.mouth ? +b.mouth.k.toFixed(3) : 0 });
+    }
+  };
+  window.metrics = () => ({ M, ru, us, dlx, R, onLand: { RU: pxAt(ru[0], ru[1] - 4), US: pxAt(us[0], us[1] - 4) }, zoom: map.getZoom(), center: map.getCenter() });
+  window.ready = true;
+})().catch(e => { console.error('FAIL ' + e.stack); window.ready = 'fail'; });
+</script></body></html>

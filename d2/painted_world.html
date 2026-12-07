@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- d2/painted_world.html — painted_world: the flat base of the WHOLE world for the AI tiles + masks, same Web Mercator as d2/world.js.
+     8192 px wide, latitudes +80 … −78. Rendered in chunks (≤2048², big GPU canvases read back empty here):
+     window.chunk(kind, x0, y0, w, h) → PNG dataURL, kind = base | water | coast | borders. window.info → sizes + georef. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<script src="art.js"></script><script src="world.js"></script>
+<script>
+const W = 8192, LAT_N = 80, LAT_S = -78;
+const S = W;                                   // px per unit Mercator (the whole world is W px wide)
+const K = (W / 360) / (1152 / 85);             // scale vs the Europe test (13.55 px/°) — blur / peak sizes follow it
+let U0 = 0, V0, H;
+const px = (lo, la) => { const [u, v] = WORLD.U(lo, la); return [(u - U0) * S, (v - V0) * S]; };
+const J = async n => (await fetch('data/' + n + '.json')).json();
+function rings(geom) {
+  const t = geom.type, c = geom.coordinates;
+  const polys = t === 'MultiPolygon' ? c.flat() : t === 'Polygon' ? c : t === 'MultiLineString' ? c : [c];
+  return polys.map(r => { const a = new Float32Array(r.length * 2); r.forEach(([lo, la], i) => { const [x, y] = px(lo, la); a[2 * i] = x; a[2 * i + 1] = y; }); return a; });
+}
+const pathOf = (ctx, rs, close = true) => { ctx.beginPath(); for (const r of rs) { ctx.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) ctx.lineTo(r[i], r[i + 1]); if (close) ctx.closePath(); } };
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// main ranges of the world: [lon,lat,…], width°, snow
+const RANGES = [
+  [[5.8, 44.2, 7, 45.8, 9.5, 46.4, 12, 46.9, 14.5, 47.2], 1.6, 1], [[-1.8, 43, 0.5, 42.7, 2.8, 42.5], 1, 1], [[38.5, 43.8, 42, 43, 45, 42.4, 48.5, 41], 1.3, 1],
+  [[-9, 30.6, -6, 31.6, -3, 32.6, 1, 33.8, 6, 35.2, 9, 35.8], 1.4, 1], [[6, 59, 8.5, 61.5, 13, 64.5, 16, 67, 19, 69], 1.6, 1],
+  [[17, 49.3, 20, 49.4, 23, 48.4, 25, 47.2, 26, 45.6, 23, 45.3], 1.1, 0], [[44.5, 35.5, 48, 33, 51, 30.5, 54, 28.3, 56.5, 27.4], 1.7, 0],
+  [[30, 37, 33, 36.8, 36, 37.4, 40, 38.6, 43.5, 39.6], 1.2, 0], [[37.5, 14, 39, 11, 38.5, 8, 39.5, 6.5], 1.8, 0], [[59.5, 67, 60, 62, 59, 57, 58.5, 52.5], 1.1, 0],
+  [[27, -27, 29, -28.8, 30, -30.5, 28.5, -32], 1.2, 0], [[19.5, 42.5, 21, 41.2, 22, 40], 1, 0], [[37.3, -3.1, 37.4, -3.0], .9, 1], [[29.8, 0.4, 29.9, -1.5], .8, 0],
+  // outside Europe/Africa (from d2/world.js RIDGE + a few more)
+  [[73, 35.5, 77, 33, 81, 30, 85, 28.3, 89, 27.8, 93, 28.2, 96, 28.6], 2.6, 1],                                                   // Himalaya
+  [[-78, 8, -77.5, 2, -78.5, -5, -75, -13, -70, -18, -68.5, -25, -69.8, -33, -70.8, -40, -72, -46, -73, -51], 2.2, 1],          // Andes
+  [[-150, 62, -138, 60, -127, 54, -119, 50, -114, 45, -109, 40, -106.5, 35], 2.4, 1],                                            // Rockies / Alaska
+  [[69, 39.5, 74, 41, 79, 42, 84, 43, 89, 43.5, 95, 46], 1.8, 1],                                                                // Tian Shan / Altai
+  [[-85, 34.5, -81, 36.5, -78, 39.5, -75, 42, -72, 44], 1.2, 0],                                                                 // Appalachians
+  [[146, -37.5, 149, -35, 151, -31, 152, -27], 1, 0], [[-123, 49, -121, 45, -122, 41], 1, 1],                                    // Great Dividing, Cascades
+  [[167, -46, 170, -43.5, 172.5, -42], 1, 1], [[136.5, 35, 138.5, 36.5], .8, 1], [[-108, 30, -104, 25, -100, 20], 1.4, 0],     // NZ Alps, Japan Alps, Sierra Madre
+  [[80, 36, 86, 35.5, 92, 35.6, 98, 34.5], 1.6, 1],                                                                              // Kunlun
+];
+
+(async () => {
+  try {
+    const t0 = performance.now();
+    await WORLD.load();
+    V0 = WORLD.U(0, LAT_N)[1]; H = Math.round((WORLD.U(0, LAT_S)[1] - V0) * S);
+    const [land, ice, bord] = await Promise.all(['land', 'ice', 'borders'].map(J));
+    const LAND = rings(land.geometry), ICE = rings(ice.geometry), BORD = rings(bord.geometry);
+    // the mountain peaks, made once
+    const PEAKS = [];
+    for (const [pts, wd, snow] of RANGES) {
+      const P = []; for (let i = 0; i < pts.length; i += 2) P.push(px(pts[i], pts[i + 1]));
+      const wpx = Math.abs(px(pts[0] + wd, pts[1])[0] - P[0][0]); let n = 0;
+      for (let i = 1; i < P.length; i++) {
+        const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0) || 1, st = Math.max(7 * K, wpx * .45);
+        for (let d = 0; d < L; d += st) for (let row = -1; row <= 1; row++) {
+          const h = hash(n * 3.1 + i + pts[0]), q = hash(n * 7.7 + row + pts[1]), k = d / L; n++;
+          if (row && h > .6) continue;
+          const nx = -(y1 - y0) / L, ny = (x1 - x0) / L, off = row * wpx * .5 + (q - .5) * wpx * .2;
+          PEAKS.push([x0 + (x1 - x0) * k + nx * off, y0 + (y1 - y0) * k + ny * off, (row ? .6 : 1) * (.75 + .5 * h) * Math.max(9 * K, wpx * .8), snow]);
+        }
+      }
+    }
+    PEAKS.sort((a, b) => a[1] - b[1]);
+    window.loadMs = performance.now() - t0;
+
+    window.chunk = (kind, x0, y0, w, h) => {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
+      c.translate(-x0, -y0); c.lineJoin = 'round'; c.lineCap = 'round';
+      if (kind === 'water') { c.fillStyle = '#fff'; c.fillRect(x0, y0, w, h); pathOf(c, LAND); c.fillStyle = '#000'; c.fill('evenodd'); }
+      else if (kind === 'coast') { c.fillStyle = '#000'; c.fillRect(x0, y0, w, h); pathOf(c, LAND); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
+      else if (kind === 'borders') { c.fillStyle = '#000'; c.fillRect(x0, y0, w, h); pathOf(c, BORD, false); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+      else {
+        let g = c.createLinearGradient(0, 0, W * .3, H); g.addColorStop(0, '#1456C0'); g.addColorStop(1, '#1C7AD8'); c.fillStyle = g; c.fillRect(x0, y0, w, h);
+        for (const [blur, grow, col, a] of [[22, 10, '#2E9BE6', .7], [10, 5, '#3CC8E0', .85], [3, 2.5, '#A8F0E4', .95]]) {
+          c.save(); c.filter = `blur(${blur * K}px)`; c.globalAlpha = a; pathOf(c, LAND); c.fillStyle = c.strokeStyle = col; c.lineWidth = grow * 2 * K; c.fill('evenodd'); c.stroke(); c.restore();
+        }
+        c.save(); pathOf(c, LAND); c.clip('evenodd'); c.fillStyle = '#7CC653'; c.fillRect(x0, y0, w, h);
+        const TEX = WORLD.tex(), TS = TEX.width;
+        c.imageSmoothingQuality = 'high'; c.drawImage(TEX, 0, V0 * TS, TS, H / S * TS, 0, 0, W, H);
+        c.save(); c.filter = `blur(${6 * K}px)`; c.translate(3 * K, 4 * K); pathOf(c, LAND); c.strokeStyle = 'rgba(30,60,20,.28)'; c.lineWidth = 6 * K; c.stroke(); c.restore();
+        for (const [x, y, ph, snow] of PEAKS) {
+          if (x < x0 - 3 * ph || x > x0 + w + 3 * ph || y < y0 - 2 * ph || y > y0 + h + 2 * ph) continue;
+          const pw = ph * .9;
+          c.fillStyle = 'rgba(40,50,30,.18)'; c.beginPath(); c.moveTo(x, y - ph); c.lineTo(x + pw * 1.6, y + ph * .3); c.lineTo(x + pw * .2, y + ph * .4); c.fill();
+          c.fillStyle = '#B9A47C'; c.beginPath(); c.moveTo(x - pw, y + ph * .35); c.lineTo(x, y - ph); c.lineTo(x + pw, y + ph * .35); c.closePath(); c.fill();
+          c.fillStyle = '#806A4C'; c.beginPath(); c.moveTo(x, y - ph); c.lineTo(x + pw, y + ph * .35); c.lineTo(x + pw * .1, y + ph * .35); c.closePath(); c.fill();
+          if (snow) { c.fillStyle = '#FBFDFF'; c.beginPath(); c.moveTo(x - pw * .42, y - ph * .45); c.lineTo(x, y - ph); c.lineTo(x + pw * .42, y - ph * .45); c.lineTo(x + pw * .12, y - ph * .56); c.lineTo(x - pw * .08, y - ph * .42); c.closePath(); c.fill(); }
+        }
+        c.restore();
+        pathOf(c, ICE); g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#F8FCFF'); g.addColorStop(1, '#DCEEFA'); c.fillStyle = g; c.fill('evenodd');
+        pathOf(c, LAND); c.strokeStyle = 'rgba(20,40,60,.35)'; c.lineWidth = 1.5 * K; c.stroke();
+      }
+      return cv.toDataURL('image/png');
+    };
+    const ctl = [['London', -0.1276, 51.5072], ['Paris', 2.3522, 48.8566], ['New York', -74.006, 40.7128], ['Rio', -43.1729, -22.9068], ['Cairo', 31.2357, 30.0444], ['Moscow', 37.6173, 55.7558], ['Tokyo', 139.6917, 35.6895], ['Sydney', 151.2093, -33.8688], ['Cape Town', 18.4241, -33.9249]];
+    window.info = { W, H, georef: {
+      image: { width: W, height: H },
+      projection: 'Web Mercator (spherical, same as d2/world.js WORLD.U); y grows downwards; x wraps at ±180°',
+      formula: 'u = (lon + 180) / 360;  v = (1 - ln(tan(pi/4 + lat*pi/360)) / pi) / 2;  x = (u - u0) * S;  y = (v - v0) * S',
+      u0: U0, v0: V0, S, lat_top: LAT_N, lat_bottom: LAT_S, lon_left: -180, lon_right: 180,
+      inverse: 'lon = (u0 + x/S) * 360 - 180;  lat = degrees(2*atan(exp(pi*(1 - 2*(v0 + y/S)))) - pi/2)',
+      world_js_camera: 'a d2/world.js view (1080 px wide frame) of scale s px per image px: z = log2(S * s / 512)',
+      control_points_px: Object.fromEntries(ctl.map(([n, lo, la]) => [n, { lonlat: [lo, la], px: px(lo, la).map(v => +v.toFixed(1)) }])),
+      data: 'Natural Earth (public domain) via d2/data/land.json, ice.json, borders.json',
+    } };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

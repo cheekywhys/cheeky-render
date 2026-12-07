@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- d2/world_test.html — quick look at the new 2D cartoon map (d2/world.js): window.shot({c, z, pair, revealed, T}) → PNG dataURL, ms -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out" width="540" height="960"></canvas>
+<script src="art.js"></script><script src="life.js"></script><script src="world.js"></script>
+<script>
+(async () => {
+  try {
+    await ART.init(); const t0 = performance.now(); await WORLD.load(); window.loadMs = performance.now() - t0;
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    window.shot = o => { const t = performance.now(); c.setTransform(.5, 0, 0, .5, 0, 0); WORLD.draw(c, { c: o.c, z: o.z }, o); ART.vignette(c); c.getImageData(0, 0, 2, 2); const ms = performance.now() - t; return { url: out.toDataURL('image/png'), ms }; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

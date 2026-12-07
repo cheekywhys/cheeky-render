@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- d2/aruba.html?w=540 — style_test_aruba: the whole scene in plain 2D canvas (no WebGL, no tiles, nothing downloaded).
+     window.frame(T) paints the frame at width w and returns a PNG dataURL; window.lastMeasure: every ball painted alone and
+     compared with itself in the previous frame (changed pixels), plus whether the cocktail is in the air and in the frame. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out"></canvas>
+<script src="art.js"></script>
+<script src="life.js"></script>
+<script src="aruba.js"></script>
+<script>
+(async () => {
+  try {
+    await ART.init();
+    const q = new URLSearchParams(location.search), OW = +(q.get('w') || 540), OH = Math.round(OW * 16 / 9), ks = OW / 1080;
+    const out = document.getElementById('out'); out.width = OW; out.height = OH; const c = out.getContext('2d', { willReadFrequently: true });
+    ARUBA.setup(ks);
+    const mm = new OffscreenCanvas(540, 960).getContext('2d', { willReadFrequently: true }), prev = {};
+    window.frame = T => {
+      ARUBA.paint(c, T, ks);
+      const m = [];
+      for (const b of ARUBA.balls) {
+        const r = b.r, x0 = Math.round((b.x - 2 * r) / 2), y0 = Math.round((b.y - b.air - 2.6 * r) / 2), w = Math.ceil(2 * r), h = Math.ceil((3.4 * r + b.air) / 2);   // measured at half size
+        mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, 540, 960); mm.setTransform(.5, 0, 0, .5, 0, 0); LIFE.ball(mm, b);
+        const d = mm.getImageData(x0, y0, w, h).data, pv = prev[b.id];
+        let changed = null;
+        if (pv && pv.w === w && pv.h === h && pv.x0 === x0 && pv.y0 === y0) { changed = 0; for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - pv.d[k]) > 6 || Math.abs(d[k + 1] - pv.d[k + 1]) > 6 || Math.abs(d[k + 2] - pv.d[k + 2]) > 6 || Math.abs(d[k + 3] - pv.d[k + 3]) > 6) changed++; }
+        else if (pv) changed = -1;   // moved or resized on screen: not still
+        prev[b.id] = { d, w, h, x0, y0 };
+        m.push({ id: b.id, r, changed, area: Math.round(Math.PI * r * r / 4) });   // at half size
+      }
+      const cp = ARUBA.cockPos(T), flying = T >= ARUBA.COCK[0] && T < ARUBA.COCK[1], inFrame = cp.x > 0 && cp.x < 1080 && cp.y > 0 && cp.y < 1920;
+      window.lastMeasure = { T, balls: m, cocktail: { flying, inFrame } };
+      if (window.RAW) { const px = c.getImageData(0, 0, OW, OH).data; return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); }
+      return out.toDataURL('image/png');
+    };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>
