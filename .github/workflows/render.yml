@@ -1,5 +1,6 @@
 name: render
 # Manual cloud render: one clip, silent video only (sound is muxed locally afterwards).
+# ffmpeg (static build) and the Arial Black font come from actions/cache after the first run; npm from setup-node's cache.
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +24,10 @@ on:
         description: 'frames per second'
         required: true
         default: '60'
+      seconds:
+        description: 'render only the first N seconds (test runs); empty = whole clip'
+        required: false
+        default: ''
 
 jobs:
   render:
@@ -35,25 +40,42 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - name: npm ci
-        run: npm ci
-      - name: ffmpeg + fonts
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: tools cache
+        id: tools
+        uses: actions/cache@v4
+        with:
+          path: ~/rtools
+          key: rtools-ffmpeg7-arialblack-v1
+      - name: get ffmpeg + font (cache miss only)
+        if: steps.tools.outputs.cache-hit != 'true'
         run: |
-          echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" | sudo debconf-set-selections
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg ttf-mscorefonts-installer > /dev/null
+          set -e
+          mkdir -p ~/rtools/bin ~/rtools/fonts /tmp/dl
+          cd /tmp/dl
+          curl -sSL --retry 3 -o ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          tar -xf ff.tar.xz
+          cp ffmpeg-*-amd64-static/ffmpeg ffmpeg-*-amd64-static/ffprobe ~/rtools/bin/
+          curl -sSL --retry 3 -o arialb32.exe https://downloads.sourceforge.net/corefonts/arialb32.exe
+          sudo apt-get install -y -qq --no-install-recommends cabextract > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends cabextract > /dev/null)
+          cabextract -q -F 'AriBlk.TTF' -d ~/rtools/fonts arialb32.exe
+          ls -la ~/rtools/bin ~/rtools/fonts
+      - name: use tools
+        run: |
+          echo "$HOME/rtools/bin" >> "$GITHUB_PATH"
           mkdir -p d2/fonts
-          cp /usr/share/fonts/truetype/msttcorefonts/Arial_Black.ttf d2/fonts/ariblk.ttf
-          ffmpeg -version | head -1
-          which google-chrome
+          cp ~/rtools/fonts/AriBlk.TTF d2/fonts/ariblk.ttf
+          ~/rtools/bin/ffmpeg -version | head -1
           google-chrome --version
       - name: render
         env:
           CHROME: /usr/bin/google-chrome
           MUSIC: /nonexistent
+          MAX_SECONDS: ${{ inputs.seconds }}
         run: |
           start=$(date +%s)
           node "${{ inputs.renderer }}" out/render "${{ inputs.width }}" "${{ inputs.fps }}"
-          echo "render minutes: $(( ($(date +%s) - start) / 60 ))" | tee out/render/render_time.txt
+          echo "render seconds: $(( $(date +%s) - start ))" | tee out/render/render_time.txt
           size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 out/render/draft_silent.mp4)
           echo "video: $size" | tee -a out/render/render_time.txt
           echo "$size" | grep -q "^${{ inputs.width }},${{ inputs.height }}," || { echo "size mismatch: want ${{ inputs.width }}x${{ inputs.height }}"; exit 1; }

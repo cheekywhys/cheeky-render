@@ -22,7 +22,8 @@ p.on('pageerror', e => console.log('[err]', e.message));
 await p.goto(pathToFileURL(resolve('d2/penalty.html')).href, { waitUntil: 'load' });
 await p.waitForFunction('window.ready', { timeout: 120000 });
 if (await p.evaluate('window.ready') === 'fail') { console.log('page failed'); process.exit(1); }
-const END = await p.evaluate('PEN.END'), N = Math.round(END * FPS), DUR = N / FPS;
+const END = await p.evaluate('PEN.END'), MAXS = +process.env.MAX_SECONDS || 0;   // MAX_SECONDS: test runs render only the first N s
+const N = Math.round((MAXS > 0 ? Math.min(MAXS, END) : END) * FPS), DUR = N / FPS;
 console.log(`page ready in ${Date.now() - t0} ms; ${N} frames, ${DUR.toFixed(3)} s (end ${END})`);
 const tl = tlRecorder(FPS);
 if (TLO) {
