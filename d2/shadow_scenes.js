@@ -487,8 +487,11 @@ window.SHD = (() => {
 
   // ---------- wolf state (on the screen): anchor (x, y), k px/unit, rot (lean), jaw 0..1, eyes 0..1 ----------
   const WOLF0 = { x: 470, y: 800, k: 3.35, rot: .1, jaw: .25, eye: 1 };   // the frame-0 pose (the loop arrives here)
+  // the hook growth is linear in g: hookPose(g); g < 0 extrapolates back (used by the loop end so the shadow grows THROUGH the seam)
+  const HOOK_V = .48;   // dg/dt at the seam (1/s): the same at the end of scene 6 and at frame 0
+  const hookPose = g => ({ x: WOLF0.x + 30 * g, y: WOLF0.y - 10 * g, k: WOLF0.k + .45 * g, rot: WOLF0.rot + .1 * g, jaw: lerp(WOLF0.jaw, .65, g), eye: 1 });
   function hookWolf(u) {   // scene 1: grows and leans forward, the jaw opens wider; snap at b2
-    const g = ease.io(seg(u, 0, 1.25)), sn = pulse(u - b(2), .05, .18);
+    const x = seg(u, 0, 1.25), s0 = HOOK_V * 1.25, g = s0 * (x - 2 * x * x + x * x * x) + 3 * x * x - 2 * x * x * x, sn = pulse(u - b(2), .05, .18);   // Hermite: slope HOOK_V at 0, 0 at the end
     return { x: WOLF0.x + 30 * g + 25 * sn, y: WOLF0.y - 10 * g, k: WOLF0.k + .45 * g + .25 * sn, rot: WOLF0.rot + .1 * g + .06 * sn, jaw: lerp(WOLF0.jaw, .65, g) + .35 * sn * (1 - .6 * seg(u, b(2) + .25, b(3))), eye: 1 + .6 * sn };
   }
   // the wolf beside a hero shadow: idle at the left; snap(u0) = a short lunge with the jaw clacking shut
@@ -689,11 +692,13 @@ window.SHD = (() => {
     // the last frame flows into frame 0 by motion (the shadow keeps growing / leaning as in the hook)
     const endU = SC[5].t1 - SC[5].t0, tW0 = .1, tW1 = .45;
     const whip = ease.io(seg(u, tW0, tW1)), Z = { s: 1.872, fx: -195, fy: 1480 };   // Z = where scene 5 ends
-    const rr = seg(u, .3, 1.1), roarK = sin(PI * rr);
+    const rr = seg(u, .25, .9), roarK = sin(PI * rr);   // the roar is over before the linear tail (last .3 s)
     const cam = { s: lerp(Z.s, 1, whip) + .05 * pulse(u, .03, .12), fx: lerp(Z.fx, 540, whip), fy: lerp(Z.fy, 960, whip), sh: Math.max(6 * exp(-u / .1), 9 * sin(PI * seg(u, .45, 1.05))) };
-    const g = ease.o(seg(u, .2, endU));
-    const W = { x: lerp(440, WOLF0.x, g), y: lerp(880, WOLF0.y, g), k: lerp(2.5, WOLF0.k, g) * (1 + .05 * roarK), rot: lerp(-.05, WOLF0.rot, g) + .04 * roarK,
-      jaw: lerp(.3, WOLF0.jaw, g) + .7 * roarK, eye: 1 + .6 * roarK };
+    // base path: swells from (440, 880, k 2.5) towards frame 0; over the last .3 s it IS the hook path run backwards in time
+    // (hookPose(HOOK_V·(u − end)), constant speed), blended in during .6 → .3 s before the end → no stop at the loop seam
+    const g = ease.o(seg(u, .2, endU)), A0 = { x: lerp(440, WOLF0.x, g), y: lerp(880, WOLF0.y, g), k: lerp(2.5, WOLF0.k, g), rot: lerp(-.05, WOLF0.rot, g), jaw: lerp(.3, WOLF0.jaw, g) };
+    const P = hookPose(HOOK_V * (u - endU)), m = ease.io(seg(u, endU - .6, endU - .3)), B = {}; for (const key of ['x', 'y', 'k', 'rot', 'jaw']) B[key] = lerp(A0[key], P[key], m);
+    const W = { x: B.x, y: B.y, k: B.k * (1 + .05 * roarK), rot: B.rot + .04 * roarK, jaw: B.jaw + .7 * roarK, eye: 1 + .6 * roarK };
     const acts = trioScared(null, t, u, [W.x + 120, W.y - 200]); lampsIdle(acts);
     const yap = pulse(u, .03, .22);
     wingActors(acts, t, u, { yap: yap > .1 ? 1 : 0, trem: 1, earA: -.4 * yap, mouth: 'smileT', brow: 'sly', look: [.9, -.4] });
@@ -767,9 +772,10 @@ window.SHD = (() => {
     const effects = [A(0, b(2) - .05, b(2) + .35, 'wolf snap: push + shake'), A(1, 0, .45, 'step zoom'), A(1, b(3) - .1, b(3) + .45, 'wolf lunge + sphinx shrinks + shake'),
       A(2, 0, .45, 'step zoom'), A(2, b(3) - .1, b(3) + .7, 'bite + baguette snaps + crumbs + shake'), A(3, 0, .45, 'step zoom'), A(3, b(2) - .05, b(2) + .3, 'lion roar push'),
       A(3, b(3) - .05, b(3) + .7, 'wolf roars: fills the screen, pull-out, lion deflates, corgi runs'), A(4, 0, .3, 'boom shake'), A(4, b(2), b(2) + .45, 'step zoom on the chihuahua'),
-      A(5, 0, .3, 'yap push'), A(5, .1, .45, 'camera whip back to the screen'), A(5, .3, 1.1, 'wolf roar + shake')];
+      A(5, 0, .3, 'yap push'), A(5, .1, .45, 'camera whip back to the screen'), A(5, .25, 1.05, 'wolf roar + shake')];
     return { end: R3(END), cuts: SC.slice(1).map(s => R3(s.t0)), actions, effects, firstEvent: 0, title: { present: false, required: false } };
   };
   if (window.TL) TL.setMeta(tlMeta());
-  return { draw, tlMeta, sceneAt, END, SC, BT };
+  const wolfAt = T => { const S = sceneAt(T); return SCN[S.k](T, T - S.t0).wolf; };   // debug: the wolf pose at T
+  return { draw, tlMeta, sceneAt, END, SC, BT, wolfAt };
 })();
