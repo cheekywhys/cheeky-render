@@ -717,7 +717,9 @@ window.SHD = (() => {
     wingActors(acts, t, u, { dogX, dogY, dx: mdx, yap: pulse(u - tY, .03, .25) > .1 ? 1 : 0, trem: pat > .3 ? 0 : u < tY + .3 ? .3 : .6, mouth: pat > .3 ? 'smileT' : 'smugP', brow: pat > .3 ? 'up' : 'sly',
       happy: pat > .5 ? 1 : 0, look: u < .5 ? [1, -.1] : pat > .3 ? [.9, .2] : [.9, -.4], rot: -.06 * pat,
       pat, dogHappy: pat > .4 ? 1 : 0, earA: .75 * pat, dogLook: u < tSh ? 1 : -1, dogHead: -.18 * pat + .06 * pat * sin(t * 9) });
-    return { cam, wolf: W, pools: [wingPool(1)], beams: [['wing', 1]], actors: acts, wingLight: 1 };
+    // the foreground left curtain whips past in ≈0.15 s right after b3 (with the plain ×2 parallax it covered the regrowing wolf for ≈0.4 s)
+    const curtFx = lerp(ZC.fx, 540, ease.io(seg(u, tG + .05, tG + .5)));
+    return { cam, wolf: W, pools: [wingPool(1)], beams: [['wing', 1]], actors: acts, wingLight: 1, curtFx };
   }
   const SCN = [S1, S2, S3, S4, S5, S6];
 
@@ -770,7 +772,7 @@ window.SHD = (() => {
     const acts = st.actors.slice().sort((a, b2) => a.y - b2.y);
     for (const a of acts) { c.save(); a.d(c); c.restore(); }
     footlights(c, T);
-    c.save(); c.translate(Math.max(0, 540 - fx) * 2, 0); curtain(c, T, -1); c.restore(); curtain(c, T, 1); valance(c, T);
+    c.save(); c.translate(Math.max(0, 540 - (st.curtFx ?? fx)) * 2, 0); curtain(c, T, -1); c.restore(); curtain(c, T, 1); valance(c, T);
     c.setTransform(ks, 0, 0, ks, 0, 0);
     const g = c.createRadialGradient(540, 980, 520, 540, 980, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,0,10,.42)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
   }
