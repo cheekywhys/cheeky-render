@@ -6,7 +6,7 @@
 window.SHD = (() => {
   const { ease, cl, seg, lerp, INK } = ART, { hash, TAU } = FRA, sin = Math.sin, cos = Math.cos, PI = Math.PI, exp = Math.exp, abs = Math.abs;
   const BT = 60 / 97.5, b = k => k * BT;                       // beat k of the video (video 0 = track 0:16 = a beat)
-  const CUTB = [0, 3, 7, 11, 15, 20, 25], END = b(25);         // scenes: hook, Egypt, France, Britain, reveal, final
+  const CUTB = [0, 3, 7, 11, 15, 19, 21], END = b(21);         // scenes: hook, Egypt, France, Britain, reveal, final hit (v2: short ending)
   const SC = CUTB.slice(0, 6).map((k, i) => ({ k: i, t0: b(k), t1: b(CUTB[i + 1]) }));
   const sceneAt = T => SC.find(s => T < s.t1) || SC[5];
   const ob = (c, id, x, y, r) => { if (window.TL) TL.obj(c, id, x, y, r); };
@@ -684,42 +684,20 @@ window.SHD = (() => {
     c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(76, 0, 0, 76, 0, 170); g.addColorStop(0, 'rgba(255,240,200,.9)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(76, 0, 170, 0, TAU); c.fill();
     c.restore(); c.restore();
   }
-  function S6(t, u) {   // FINAL + LOOP: b0 «yap!» → the three scream and run off right; b1 Mexico shrugs; b2 pats the dog; b3 dog back at the lens → the wolf grows again, camera back to frame 0, the three creep back in
-    const tY = 0.02, tSh = b(1), tP = b(2), tG = b(3), endU = SC[5].t1 - SC[5].t0;
-    // ONE distance drives everything: away = 0 → the dog at the lens (the wolf), 1 → at Mexico's chest, clear of the lens (its own small
-    // shadow). Pulled back 0.05–1.30 (1.25 s), returned b3 → end (1.23 s); the shadow morphs wolf ↔ chihuahua by the same number.
-    const away = ease.io(seg(u, .05, 1.3)) * (1 - ease.io(seg(u, tG, endU)));
-    // camera: wide until b1, step-zoom onto Mexico + the dog on b1 (easeOut 0.45 s), hold through the pat; from b3 back right to frame 0
-    const zin = ease.o(seg(u, tSh, tSh + .45)), back = ease.o(seg(u, tG, endU)), ZC = { s: 1.7, fx: -250, fy: 1355 };
-    const cz = { s: lerp(1, ZC.s, zin), fx: lerp(0, ZC.fx, zin), fy: lerp(960, ZC.fy, zin) };
-    const cam = { s: lerp(cz.s, 1, back) + .05 * pulse(u - tY, .03, .12) + .02 * seg(u, tSh + .45, tG) * (1 - back), fx: lerp(cz.fx, 540, back), fy: lerp(cz.fy, 960, back), sh: 10 * exp(-Math.max(0, u - tY) / .12) };
-    // the shadow: big pose (the yap wolf before b3, the frame-0 wolf after) ↔ the chihuahua pose low on the left of the screen
-    const big = u < tG ? { x: 470, y: 860, k: 5.2, rot: .05, jaw: .4 + .6 * pulse(u - tY, .03, .2), eye: 1.2 } : WOLF0;
-    const W = Object.assign({}, big, { chi: away, cp: { x: 215, y: 1194, k: .88 } });
-    const acts = [];
-    // the three: scream + run off right (0.08–0.9), then creep back in from the right (b3 → end) to the frame-0 huddle
-    const run = ease.i(seg(u, .08, .9)), ret = ease.o(seg(u, tG + .1, endU));
-    const H0 = huddle(t);
-    const pos = (key, x0, dl) => { const rx = lerp(x0, 1400 + dl, run); return u < tG ? [rx, H0[key][1] + 0] : [lerp(1350 + dl, H0[key][0], ret), H0[key][1]]; };
-    const E = pos('E', 150, 0), F = pos('F', 330, 120), Bq = pos('B', 510, 240);
-    const hop = (k2) => 22 * abs(sin(u * 16 + k2)) * (run > 0 && run < 1 ? 1 : 0) + 10 * abs(sin(u * 11 + k2)) * (ret > 0 && ret < 1 ? 1 : 0);
-    const scream = u < tG, lk = p => u < tG ? [-1, -.3] : look2([p[0], p[1] - R], [W.x, W.y - 300]);
-    const fearK = u < tG ? 1 : 1;
-    acts.push({ y: E[1], d: c2 => egypt(c2, { x: E[0], y: E[1], air: hop(0), t, fear: fearK, rot: scream ? .2 : .1 * ret, mouth: scream ? 'gaspP' : 'wavyP', brow: scream ? 'up' : 'worried', wide: scream ? 1 : .6, look: lk(E), over: [hand(1, .95, .1, 1.2, 'open'), hand(-1, -.9, -.2, -1.6, 'open')] }) });
-    acts.push({ y: Bq[1], d: c2 => britain(c2, { x: Bq[0], y: Bq[1], air: hop(2), t, fear: fearK, hat: u > tG, rot: scream ? .2 : -.1 * ret, mouth: scream ? 'yellT' : 'gaspP', brow: 'up', wide: scream ? 1 : .8, look: lk(Bq), over: [hand(-1, -.95, .1, -1.2, 'open'), hand(1, .9, -.3, 1.7, 'open')] }) });
-    acts.push({ y: F[1] + 1, d: c2 => france(c2, { x: F[0], y: F[1], air: hop(1), t, fear: fearK, rot: scream ? .2 : 0, mouth: scream ? 'wheeP' : 'ohP', brow: scream ? 'up' : 'worried', wide: scream ? 1 : .5, look: lk(F), sy: .96, over: [hand(-1, -.7, .5, -.5, 'fist'), hand(1, .7, .5, .5, 'fist')] }) });
-    lampsIdle(acts);
-    // Mexico steps back a little with the dog held at the chest (right palm under it), pats its head b1 → b3 (the other hand from above,
-    // outside the serape); the dog squeezes its eyes shut, the ears press back; on b3 the dog goes back to the lens
-    const pat = seg(u, tSh, tSh + .2) * (1 - seg(u, tG - .12, tG)), mdx = -60 * away;
-    const L0 = [MLAMP[0] + 30, MLAMP[1] - 18], C0 = [MXP[0] + mdx + 125, MXP[1] - 160 + 36];   // dog at the lens / at the chest
-    const dogX = lerp(L0[0], C0[0], away), dogY = lerp(L0[1], C0[1], away) - 40 * sin(PI * away);
-    wingActors(acts, t, u, { dogX, dogY, dx: mdx, yap: pulse(u - tY, .03, .25) > .1 ? 1 : 0, trem: pat > .3 ? 0 : u < tY + .3 ? .3 : .6, mouth: pat > .3 ? 'smileT' : 'smugP', brow: pat > .3 ? 'up' : 'sly',
-      happy: pat > .5 ? 1 : 0, look: u < .5 ? [1, -.1] : pat > .3 ? [.9, .2] : [.9, -.4], rot: -.06 * pat,
-      pat, dogHappy: pat > .4 ? 1 : 0, earA: .75 * pat, dogLook: u < tSh ? 1 : -1, dogHead: -.18 * pat + .06 * pat * sin(t * 9) });
-    // the foreground left curtain whips past in ≈0.15 s right after b3 (with the plain ×2 parallax it covered the regrowing wolf for ≈0.4 s)
-    const curtFx = lerp(ZC.fx, 540, ease.io(seg(u, tG + .05, tG + .5)));
-    return { cam, wolf: W, pools: [wingPool(1)], beams: [['wing', 1]], actors: acts, wingLight: 1, curtFx };
+  function S6(t, u) {   // FINAL HIT (b19–b21, 1.23 s): b0 a tiny «yap!» → the camera whips back right onto the screen (≈0.35 s, the move IS the effect);
+    // the wolf shadow swells with a roar, jaw wide, the three huddle and tremble in front of it again (Britain is up, top hat on);
+    // the last frame flows into frame 0 by motion (the shadow keeps growing / leaning as in the hook)
+    const endU = SC[5].t1 - SC[5].t0, tW0 = .1, tW1 = .45;
+    const whip = ease.io(seg(u, tW0, tW1)), Z = { s: 1.872, fx: -195, fy: 1480 };   // Z = where scene 5 ends
+    const rr = seg(u, .3, 1.1), roarK = sin(PI * rr);
+    const cam = { s: lerp(Z.s, 1, whip) + .05 * pulse(u, .03, .12), fx: lerp(Z.fx, 540, whip), fy: lerp(Z.fy, 960, whip), sh: Math.max(6 * exp(-u / .1), 9 * sin(PI * seg(u, .45, 1.05))) };
+    const g = ease.o(seg(u, .2, endU));
+    const W = { x: lerp(440, WOLF0.x, g), y: lerp(880, WOLF0.y, g), k: lerp(2.5, WOLF0.k, g) * (1 + .05 * roarK), rot: lerp(-.05, WOLF0.rot, g) + .04 * roarK,
+      jaw: lerp(.3, WOLF0.jaw, g) + .7 * roarK, eye: 1 + .6 * roarK };
+    const acts = trioScared(null, t, u, [W.x + 120, W.y - 200]); lampsIdle(acts);
+    const yap = pulse(u, .03, .22);
+    wingActors(acts, t, u, { yap: yap > .1 ? 1 : 0, trem: 1, earA: -.4 * yap, mouth: 'smileT', brow: 'sly', look: [.9, -.4] });
+    return { cam, wolf: W, pools: [wingPool()], beams: [['wing', 1]], actors: acts, wingLight: 1 };
   }
   const SCN = [S1, S2, S3, S4, S5, S6];
 
@@ -784,13 +762,12 @@ window.SHD = (() => {
       A(1, .2, 1.45, 'cat → sphinx shadow'), A(1, b(3) + .12, b(4) - .02, 'cat hisses + bolts'),
       A(2, .15, 1.4, 'baguette → sword shadow'), A(2, b(2) - .2, b(3), 'musketeer lunge'), A(2, b(3) + .05, b(4) - .02, 'sad look at the stub'),
       A(3, .1, 1.35, 'corgi → crowned lion shadow'), A(3, b(3) + .25, b(4), 'Britain faints, hat flies'),
-      A(4, .08, 1.2, 'beam swings, camera follows behind the curtain'), A(4, b(2) + .45, b(5), 'chihuahua trembles, all frozen'),
-      A(5, .08, .9, 'trio screams and runs off'), A(5, .05, 1.3, 'dog pulled from the lens: wolf shadow shrinks into a chihuahua'), A(5, b(1), b(3), 'pats the dog (eyes shut, ears back)'),
-      A(5, b(3), SC[5].t1 - SC[5].t0, 'dog back at the lens: shadow grows into the wolf, trio creeps back')];
+      A(4, .08, 1.2, 'beam swings, camera follows behind the curtain'), A(4, b(2) + .3, b(4), 'chihuahua trembles at the lens, Mexico smiles'),
+      A(5, .12, SC[5].t1 - SC[5].t0, 'wolf shadow swells + roars, the trio huddles and trembles')];
     const effects = [A(0, b(2) - .05, b(2) + .35, 'wolf snap: push + shake'), A(1, 0, .45, 'step zoom'), A(1, b(3) - .1, b(3) + .45, 'wolf lunge + sphinx shrinks + shake'),
       A(2, 0, .45, 'step zoom'), A(2, b(3) - .1, b(3) + .7, 'bite + baguette snaps + crumbs + shake'), A(3, 0, .45, 'step zoom'), A(3, b(2) - .05, b(2) + .3, 'lion roar push'),
       A(3, b(3) - .05, b(3) + .7, 'wolf roars: fills the screen, pull-out, lion deflates, corgi runs'), A(4, 0, .3, 'boom shake'), A(4, b(2), b(2) + .45, 'step zoom on the chihuahua'),
-      A(5, 0, .3, 'yap push'), A(5, b(1), b(1) + .45, 'step zoom on Mexico + the dog')];
+      A(5, 0, .3, 'yap push'), A(5, .1, .45, 'camera whip back to the screen'), A(5, .3, 1.1, 'wolf roar + shake')];
     return { end: R3(END), cuts: SC.slice(1).map(s => R3(s.t0)), actions, effects, firstEvent: 0, title: { present: false, required: false } };
   };
   if (window.TL) TL.setMeta(tlMeta());
