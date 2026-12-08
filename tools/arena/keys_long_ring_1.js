@@ -65,7 +65,7 @@ window.KEYS = (() => {
   // ---------------- scoreboard for 32 (two columns, alphabetical) ----------------
   function board(c, k, out, o = {}) {
     screen(c, k); const X = 1532, Wd = 372, top = 22, H = 1036;
-    c.save(); c.fillStyle = 'rgba(8,8,32,.78)'; FRA.rrect(c, X, top, Wd, H, 24); c.fill(); c.strokeStyle = o.rim || 'rgba(46,242,224,.55)'; c.lineWidth = 3; FRA.rrect(c, X, top, Wd, H, 24); c.stroke();
+    c.save(); c.fillStyle = 'rgba(8,8,32,.92)'; FRA.rrect(c, X, top, Wd, H, 24); c.fill(); c.strokeStyle = o.rim || 'rgba(46,242,224,.55)'; c.lineWidth = 3; FRA.rrect(c, X, top, Wd, H, 24); c.stroke();
     const left = ORDER.filter(id => !(id in out)).length;
     c.save(); c.translate(X + Wd / 2, top + 54); const s = o.pop ? 1.15 : 1; c.scale(s, s); ARA.label(c, `LEFT: ${left}`, 0, 0, 56, { fill: o.pop ? '#FFD21A' : '#FFFFFF', glow: 'rgba(46,242,224,.35)' }); c.restore();
     const y0 = top + 108, dy = (H - 118) / 16;

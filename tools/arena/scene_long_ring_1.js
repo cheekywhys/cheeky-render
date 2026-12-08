@@ -17,7 +17,7 @@ window.LRS = (() => {
     if (P.tiles && cfg.ring.tiles) { cfg.ring.tiles.fall = P.tiles.fall; cfg.ring.tiles.crack = P.tiles.crack; }
     EXITS = P.events.filter(e => e.type === 'exit'); OUT = Object.fromEntries(EXITS.map(e => [e.id, e.t])); HOW = Object.fromEntries(EXITS.map(e => [e.id, e.how]));
     HITS = P.events.filter(e => e.type === 'hit' && e.v > 950);
-    buildShots();
+    buildLive(); buildShots();
   }
   function bs(id, t) {
     const f = t * P.fps, i0 = Math.max(0, Math.min(P.frames.length - 1, Math.floor(f))), i1 = Math.min(P.frames.length - 1, i0 + 1), u = f - i0, k = idx[id];
@@ -28,9 +28,20 @@ window.LRS = (() => {
   const ringAt = t => C.ringAt(cfg, t);
 
   // ================= camera: focus (world) shown at screen (768, 540), zoom z =================
-  const gen = t => { if (t < T_FIN0) return { x: 780 + 16 * sin(.29 * t), y: 494 + 10 * cos(.33 * t), z: 1.03 + .02 * sin(.41 * t + .5) };
+  // the general shot follows the crowd: the fewer balls left, the closer (24+ → 1.03×, 16 → 1.2×, 8 → 1.45×, 4 → 1.65×) and the more
+  // it leans to where they are (smoothed centroid, ±1.5 s), so small outfits stay readable late in the video
+  let LIVEP = null;
+  function buildLive() {
+    const n = Math.ceil(cfg.dur * 5) + 1, raw = [];
+    for (let i = 0; i < n; i++) { const t = i / 5; let x = 0, y = 0, c = 0; for (const id of P.ids) { const s = bs(id, t); if (s && s[6] !== 2) { x += s[0]; y += s[1]; c++; } } raw.push(c ? { x: x / c, y: y / c, n: c } : { x: 780, y: 494, n: 0 }); }
+    LIVEP = raw.map((_, i) => { let x = 0, y = 0, nn = 0, w = 0; for (let j = -7; j <= 7; j++) { const p = raw[i + j]; if (!p) continue; const k = 1 - Math.abs(j) / 8; x += p.x * k; y += p.y * k; nn += p.n * k; w += k; } return { x: x / w, y: y / w, n: nn / w }; });
+  }
+  const liveAt = t => { const f = cl(t * 5, 0, LIVEP.length - 1), i = Math.floor(f), j = Math.min(LIVEP.length - 1, i + 1), u = f - i, a = LIVEP[i], b = LIVEP[j]; return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), n: lerp(a.n, b.n, u) }; };
+  const gen = t => {
+    if (t < T_FIN0) { const L = liveAt(t), n = L.n, z = n >= 24 ? 1.03 : n >= 16 ? lerp(1.2, 1.03, (n - 16) / 8) : n >= 8 ? lerp(1.45, 1.2, (n - 8) / 8) : lerp(1.65, 1.45, cl((n - 4) / 4)), w = cl((24 - n) / 16) * .7;
+      return { x: lerp(780, L.x, w) + 16 * sin(.29 * t), y: lerp(494, Math.min(L.y - 50, 720), w) + 10 * cos(.33 * t), z: z + .02 * sin(.41 * t + .5) }; }
     const u = eio(seg(t, T_FIN0, T_FIN0 + 5)); return { x: 780 + 8 * sin(.29 * t), y: lerp(494, 500, u), z: lerp(1.03, 1.42, u) + .015 * sin(.41 * t) }; };
-  const wide = t => ({ ...gen(t), z: t < T_FIN0 ? 1.0 : 1.38 });
+  const wide = t => t < T_FIN0 ? { x: 780 + 10 * sin(.29 * t), y: 494, z: 1.0 } : { x: 780, y: 500, z: 1.38 };
   const hook = t => { const g = gen(t), u = eio(seg(t, 0, 5)); return { x: g.x, y: lerp(g.y - 70, g.y, u), z: lerp(1.0, g.z, u) }; };
   // a smooth path through precomputed samples (10 Hz, averaged ±0.5 s — the data is known ahead, so the camera can «anticipate»)
   function smoothPath(fn, t0, t1) {
@@ -74,7 +85,7 @@ window.LRS = (() => {
     add(206.2, .8, wide, 'wide'); add(212.2, .8, gen, 'gen');
     add(331.0, .8, wide, 'wide'); add(338.2, .8, gen, 'gen');
     add(428.2, .8, wide, 'wide');
-    const floor = t => ({ x: 780 + 20 * sin(.3 * t), y: 640 + 10 * cos(.27 * t), z: 1.55 });   // semi-final: the floor in view
+    const floor = t => ({ x: 780 + 20 * sin(.3 * t), y: 715 + 10 * cos(.27 * t), z: 1.7 });   // semi-final: the floor in view
     add(434.6, 1.2, floor, 'floor');
     // --- final (all staged): pair / Vatican moments 2.5–3×
     const pair = (t0, t1, z, dy = -30) => follow(['JP', 'VA'], t0, t1, z, dy);
@@ -158,9 +169,11 @@ window.LRS = (() => {
     const sq = add.sq ?? st[4], sa = add.sa ?? st[5];
     c.save(); c.translate(st[0], st[1]);
     if (sq) { c.rotate(sa); c.scale(1 - sq, 1 + .55 * sq); c.rotate(-sa); }
+    // a face behind the (opaque) board is not a visible face: not reported to the timeline (stop-list p.7 «text on a face»)
+    const m = c.getTransform(), under = window.TL && (m.e / KS + .58 * r * Math.hypot(m.a, m.b) / KS > 1536);
     c.rotate((add.rot ?? 0) + st[3]);
     if (add.alpha != null) c.globalAlpha *= add.alpha;
-    FUF.ball(c, b);
+    if (under) { const tb = TL.ball; TL.ball = (cc, q) => tb(cc, { ...q, face: false }); try { FUF.ball(c, b); } finally { TL.ball = tb; } } else FUF.ball(c, b);
     c.restore();
   }
   const wallRot = (st, ring) => Math.atan2(st[1] - ring.cy, st[0] - ring.cx) - PI / 2;
@@ -400,8 +413,9 @@ window.LRS = (() => {
   }
   // balls drawn in the ring layer although the physics marks them «out» (state 2): hanging NL, BR flying off in the sumo, the queue at the mouth, JP leaping
   const inRingOverride = (id, t) => (id === 'NL' && t >= HANG.t0 && t < HANG.exitAt.NL) || (id === 'BR' && t >= SUMO.t0 && t < SUMO.exitAt.BR + .1) || (id === 'JP' && t >= F.T_LEAP && t < F.T_EXIT + .2);
-  function draw(c, t, k) {
-    const ring = ringAt(t), cm = cam(t), W = 1920, Hh = 1080;
+  let KS = 1;
+  function draw(c, t, k) {   // k = output width / 1920
+    KS = k; const ring = ringAt(t), cm = cam(t), W = 1920, Hh = 1080;
     c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none';
     ARA.background(c, t, W, Hh, (cm.x - 790) * cm.z, (cm.y - 492) * cm.z);
     c.setTransform(k * cm.z, 0, 0, k * cm.z, k * (768 - cm.x * cm.z + cm.sx), k * (540 - cm.y * cm.z + cm.sy));
@@ -457,7 +471,6 @@ window.LRS = (() => {
       for (const [id, R] of [['VA', 34], ['JP', 56]]) { const s = bs(id, t); if (!s) continue; const p = new DOMPoint(s[0], s[1]).matrixTransform(M), rr = R * cm.z; c.moveTo(p.x + rr, p.y); c.arc(p.x, p.y, rr, 0, TAU, true); }
       c.fill('evenodd'); c.restore();
       c.fillStyle = rgrad(c, 768, 540, 400, 1100, [[0, 'rgba(0,0,30,0)'], [1, `rgba(0,10,50,${.55 * kk})`]]); c.fillRect(0, 0, W, Hh);
-      const lb = 70 * kk; c.fillStyle = '#05040E'; c.fillRect(0, 0, W, lb); c.fillRect(0, Hh - lb, W, lb);
     }
     if (t > 552 && t < 581) { c.save(); c.globalAlpha = eo(seg(t, 552, 552.5)); K.confetti(c, t, 150); c.restore(); }
     captions(c, t);
