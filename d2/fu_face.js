@@ -45,9 +45,11 @@ window.FUF = (() => {
     // outline of varying thickness: thicker on the shadow side (lower right)
     c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r * 1.035, 0, TAU); c.arc(-.012 * r, -.014 * r, r * .992, 0, TAU, true); c.fill();
     for (const pr of b.mid || []) pr(c, r, b);
-    if (!b.noFace && !b.keyMode) eyes(c, r, b, look);
+    // b.faceX (owner arena fix1): the face turned sideways (eyes + mouth shifted by faceX·r, a little narrower); b.halo: light underlay + thicker lines (dark flags)
+    const fT = (f) => { if (!b.faceX) return f(); c.save(); c.translate(b.faceX * r, 0); c.scale(1 - .25 * Math.abs(b.faceX), 1); f(); c.restore(); };
+    if (!b.noFace && !b.keyMode) fT(() => eyes(c, r, b, look));
     for (const pr of b.props || []) pr(c, r, b);
-    if (b.mouth && !b.noFace && !b.keyMode) mouth(c, r, b.mouth, b, b.t || 0);
+    if (b.mouth && !b.noFace && !b.keyMode) fT(() => { if (b.halo) { const x0 = (b.look || [0, 0])[0] * .08 * r, y0 = .36 * r + (b.mouthY || 0) * r + .05 * r; c.fillStyle = 'rgba(255,252,235,.62)'; c.beginPath(); c.ellipse(x0, y0, .33 * r, .19 * r, 0, 0, TAU); c.fill(); } mouth(c, r, b.mouth, b, b.t || 0); });
     if (!b.keyNoOver) for (const pr of b.over || []) pr(c, r, b);
     c.restore();
   }
@@ -80,6 +82,7 @@ window.FUF = (() => {
       const ex = s * .3 * r + look[0] * .05 * r, ey = -.12 * r + look[1] * .03 * r;
       const W = .15 * r * es * (1 + .18 * wide), H = .19 * r * es * (1 + .1 * wide);
       const wink = s < 0 ? b.winkL : b.winkR;
+      if (b.halo) { c.fillStyle = 'rgba(255,252,235,.62)'; c.beginPath(); c.ellipse(ex, ey, W + .075 * r, H + .075 * r, 0, 0, TAU); c.fill(); }
       c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK;
       if (b.dizzy > .5) {   // fix4: dizzy — a white eye with a turning spiral instead of the pupil
         const E = new Path2D(); E.ellipse(ex, ey, W, H, 0, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill(E);
@@ -101,7 +104,7 @@ window.FUF = (() => {
         c.fillStyle = '#FFFFFF'; c.fill(E);
         const jt = b.jit || [0, 0], pr = .052 * r * es * (1 - .4 * wide) * (b.dots ? .55 : 1), px = ex + look[0] * W * .45 + s * .01 * r + jt[0], py = ey + .03 * r + look[1] * H * .4 + jt[1];
         c.save(); c.clip(E); c.fillStyle = INK; c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill(); c.restore();
-        c.lineWidth = .036 * r; c.stroke(E);
+        c.lineWidth = (b.halo ? .058 : .036) * r; c.stroke(E);
         c.restore();
         // the lid edge across the eye (only where the cut is inside the eye)
         if (Math.min(iy, oy) > ey - H * .98) { c.save(); c.beginPath(); c.ellipse(ex, ey, W * 1.12, H * 1.12, 0, 0, TAU); c.clip();
@@ -127,7 +130,7 @@ window.FUF = (() => {
     c.lineWidth = .026 * r; c.strokeStyle = INK; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * .3 * r, -.06 * r, .14 * r * k, s > 0 ? -.9 : Math.PI - .5, s > 0 ? .5 : Math.PI + .9); c.stroke(); } }
   function mouthP(c, r, kind, b, t) {
     const k = b.mouthK ?? 1, x0 = (b.look || [0, 0])[0] * .08 * r, y0 = .36 * r + (b.mouthY || 0) * r, D = '#4A0E1C', TG = '#E2566B';
-    c.save(); c.translate(x0, y0); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = .045 * r;
+    c.save(); c.translate(x0, y0); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = (b.halo ? .065 : .045) * r;
     const fillStroke = (P, tongue) => { c.fillStyle = D; c.fill(P); if (tongue) { c.save(); c.clip(P); c.fillStyle = TG; c.beginPath(); c.ellipse(tongue[0], tongue[1], tongue[2], tongue[3], 0, 0, TAU); c.fill(); c.restore(); } c.stroke(P); };
     const P = new Path2D();
     if (kind === 'smugP') {   // confident closed lopsided smile + dimple (Mexico leads the dance)

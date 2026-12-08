@@ -28,6 +28,10 @@ on:
         description: 'render only the first N seconds (test runs); empty = whole clip'
         required: false
         default: ''
+      start:
+        description: 'chunk start, s (arena chunks: START_SECONDS); empty = 0'
+        required: false
+        default: ''
 
 jobs:
   render:
@@ -72,6 +76,7 @@ jobs:
           CHROME: /usr/bin/google-chrome
           MUSIC: /nonexistent
           MAX_SECONDS: ${{ inputs.seconds }}
+          START_SECONDS: ${{ inputs.start }}
         run: |
           start=$(date +%s)
           node "${{ inputs.renderer }}" out/render "${{ inputs.width }}" "${{ inputs.fps }}"

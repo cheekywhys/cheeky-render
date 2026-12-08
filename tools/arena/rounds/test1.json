@@ -1,0 +1,36 @@
+{
+  "name": "test1",
+  "note": "arena_test_1: 16 countries, round 1 → interlude → start of round 2. Angles in degrees, screen y down: 0 = right, 90 = bottom. spin keys = [t, gap angle, angular speed °/s] (cubic Hermite).",
+  "seed": 406,
+  "outDir": "out/arena_test_1",
+  "world": [1920, 1080],
+  "fps": 60,
+  "dur": 54,
+  "gravity": 1500,
+  "ring": {
+    "c": [790, 462],
+    "R": 418,
+    "wall": 20,
+    "gapHalfDeg": 12,
+    "spin": [[0, -55, 50], [16.2, 755, 50], [17.6, 790, 3], [26.4, 817, 3], [28.6, 839, 4], [36, 853, 2], [39.0, 1000, 60], [43.6, 1276, 60], [47.0, 1440, 0], [52.4, 1440, 0], [54, 1488, 60]],
+    "radius": [[0, 418], [47.4, 418], [48.4, 355]],
+    "gaps": [[0, 1], [48.4, 2]],
+    "gapOpen": 1.0,
+    "color": [[0, "#2EF2E0"], [46.6, "#2EF2E0"], [47.2, "#FF8A1E"]],
+    "lively": [[0, 1], [45.0, 1], [46.0, 0], [52.6, 0], [53.2, 1]]
+  },
+  "bounce": { "wallE": 0.82, "ballE": 0.86, "kickMin": 470, "kickRand": 260, "friction": 0.12 },
+  "balls": [
+    { "id": "BR", "r": 52 }, { "id": "AR", "r": 52 }, { "id": "JP", "r": 52 }, { "id": "MX", "r": 52 },
+    { "id": "IN", "r": 52 }, { "id": "EG", "r": 52 }, { "id": "IT", "r": 52 }, { "id": "CA", "r": 52 },
+    { "id": "AU", "r": 52 }, { "id": "NG", "r": 52 }, { "id": "KR", "r": 52 }, { "id": "NL", "r": 52 },
+    { "id": "CH", "r": 52 }, { "id": "VA", "r": 31 }, { "id": "GR", "r": 52 }, { "id": "JM", "r": 52 }
+  ],
+  "exits": [
+    { "id": "CA", "win": [9.2, 11.3] },
+    { "id": "GR", "win": [40.5, 42.0] },
+    { "id": "NG", "win": [41.6, 43.4] }
+  ],
+  "fall": { "T": 1.8, "Y": 935, "scaleEnd": 0.14 },
+  "stages": "stages_test1.js"
+}

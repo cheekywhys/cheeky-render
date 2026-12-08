@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- tools/arena/arena.html — the arena renderer page. The driver injects the round config + positions.json via window.setData(cfg, pos),
+     then: window.shot({t, w}) → PNG dataURL (w = output width, 1920 = full), window.frame(T, w) → raw RGBA as a dataURL (slow, kept for --bench), window.wsFrame(T, w, ks) → the same RGBA over the renderer's WebSocket (fast, tools/arena/render.mjs),
+     window.sheet(w) → all 16 balls on the background (art check). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="arena_core.js"></script><script src="stages_test1.js"></script><script src="arena_art.js"></script><script src="scene_test1.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.setData = (cfg, pos) => { SCN.setData(cfg, pos); return true; };
+    window.shot = o => { const w = o.w || 1920; size(w); const t0 = performance.now(); SCN.draw(c, o.t, w / 1920); const ms = performance.now() - t0; return { url: out.toDataURL('image/png'), ms }; };
+    window.timeDraw = (t, w, n = 5) => { size(w); const ms = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); SCN.draw(c, t + i / 30, w / 1920); c.getImageData(0, 0, 1, 1); ms.push(performance.now() - t0); } return ms; };
+    window.frame = (T, w) => { size(w); SCN.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // WebSocket path: one socket, binary frames, the renderer acks each one
+    window.wsOpen = url => new Promise((res, rej) => { const ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; ws.onopen = () => { window._ws = ws; res(true); }; ws.onerror = e => rej(new Error('ws')); });
+    window.wsFrame = (T, w, ks) => new Promise(res => { size(w); if (window.TL) TL.begin(ks); SCN.draw(c, T, w / 1920); const f = window.TL ? TL.take() : null;
+      const px = c.getImageData(0, 0, out.width, out.height).data; window._ws.onmessage = () => res(f); const B = px.buffer, CH = window._wsChunk || B.byteLength; for (let o = 0; o < B.byteLength; o += CH) window._ws.send(new Uint8Array(B, o, Math.min(CH, B.byteLength - o))); });
+    // screenshot path: just draw; the renderer grabs the page with CDP Page.captureScreenshot
+    window.drawOnly = (T, w, ks) => { size(w); if (window.TL) TL.begin(ks); SCN.draw(c, T, w / 1920); return window.TL ? TL.take() : null; };
+    window.setMeta = m => { TL.setMeta(m); return true; };
+    window.sheet = (w = 1920) => { size(w); const k = w / 1920; c.setTransform(k, 0, 0, k, 0, 0); ARA.background(c, 3, 1920, 1080);
+      SCN.ORDER.forEach((id, i) => { const x = 170 + (i % 8) * 225, y = 300 + Math.floor(i / 8) * 470, r = id === 'VA' ? 60 : 96;
+        c.save(); c.translate(x, y); FUF.ball(c, Object.assign({ x: 0, y: r, r, id, t: 3, shadow: 0, look: [0, 0], brow: 'sly' }, (() => { const f = ARA.outfit(id, 3); return { under: f.under || [], over: f.over || [], props: f.props || [], mouth: f.mouth, mouthY: f.mouthY || 0 }; })())); c.restore();
+        ARA.label(c, ARA.NAME[id], x, y + 165, 26); });
+      return out.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>
