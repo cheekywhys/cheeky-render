@@ -359,7 +359,7 @@ window.SCN = (() => {
     if (t >= HANG.T_GRAB - .05 && t < HANG.T_LET) { const s = bs('NL', t); if (s) nlHands(c, t, s, ring); }
     // ---- screen space: captions + scoreboard
     c.setTransform(k, 0, 0, k, 0, 0);
-    if (t < 3.05) { const u = seg(t, 2.55, 3.05); c.save(); c.globalAlpha = 1 - u; c.translate(768, 66 - 60 * ease.i(u)); const p = 1 + .03 * sin(t * 5);
+    if (t < 3.05) { const u = seg(t, 2.55, 3.05); c.save(); c.globalAlpha = 1 - u; c.translate(768, 66); const p = (1 + .03 * sin(t * 5)) * (1 - .2 * ease.i(u));   // fades and shrinks in place (rising off the top edge = stop-list p.7)
       c.scale(p, p); ARA.label(c, '16 COUNTRIES. 1 SURVIVOR.', 0, 0, 66, { fill: '#FFFFFF', glow: 'rgba(46,242,224,.45)' }); c.restore(); }
     if (t > 49.25 && t < 52.7) { const u = seg(t, 49.25, 49.6), v = seg(t, 52.4, 52.7); c.save(); c.globalAlpha = 1 - v; c.translate(768, 116); const s = ease.back(u) * (1 + .03 * sin(t * 6));
       c.scale(s, s); ARA.label(c, 'ROUND 2', 0, 0, 104, { fill: '#FFB040', glow: 'rgba(255,138,30,.55)' }); c.restore(); }
