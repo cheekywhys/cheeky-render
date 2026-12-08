@@ -11,6 +11,14 @@ window.LRS = (() => {
   let cfg = null, P = null, idx = {}, OUT = {}, EXITS = [], HITS = [], HOW = {}, SHOTS = [], BUMPS = [], GROUPS = [];
   const ORDER = K.ORDER, HALO = { BR: 1, AU: 1 };
   const T_SF0 = 428.4, T_FIN0 = 492.5, T_SLOW = [540, 546], T_WIN = 552;
+  // «so close»: real physics episodes (seed 78) where a ball's centre got over a gap mouth and it stayed in (found by a scan, not staged):
+  // shock + flailing on the edge, then relief; the camera steps in. CLASH = hard collisions picked to fill stretches without events (buildShots).
+  const NM = [], NM0 = [[41.9, 42.4, 'ID'], [66.8, 67.3, 'GB'], [92.3, 93.5, 'JP'], [99.0, 102.0, 'CN'], [144.7, 146.7, 'JP'], [154.6, 155.5, 'MX'], [216.6, 217.0, 'MX'],
+    [234.6, 235.3, 'US'], [257.8, 258.3, 'FR'], [275.6, 276.5, 'AR'], [309.6, 310.0, 'MX']].map(([t0, t1, id]) => ({ t0, t1, id }));
+  // more real episodes (t0, duration, id) used only to fill stretches without events
+  const NMX = [[1.9, 1.2, 'GB'], [12.8, 1.2, 'US'], [25.9, 1.5, 'IT'], [51.3, 2.4, 'VN'], [75.0, .4, 'SA'], [97.7, .4, 'ID'], [111.6, .7, 'ID'], [122.5, .9, 'AR'],
+    [123.0, 1.7, 'CH'], [133.8, .5, 'JP'], [143.5, .6, 'JP'], [166.9, .8, 'TR'], [177.7, .4, 'IN'], [193.6, .9, 'AU'], [220.9, .9, 'UA'], [226.2, .7, 'DE'], [230.2, .4, 'FR'], [271.0, .4, 'UA']];
+  let CLASH = [], PEEK = [];
 
   function setData(c0, p0) {
     cfg = c0; P = p0; idx = Object.fromEntries(P.ids.map((id, i) => [id, i]));
@@ -57,6 +65,7 @@ window.LRS = (() => {
 
   function buildShots() {
     const S = [], add = (t, d, to, tag) => S.push({ t, d, to, tag });
+    NM.splice(0, NM.length, ...NM0.map(m => ({ ...m })));
     const busy = [[0, 10.5], [206, 212.8], [331, 338.6], [428, 435], [492, 581]];
     // --- staged scenes
     { const t0 = SUMO.t0, mid = follow(['AR', 'BR'], t0, SUMO.t1, 2.3);
@@ -110,6 +119,52 @@ window.LRS = (() => {
       add(e.t + 2.2, .5, t => (e.t > T_SF0 && e.t < T_FIN0 ? floor(t) : gen(t)), 'back');
       busy.push([e.t - .6, e.t + 2.8]);
     }
+    // --- «so close» (NM): step in on the ball at the mouth, hold through the relief; back unless another shot follows anyway
+    const backTo = t => t > T_SF0 && t < T_FIN0 ? floor(t) : gen(t);
+    const soon = (a, b) => S.some(s => s.t > a && s.t < b);
+    // --- clashes («BONK», owner 08.12: ~20, evenly over the video): one per equal slot of 0…T_FIN0, the hardest hit there that is not
+    //     next to another event; then the stretches still > 7.8 s get a real «so close» episode (NMX), and only then a «peek»
+    { const TL0 = cfg.ring.tiles || {}, pts = [0, 4.5, 9, 207.2, 332.0, 429.3, 493.4, ...EXITS.map(e => e.t), ...NM.map(m => m.t0), ...(TL0.fall || []).map(f => f[1]), ...(TL0.crack || []).map(f => f[1])];
+      const HITSC = P.events.filter(e => e.type === 'hit' && e.v > (e.t > 330 ? 560 : 950));   // late rounds: few balls, softer hits
+      for (const S2 of [SUMO, HANG, SWISS, QUEUE, PRAY]) for (let t = S2.t0; t <= S2.t1; t += 4) pts.push(t);
+      const staged = (id, t) => [SUMO, HANG, SWISS, QUEUE, PRAY].some(S2 => t > S2.t0 - 1.5 && t < S2.t1 + .5 && S2.balls.includes(id));
+      const winOpen = (id, t) => { const ex = cfg.exits.find(e => e.id === id); return ex && t > ex.win[0] - 1 && t < (OUT[id] ?? ex.win[1]) + .5; };
+      CLASH = []; const NSLOT = 20, SL = T_FIN0 / NSLOT, near = (t, d) => pts.some(p => Math.abs(p - t) < d);
+      for (let k = 0; k < NSLOT; k++) { const a = k * SL, b = (k + 1) * SL, mid = (a + b) / 2;
+        let best = null; for (const h of HITSC) { if (h.t < a + 1 || h.t > b - 1 || near(h.t, 2.6)) continue;
+          const p = bs(h.a, h.t), q = bs(h.b, h.t); if (!p || !q || p[6] !== 0 || q[6] !== 0 || staged(h.a, h.t) || staged(h.b, h.t) || winOpen(h.a, h.t) || winOpen(h.b, h.t)) continue;
+          const sc = h.v - 15 * Math.abs(h.t - mid) - (h.a === 'VA' || h.b === 'VA' ? 250 : 0); if (!best || sc > best.sc) best = { sc, h }; }
+        if (!best) continue; const h = best.h, va = (bs(h.a, h.t + .25) || [0, 0]), vb = (bs(h.b, h.t + .25) || [0, 0]), pa = bs(h.a, h.t), pb = bs(h.b, h.t);
+        // the «winner» keeps its line (moved less after the hit), the other one gets the dizzy stars; the Vatican is never the bully
+        const ma = Math.hypot(va[0] - pa[0], va[1] - pa[1]), mb = Math.hypot(vb[0] - pb[0], vb[1] - pb[1]); let A = ma <= mb ? h.a : h.b, B = A === h.a ? h.b : h.a;
+        if (A === 'VA') [A, B] = [B, A];
+        CLASH.push({ t: h.t, a: A, b: B, x: (pa[0] + pb[0]) / 2, y: (pa[1] + pb[1]) / 2, v: h.v }); }
+      CLASH.sort((p, q) => p.t - q.t);
+      // real «so close» episodes (physics scan) for what is still empty
+      for (let pass = 0; pass < 4; pass++) { const s = [...pts, ...CLASH.map(k => k.t), ...NM.map(m => m.t0)].filter(t => t < T_FIN0).sort((a, b) => a - b); let added = 0;
+        for (let i = 1; i < s.length; i++) { const a = s[i - 1], b = s[i]; if (b - a <= 7.8) continue;
+          const c = NMX.filter(([t0, , id]) => t0 > a + 2.4 && t0 < b - 2.4 && !staged(id, t0) && !winOpen(id, t0) && !NM.some(m => m.t0 === t0)).sort((p, q) => Math.abs(p[0] - (a + b) / 2) - Math.abs(q[0] - (a + b) / 2))[0];
+          if (c) { NM.push({ t0: c[0], t1: c[0] + c[1], id: c[2] }); added++; } }
+        if (!added) break; }
+      NM.sort((p, q) => p.t0 - q.t0); pts.push(...NM.map(m => m.t0));
+      // still empty (the semi-final has almost no hits): a «peek» — the ball nearest to the edge looks down into the abyss and gulps
+      PEEK = []; { const s = [...pts, ...CLASH.map(k => k.t)].filter(t => t < T_FIN0).sort((a, b) => a - b);
+        for (let i = 1; i < s.length; i++) { const a = s[i - 1], b = s[i]; if (b - a <= 7.8) continue;
+          for (let n = 1, N = Math.ceil((b - a) / 7); n < N; n++) { const t = a + (b - a) * n / N, r0 = ringAt(t);
+            const live = P.ids.filter(id => { const q = bs(id, t); return q && q[6] === 0 && !staged(id, t) && !winOpen(id, t); }); if (!live.length) continue;
+            const holes = r0.gaps.length ? r0.gaps : [{ a: PI / 2, half: 0 }];
+            const id = live.map(id => { const q = bs(id, t), ph = Math.atan2(q[1] - r0.cy, q[0] - r0.cx); return { id, d: Math.min(...holes.map(g => Math.abs(C.angDiff(ph, g.a)) - g.half)) + (PEEK.slice(-2).some(p => p.id === id) ? 10 : 0) }; }).sort((p, q) => p.d - q.d)[0].id;
+            PEEK.push({ t, id }); } } }
+      for (const m of NM) {
+        add(m.t0 - .4, .35, t => clampF(followAny(m.id, m.t0 - .5, m.t1 + 1.6, 2.2, -30)(t)), 'close');
+        if (!soon(m.t0, m.t1 + 1.8)) add(m.t1 + 1.25, .6, backTo, 'back');
+        busy.push([m.t0 - .7, m.t1 + 1.9]);
+      }
+      for (const k of PEEK) { add(k.t - .35, .35, t => clampF(followAny(k.id, k.t - .5, k.t + 2.4, 2.3, -30)(t)), 'peek');
+        if (!soon(k.t, k.t + 2.3)) add(k.t + 2.0, .6, backTo, 'back'); busy.push([k.t - .6, k.t + 2.6]); }
+      for (const k of CLASH) { add(k.t - .35, .3, t => clampF(follow([k.a, k.b], k.t - .5, k.t + 2.4, 2.1, -20)(t)), 'clash');
+        if (!soon(k.t, k.t + 2.3)) add(k.t + 1.9, .6, backTo, 'back'); busy.push([k.t - .6, k.t + 2.6]); }
+    }
     // --- group push-ins in every free stretch (≥ 4 s): the densest cluster of balls, or the Vatican (every 4th, 2.6×)
     busy.sort((a, b) => a[0] - b[0]);
     const free = []; let cur = 0; for (const [a, b] of busy) { if (a > cur + 4) free.push([cur, a]); cur = Math.max(cur, b); }
@@ -129,7 +184,7 @@ window.LRS = (() => {
       }
     }
     SHOTS = S.sort((a, b) => a.t - b.t);
-    BUMPS = [...EXITS.filter(e => e.how !== 'staged').map(e => e.t), 209.0, 333.4, 429.5, 493.0];
+    BUMPS = [...EXITS.filter(e => e.how !== 'staged').map(e => e.t), ...CLASH.map(k => k.t), 209.0, 333.4, 429.5, 493.0];
   }
   function cam(t) {
     // start from the last fully-blended shot, blend the later ones in (cheap: the earlier targets are overridden anyway)
@@ -154,6 +209,23 @@ window.LRS = (() => {
       o.jit = [3 * k * sin(t * 94), 2 * k * cos(t * 81)]; }
     for (const h of HITS) { if (h.a !== id && h.b !== id) continue; const u = t - h.t; if (u < 0 || u > .7) continue; if (o.mouth === 'gaspP') continue;
       const k = u < .08 ? u / .08 : 1 - Math.max(0, (u - .45) / .25); o.mouth = 'clenchP'; o.brow = 'angry'; o.anger = .8 * k; o.lid = 0; const other = bs(h.a === id ? h.b : h.a, t); if (other) o.look = [cl((other[0] - st[0]) / 120, -1, 1), cl((other[1] - st[1]) / 120, -1, 1)]; }
+    // «so close»: panic over the mouth, then relief (sweat, a happy breath)
+    for (const m of NM) { if (m.id !== id) continue;
+      if (t > m.t0 - .25 && t < m.t1 + .15) { const r0 = ringAt(t); o.mouth = 'gaspP'; o.wide = 1; o.brow = 'up'; o.fear = .7; o.lid = 0; o.flailNM = true;
+        o.look = [cl((st[0] - r0.cx) / 300, -1, 1), cl((st[1] - r0.cy) / 300, -1, 1)]; o.jit = [3 * sin(t * 90), 2 * cos(t * 77)]; }
+      else if (t >= m.t1 + .15 && t < m.t1 + 1.7) { o.mouth = 'smileT'; o.brow = 'up'; o.lid = .4; o.fear = 0; o.wide = 0; o.look = [0, -.4]; o.relief = 1 - seg(t, m.t1 + 1.2, m.t1 + 1.7); } }
+    // clash: the winner yells at the other one, the other is dizzy (stars drawn in draw)
+    for (const k of CLASH) { const u = t - k.t; if (u < 0 || u > 1.9 || (id !== k.a && id !== k.b)) continue; const oth = bs(id === k.a ? k.b : k.a, t);
+      const lk = oth ? [cl((oth[0] - st[0]) / 120, -1, 1), cl((oth[1] - st[1]) / 120, -1, 1)] : [0, 0];
+      if (id === k.a) { o.mouth = 'yellT'; o.mouthK = .8 + .2 * sin(t * 12); o.brow = 'angry'; o.anger = .8 * (1 - seg(u, 1.4, 1.9)); o.lid = 0; o.look = lk; }
+      else if (u > .12) { o.mouth = 'wavyP'; o.brow = 'worried'; o.lid = .25; o.anger = 0; o.look = [.5 * sin(t * 6), .5 * cos(t * 6)]; o.dizzy = 1 - seg(u, 1.5, 1.9); } }
+    // peek: looks down/out at the abyss, gulps, sweats
+    // three kinds in turn: gulp at the abyss / suspicious side-eye at the nearest neighbour / shiver with chattering teeth
+    PEEK.forEach((k, i) => { const u = t - k.t; if (k.id !== id || u < 0 || u > 2.1) return; const r0 = ringAt(t), dx = st[0] - r0.cx, dy = st[1] - r0.cy, dd = Math.hypot(dx, dy) || 1, kind = i % 3;
+      if (kind === 0) { o.mouth = u < 1.1 ? 'wavyP' : 'biteT'; o.brow = 'worried'; o.fear = .6; o.lid = 0; o.wide = .6; o.look = [dx / dd, Math.max(.4, dy / dd)]; o.jit = [1.5 * sin(t * 70), 0]; o.relief = 1; }
+      else if (kind === 1) { let nb = null, bd = 1e9; for (const j of P.ids) { if (j === id) continue; const q = bs(j, t); if (!q || q[6] !== 0) continue; const d = Math.hypot(q[0] - st[0], q[1] - st[1]); if (d < bd) { bd = d; nb = q; } }
+        o.mouth = 'hmP'; o.brow = 'angry'; o.anger = .25; o.lid = .5; o.wide = 0; o.look = nb ? [cl((nb[0] - st[0]) / 80, -1, 1), cl((nb[1] - st[1]) / 80, -1, 1)] : [1, 0]; }
+      else { o.mouth = 'biteT'; o.mouthK = .8 + .2 * sin(t * 40); o.brow = 'worried'; o.fear = .8; o.lid = 0; o.wide = .3; o.look = [0, -.2]; o.jit = [3 * sin(t * 95), 2 * cos(t * 88)]; } });
     // a ball whose exit window is open (it is being drawn to the gap): worried
     const ex = cfg.exits.find(e => e.id === id); if (ex && t > ex.win[0] && OUT[id] == null || (ex && OUT[id] != null && t > ex.win[0] && t < OUT[id])) { o.mouth = 'wavyP'; o.brow = 'worried'; o.fear = .4; o.lid = 0; }
     if (OUT[id] != null && t >= OUT[id] && st[6] === 2) { o.mouth = FALLMOUTH(id); o.wide = 1; o.brow = ['JM', 'NG'].includes(id) ? 'up' : 'worried'; o.lid = 0; o.look = [0, -1]; o.fear = ['JM', 'NG'].includes(id) ? 0 : .6; o.flail = true; }
@@ -161,7 +233,8 @@ window.LRS = (() => {
   }
   function drawBall(c, id, t, st, add = {}) {
     const i = idx[id], r = rad(id) * st[2], o = Object.assign(mood(id, t, st), add.mood || {}), fit = CLIB.outfit(id, t);
-    if (o.flail && !add.noFlail) add.props = [...(add.props || []), H.flailArms(t)];
+    if ((o.flail || o.flailNM) && !add.noFlail) add.props = [...(add.props || []), H.flailArms(t)];
+    if (o.relief > 0) add.props = [...(add.props || []), H.sweat(t, 1, 2)];
     const br = sin(t * 2.4 + i * 1.3), b = { x: 0, y: r, r, id, t, shadow: 0, look: o.look, lid: o.lid, brow: o.brow, browK: o.browK, wide: o.wide, jit: o.jit, fear: o.fear, mouth: o.mouth, mouthK: o.mouthK ?? 1,
       sx: (1 + .025 * br) * (add.sx || 1), sy: (1 - .025 * br) * (add.sy || 1), eye: o.eye || 1, mouthY: o.mouthY ?? fit.mouthY ?? 0, halo: HALO[id] || 0,
       under: [...(add.under || []), ...(fit.under || [])], inside: [H.angerFill(o.anger)], props: [...(fit.props || []), ...(add.props || [])], over: [...(add.hideHat ? [] : (fit.over || [])), ...(add.over || [])] };
@@ -392,6 +465,15 @@ window.LRS = (() => {
       K.puff(c, x - 26, y - 58, 56 * (.6 + .4 * eo(cl(u / .3))), t, 'PSSHH!', [x + nx * dl, y + ny * dl]); c.restore(); }
     if (u > .5) { const v = seg(u, .5, 3.3); c.save(); c.globalAlpha *= sin(PI * Math.min(1, v * 1.4)) ** .5 * (1 - seg(v, .8, 1)); K.ghost(c, t, id, x + 24 * sin(u * 2.2), y - 40 - 300 * eo(v), .9); c.restore(); }
   }
+  // a hat (the outfit's «over» layer) left behind on a physics exit: pops up off the head, then flutters down like a leaf and fades
+  function drawHatFly(c, e, t) {
+    const u = t - e.t; if (u < 0 || u > 2.3) return; const fit = CLIB.outfit(e.id, e.t); if (!fit.over || !fit.over.length) return;
+    const s0 = bs(e.id, e.t); if (!s0) return; const ring = ringAt(e.t), side = (s0[0] >= ring.cx ? 1 : -1), r = rad(e.id) * s0[2];
+    const up = eo(cl(u / .35)), down = Math.max(0, u - .35);
+    const x = s0[0] + side * 34 * u + 22 * sin(u * 5.5), y = s0[1] - 80 * up + 95 * down, rot = side * (.5 * up + .35 * sin(u * 4.5) + .25 * down);
+    c.save(); c.globalAlpha *= 1 - seg(u, 1.7, 2.3); c.translate(x, y); c.rotate(rot); const sc = 1 - .15 * seg(u, .3, 2.3); c.scale(sc, sc);
+    for (const f of fit.over) f(c, r); c.restore();
+  }
   // the 31 ghosts of the victory: rise from the abyss to an arc around the ring and clap
   function drawGhosts(c, t) {
     if (t < 557.6) return; const ids = ORDER.filter(id => id !== 'VA');
@@ -428,7 +510,7 @@ window.LRS = (() => {
     const live = P.ids.map(id => ({ id, st: bs(id, t) })).filter(o => o.st);
     // falling balls behind the ring (small first); popped ones are drawn as deflate + ghost
     for (const o of live.filter(o => o.st[6] === 2 && HOW[o.id] !== 'spike' && !inRingOverride(o.id, t)).sort((a, b) => a.st[2] - b.st[2])) {
-      const add = stagedAdd(o.id, t, o.st, ring); drawBall(c, o.id, t, o.st, Object.assign(add, { alpha: cl(o.st[2] / .3) }));
+      const add = stagedAdd(o.id, t, o.st, ring); drawBall(c, o.id, t, o.st, Object.assign(add, { alpha: cl(o.st[2] / .3) }, HOW[o.id] === 'physics' && t > OUT[o.id] + .05 ? { hideHat: true } : {}));
       if (o.id === 'BR' && add.stars) H.painStars(c, o.st[0], o.st[1], rad('BR') * o.st[2], t, add.stars);
       if (o.id === 'CH' && add.mug) chArms(c, t, o.st, add);
     }
@@ -465,6 +547,10 @@ window.LRS = (() => {
     for (const [tb, a, b, s] of [[SWISS.T_BAM, 'DE', 'PL', 34], [SWISS.T_HIT, 'DE', 'CH', 24]]) { const u = t - tb; if (u < 0 || u > .45) continue; const p = bs(a, t), q = bs(b, t); if (!p || !q) continue;
       c.save(); c.globalAlpha *= 1 - seg(u, .3, .45); K.bump(c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 20, s * (.6 + .4 * eo(cl(u / .12))), t); c.restore(); }
     for (const e of EXITS) if (e.how === 'spike') drawPop(c, e.id, t, e);
+    for (const e of EXITS) if (e.how === 'physics') drawHatFly(c, e, t);
+    for (const kk of CLASH) { const u = t - kk.t; if (u < -.05 || u > 1.9) continue;
+      if (u < .45) { const p = bs(kk.a, t), q = bs(kk.b, t); if (p && q) { c.save(); c.globalAlpha *= 1 - seg(u, .3, .45); K.bump(c, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 20, 30 * (.6 + .4 * eo(cl(u / .12))), t); c.restore(); } }
+      const s = bs(kk.b, t); if (s && u > .12) H.painStars(c, s[0], s[1], rad(kk.b) * s[2], t, 1 - seg(u, 1.5, 1.9)); }
     drawGhosts(c, t);
     // ---- screen space
     c.setTransform(k, 0, 0, k, 0, 0);
@@ -503,9 +589,11 @@ window.LRS = (() => {
   function meta() {
     const stages = [['sumo', SUMO], ['hang', HANG], ['swiss', SWISS], ['queue', QUEUE], ['pray', PRAY], ['final', F]].map(([name, S]) => ({ name, t0: S.t0, t1: Math.min(S.t1, cfg.dur) }));
     const actions = [...stages.map(s => ({ start: s.t0, end: s.t1, name: s.name })), ...EXITS.filter(e => e.how !== 'staged').map(e => ({ start: Math.max(0, e.t - .6), end: e.t + (e.how === 'spike' ? 3.0 : cfg.fall.T), name: `exit ${e.id}` })),
-      ...GROUPS.map(g => ({ start: g.t, end: g.t + g.d, name: 'group' }))];
-    return { end: cfg.dur, exits: EXITS, stages, actions, shots: SHOTS.map(s => ({ t: s.t, d: s.d })) };
+      ...GROUPS.map(g => ({ start: g.t, end: g.t + g.d, name: 'group' })),
+      ...NM.map(m => ({ start: m.t0 - .25, end: m.t1 + 1.7, name: `close ${m.id}` })), ...CLASH.map(k => ({ start: k.t, end: k.t + 1.9, name: `clash ${k.a}-${k.b}` })),
+      ...PEEK.map(k => ({ start: k.t, end: k.t + 2.1, name: `peek ${k.id}` }))];
+    return { end: cfg.dur, exits: EXITS, stages, actions, nearMiss: NM, clashes: CLASH, peeks: PEEK, shots: SHOTS.map(s => ({ t: s.t, d: s.d })) };
   }
-  return { setData, draw, cam, bs, meta, ORDER, shots: () => SHOTS, groups: () => GROUPS };
+  return { setData, draw, cam, bs, meta, ORDER, shots: () => SHOTS, groups: () => GROUPS, clashes: () => CLASH, nearMiss: () => NM, peeks: () => PEEK };
 })();
 window.SCENE = window.LRS;
