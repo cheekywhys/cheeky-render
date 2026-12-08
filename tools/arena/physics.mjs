@@ -44,8 +44,13 @@ export function simulate(cfg, ST, opt = {}) {
   const mayGo = (b, t) => { const w = exitWin[b.id]; return !!(w && t >= w[0] && b.exitT == null); };
   // long videos: falling floor tiles (decided here, recorded for the renderer) and wall spikes
   const TT = cfg.ring.tiles; if (TT) { TT.fall = []; TT.crack = []; }
-  const spikeNear = (ring, phi) => { let best = null; for (const [a0, a1] of ring.spikes.segs) { const mid = (a0 + a1) / 2, half = (a1 - a0) / 2, d = C.angDiff(phi, mid), out = Math.max(0, Math.abs(d) - half);
-    if (!best || out < best.out) best = { mid, half, d, out }; } return best; };
+  const spikeNear = (ring, phi, ok = null) => { let best = null; ring.spikes.segs.forEach(([a0, a1], i) => { if (ok && !ok(i)) return; const mid = (a0 + a1) / 2, half = (a1 - a0) / 2, d = C.angDiff(phi, mid), out = Math.max(0, Math.abs(d) - half);
+    if (!best || out < best.out) best = { mid, half, d, out, i }; }); return best; };
+  // fix2: retractable spikes — a global cycle (hidden → blink → up), a segment does not come up where a protected ball is (or will be carried
+  // over it by the ring); the segment nearest to a ball whose spike exit window opens comes up for it (forced). Touching an up spike = pop.
+  const SPK = cfg.ring.spikes && cfg.ring.spikes.cycle ? cfg.ring.spikes : null; if (SPK) SPK.cyc = [];
+  const SPIKE_EX = new Set((cfg.exits || []).filter(e => e.by === 'spike').map(e => e.id));
+  let airSaves = 0, spkSkips = 0;
   for (const S of ST.list) S.anc = {};   // per-run anchors (S.anchor sets them at the takeover)
   const stagePre = [];   // pre-stage attraction targets
   for (const S of ST.list) for (const id of S.balls) { const p = S.path(id, S.t0, C.ringAt(cfg, S.t0)); stagePre.push({ id, t0: S.t0, x: p.x, y: p.y, S }); }
@@ -66,6 +71,18 @@ export function simulate(cfg, ST, opt = {}) {
           return Math.hypot(dx, dy) > R0 - 2.4 * b.r && C.angDiff(phi, a0 - m) >= 0 && C.angDiff(a1 + m, phi) >= 0; });
         if (!on) TT.fall.push([i, +t.toFixed(3)]);
       }
+    }
+    if (SPK && C.ringAt(cfg, t).spikes.on > .5) {
+      const Y = SPK.cycle, R0 = C.ringAt(cfg, t).R, H0 = SPK.h;
+      const protNear = (i, tb) => balls.some(b => { if (b.st !== 'in' || mayGo(b, t)) return false; const dx = b.x - cfg.ring.c[0], dy = b.y - cfg.ring.c[1], d = Math.hypot(dx, dy); if (d < R0 - H0 - 2.4 * b.r) return false;
+        const phi = Math.atan2(dy, dx); return [0, Y.blink, Y.blink + Y.up * .5, Y.blink + Y.up].some(dt2 => { const [a0, a1] = C.ringAt(cfg, tb + dt2).spikes.segs[i], mid = (a0 + a1) / 2, half = (a1 - a0) / 2;
+          return Math.max(0, Math.abs(C.angDiff(phi, mid)) - half) < b.r / R0 + .1; }); });
+      const k = Math.floor((t - Y.t0) / Y.P), tb = Y.t0 + k * Y.P;
+      if (k >= 0 && t >= tb && t - dt < tb && !Y.quiet.some(([a, b]) => tb > a && tb < b))
+        for (let i = 0; i < SPK.segs.length; i++) { if (protNear(i, tb)) { spkSkips++; continue; } SPK.cyc.push([i, +tb.toFixed(3), +(tb + Y.blink).toFixed(3), +(tb + Y.blink + Y.up).toFixed(3)]); }
+      for (const b of balls) { if (b.st !== 'in' || !SPIKE_EX.has(b.id) || !mayGo(b, t) || b.spkCyc) continue;
+        const rr = C.ringAt(cfg, t), sn = spikeNear(rr, Math.atan2(b.y - rr.cy, b.x - rr.cx));
+        b.spkCyc = [sn.i, +t.toFixed(3), +(t + Y.blink).toFixed(3), +(t + Y.blink + 3.4).toFixed(3)]; SPK.cyc.push(b.spkCyc); }
     }
     const ring = C.ringAt(cfg, t), lively = ring.lively, spk = ring.spikes && ring.spikes.on > .02 ? ring.spikes : null;
     const wallE = B.wallE * lively + .3 * (1 - lively), ballE = B.ballE * lively + .35 * (1 - lively);
@@ -104,13 +121,13 @@ export function simulate(cfg, ST, opt = {}) {
       if (allowed) {   // drawn to a gap in the lower half (or towards the bottom while no gap is low); round 3: to the nearest spike segment
         const u = C.cl((t - win[0]) / (win[1] - win[0])), kk = 1200 + 2600 * u + (t > win[1] ? 3000 : 0);
         const low = ring.gaps.filter(q => Math.sin(q.a) > .25 && q.half > .05).sort((p, q) => Math.abs(C.angDiff(phi, p.a)) - Math.abs(C.angDiff(phi, q.a)))[0];
-        const sn = spk && spk.on > .5 ? spikeNear(ring, phi) : null;
+        const sn = spk && spk.on > .5 ? spikeNear(ring, phi, i => spk.up[i] > 0 || spk.blink[i] > 0) : null;
         const [px, py] = sn ? C.polar(ring, sn.mid + C.cl(sn.d, -sn.half * .7, sn.half * .7), ring.R - spk.h - b.r * .2) : low ? C.polar(ring, low.a, ring.R + b.r * .8) : [ring.cx, ring.cy + ring.R - b.r];   // beyond the mouth: pulled through, not held in it
         const L = Math.hypot(px - b.x, py - b.y) || 1; sx += (px - b.x) / L * kk; sy += (py - b.y) / L * kk;
         if (t > win[1]) penalty += dt * 400;
-      } else if (spk) {   // guard: keep away from the spikes (radially inwards, near the wall over / next to a segment)
-        const sn = spikeNear(ring, phi), H = spk.h * spk.on, m = b.r / ring.R;
-        if (sn.out < m + .12 && d > ring.R - H - 2.6 * b.r) {
+      } else if (spk) {   // guard: keep away from the spikes that are up or about to come up (radially inwards, near the wall over / next to a segment)
+        const sn = spikeNear(ring, phi, i => spk.up[i] > 0 || spk.blink[i] > 0), H = sn ? spk.h * spk.on * Math.max(spk.up[sn.i], .6 * spk.blink[sn.i]) : 0, m = b.r / ring.R;
+        if (sn && sn.out < m + .12 && d > ring.R - H - 2.6 * b.r) {
           const p = C.cl((d - (ring.R - H - 2.6 * b.r)) / (2.6 * b.r)), over = sn.out < m, k = (over ? 5200 : 2600) * p * (over ? 1 : 1 - (sn.out - m) / .12);
           sx -= nx * k; sy -= ny * k;
           if (over && d > ring.R - H - b.r * 1.1 && b.vx * nx + b.vy * ny > 0) { sx -= nx * 9000; sy -= ny * 9000; }
@@ -162,9 +179,11 @@ export function simulate(cfg, ST, opt = {}) {
       if (inGap && d > ring.R - b.r * .2) b.through = true; else if (d < ring.R - b.r * .5) b.through = false;
       // spikes: over a segment the wall is the spike tips; a ball that may leave pops there («PSSHH»), the others bounce off the tips (a save)
       let Rw = ring.R;
-      if (spk) { const sn = spikeNear(ring, phi); if (sn.out < b.r / ring.R * .8) { Rw = ring.R - spk.h * spk.on;
-        if (d + b.r > Rw && mayGo(b, t) && spk.on > .5) { b.st = 'pop'; b.f0 = { t, x: b.x, y: b.y }; b.sc = 1; evExit(b, t, 'spike'); continue; }
-        if (d + b.r > Rw + 2 && b.vx * nx + b.vy * ny > 0) { b.cost += 3000; b.saves = (b.saves || 0) + 1; savesLog.push(`${b.id}@${t.toFixed(2)}s`); } } }
+      let air = false;
+      if (spk) { const sn = spikeNear(ring, phi, i => spk.up[i] > 0); if (sn && sn.out < b.r / ring.R * .8) { const up = spk.up[sn.i]; Rw = ring.R - spk.h * spk.on * up;
+        if (d + b.r > Rw - 1 && mayGo(b, t) && spk.on > .5 && up > .5) { b.st = 'pop'; b.f0 = { t, x: b.x, y: b.y }; b.sc = 1; evExit(b, t, 'spike');
+          if (b.spkCyc) b.spkCyc[3] = Math.min(b.spkCyc[3], +(t + 1.0).toFixed(3)); continue; }
+        if (!mayGo(b, t)) { Rw -= 3; air = true; } } }   // fix2: a protected ball never touches an up spike — an invisible wall 3 px above the tips
       if (!inGap && d + b.r > Rw && !b.through) {
         b.x -= nx * (d + b.r - Rw); b.y -= ny * (d + b.r - Rw);
         const rvx = b.vx - wvx, rvy = b.vy - wvy, vn = rvx * nx + rvy * ny;
@@ -172,7 +191,7 @@ export function simulate(cfg, ST, opt = {}) {
           let vnNew = wallE * vn; const calm = mayGo(b, t) || stagePre.some(s => s.id === b.id && t > s.t0 - 2.5 && t < s.t0); if (lively > .5 && vn > 80 && !calm) vnNew = Math.max(vnNew, (B.kickMin + rnd() * B.kickRand) * lively);
           const tx = -ny, ty = nx, vt = (rvx * tx + rvy * ty) * (1 - B.friction);
           b.vx = wvx - vnNew * nx + vt * tx; b.vy = wvy - vnNew * ny + vt * ty;
-          kick(b, vn, nx, ny);
+          kick(b, vn, nx, ny); if (air && vn > 60) { airSaves++; b.cost += 1500; savesLog.push(`${b.id}@${t.toFixed(2)}^`); }
           if (vn > 500 && record) events.push({ t: +t.toFixed(3), type: 'wall', id: b.id, v: Math.round(vn) });
         }
       }
@@ -225,7 +244,7 @@ export function simulate(cfg, ST, opt = {}) {
   const exits = events.filter(e => e.type === 'exit');
   const steer = balls.reduce((s, b) => s + b.cost, 0);
   for (const e of cfg.exits || []) { const ex = exits.find(q => q.id === e.id); if (!ex) penalty += 3e4; else if (ex.t > e.win[1]) penalty += (ex.t - e.win[1]) * 4000; }
-  return { seed, ids: balls.map(b => b.id), r: balls.map(b => b.r), fps: FPS, frames, ring: ringRec, events, exits, unplanned, saves: savesLog, tiles: TT ? { fall: TT.fall.slice(), crack: TT.crack.slice() } : null,
+  return { seed, ids: balls.map(b => b.id), r: balls.map(b => b.r), fps: FPS, frames, ring: ringRec, events, exits, unplanned, saves: savesLog, tiles: TT ? { fall: TT.fall.slice(), crack: TT.crack.slice() } : null, spikes: SPK ? SPK.cyc.map(c => c.slice()) : null, airSaves, spkSkips,
     steer: Math.round(steer), penalty: Math.round(penalty), score: Math.round(steer + penalty), perBall: Object.fromEntries(balls.map(b => [b.id, Math.round(b.cost)])) };
 }
 
@@ -236,9 +255,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const seed = arg('--seed') != null ? +arg('--seed') : cfg.seed, out = arg('--out') || `${cfg.outDir || 'out/arena_' + cfg.name}/positions.json`;
   const t0 = performance.now(), res = simulate(cfg, ST, { seed }), ms = performance.now() - t0;
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ round: cfg.name, seed, fps: res.fps, dur: cfg.dur, ids: res.ids, r: res.r, ring: res.ring, frames: res.frames, events: res.events, tiles: res.tiles }));
+  writeFileSync(out, JSON.stringify({ round: cfg.name, seed, fps: res.fps, dur: cfg.dur, ids: res.ids, r: res.r, ring: res.ring, frames: res.frames, events: res.events, tiles: res.tiles, spikes: res.spikes }));
   console.log(`seed ${seed}: ${(ms / 1000).toFixed(2)} s physics, ${res.frames.length} frames → ${out}`);
   console.log('exits:', res.exits.map(e => `${e.id} ${e.t.toFixed(2)} (${e.how})`).join(', '));
-  console.log('saves:', res.saves.length, res.saves.join(' '));
+  console.log('saves:', res.saves.length, res.saves.join(' ')); if (res.spikes) console.log('spike cycles', res.spikes.length, '| skipped (protected ball near)', res.spkSkips, '| air saves', res.airSaves);
   console.log('unplanned:', res.unplanned.join(', ') || 'none', '| steer', res.steer, '| penalty', res.penalty, '| per ball', JSON.stringify(res.perBall));
 }

@@ -100,7 +100,8 @@
 
   // ---------- QUEUE (5:16): the UK politely stands at the gap, Canada and Australia queue behind; hat tip «after you» — and all three
   // step out one by one with a bow ----------
-  const QUEUE = { t0: 316.0, t1: 330.6, blend: .9, balls: ['GB', 'CA', 'AU'], keep: .35,
+  // fix2: 11.6 s (was 14.6 from 316.0, the slow line-up cut)
+  const QUEUE = { t0: 319.0, t1: 330.6, blend: .9, balls: ['GB', 'CA', 'AU'], keep: .35,
     // per ball: the shuffles forward by one slot (each .55 s), when it steps to the gap, when it drops out; the gap rests at 102° (edge 92°)
     P: { GB: { moves: [], go: 323.3, out: 324.15 }, CA: { moves: [324.3], go: 325.0, out: 325.75 }, AU: { moves: [325.9, 326.6], go: 327.2, out: 327.95 } } };
   QUEUE.SLOT = [84, 70.5, 57];
@@ -130,36 +131,37 @@
   };
   PRAY.exitAt = {};
 
-  // ---------- FINAL (8:20–9:40): the small ring (R 280, gap at 20°, still). Japan pushes the Vatican to the edge twice, takes a run-up;
-  // slow motion 9:00–9:06: Japan jumps, the Vatican ducks in prayer, Japan flies over it and out through the gap. Then the victory. ----------
-  const F = { t0: 499.6, t1: 581, blend: 1.0, balls: ['JP', 'VA'], keep: .5 };
+  // ---------- FINAL (fix2: ~30 s from the FINAL caption, three beats): the small ring (R 280, gap at 20°, still).
+  //  1) 499.6–508.6 Japan shoves the Vatican to the gap, the Vatican clings to the edge;  2) 508.6–515 the Vatican prays, a beam of light;
+  //  3) 515–520 Japan's run-up, slow motion ≤ 2 s (517.6–519.6): the Vatican squashes down, Japan flies over it and out through the gap.
+  //  Victory 523–535 (crown, confetti, the ghosts — short). ----------
+  const F = { t0: 499.6, t1: 535, blend: 1.0, balls: ['JP', 'VA'], keep: .5 };
   const VR = 27, JR = 44, DC = (VR + JR + 1) / (280 - 35) / D;   // contact angle between the two centres on the floor (deg)
-  F.DC = DC;
-  // Vatican floor angle (deg): pushed to the edge (gap edge 30°), slides back, the struggle, the edge again; victory: to the bottom
-  F.va = [[499.6, 72], [508.4, 72], [509.5, 44], [510.0, 40.5], [512.4, 41], [513.8, 57], [519.8, 57], [520.6, 54.5], [521.4, 56.5], [522.4, 52], [524.0, 50.5], [526.0, 47.5],
-    [527.6, 44], [528.8, 40.2], [533.0, 40.5], [534.6, 44], [549.6, 44], [551.6, 90]];
-  F.jpA = [[499.6, 116], [507.6, 116], [508.35, 72 + DC], [509.5, 44 + DC], [510.0, 40.5 + DC + 2], [510.4, 42 + DC + 6], [512.4, 104], [514.4, 106], [519.8, 57 + DC],
-    [520.6, 54.5 + DC], [521.4, 56.5 + DC], [522.4, 52 + DC], [524.0, 50.5 + DC], [526.0, 47.5 + DC], [527.6, 44 + DC], [528.8, 40.2 + DC], [529.6, 40.2 + DC + 4], [533.2, 140], [540.0, 140]];
-  F.T_RUN = 540.0; F.T_LEAP = 543.4; F.T_OUT = 545.6; F.T_EXIT = 546.0; F.T_END = 549.6;
-  F.quiver = t => (t > 524 && t < 528.8) ? .45 * Math.sin(t * 61) : 0;
+  F.DC = DC; F.VA_PRAY = 57;
+  F.B1 = [499.6, 508.6]; F.EDGE = [504.4, 507.6]; F.B2 = [508.6, 515.0]; F.T_WIN = 523.0;
+  // Vatican floor angle (deg): shoved to the edge (gap edge 30°), clings, scrambles back to 57°, prays there; victory: to the bottom
+  F.va = [[499.6, 72], [502.7, 72], [504.4, 40.5], [507.6, 41], [508.6, 57], [523.0, 57], [524.4, 90]];
+  F.jpA = [[499.6, 116], [501.7, 116], [502.7, 72 + DC], [504.4, 40.5 + DC + 1], [507.6, 41 + DC + 1], [508.6, 72 + DC], [510.0, 104], [512.6, 106], [514.2, 140], [515.0, 140]];
+  F.T_RUN = 515.0; F.T_LEAP = 517.6; F.T_OUT = 519.6; F.T_EXIT = 520.0; F.T_END = 523.0;
+  F.quiver = t => (t > F.EDGE[0] && t < F.EDGE[1]) ? .45 * Math.sin(t * 61) : 0;
   F.leapP = (ring, u) => {   // quadratic Bezier from the floor at the take-off angle over the Vatican to beyond the gap mouth
-    const p0 = onWall(ring, (44 + DC + 6) * D, JR), p2 = C.polar(ring, 19 * D, ring.R + 70), q = C.polar(ring, 36 * D, ring.R - 230);
+    const p0 = onWall(ring, (F.VA_PRAY + DC + 6) * D, JR), p2 = C.polar(ring, 19 * D, ring.R + 70), q = C.polar(ring, (F.VA_PRAY - 12) * D, ring.R - 230);
     const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * p0[0] + b * q[0] + c * p2[0], a * p0[1] + b * q[1] + c * p2[1]];
   };
   F.path = (id, t, ring) => {
     if (id === 'VA') {
-      let a = track(F.va, t) + (t > 524 && t < 528.8 ? -F.quiver(t) * .3 : 0), hop = 0;
-      if (t > 552 && t < 557) hop = Math.abs(Math.sin(Math.PI * (t - 552) / .62)) * 52 * (1 - .12 * Math.floor((t - 552) / .62));
-      if (t > 565 && t < 572) { a += 5 * Math.sin((t - 565) * Math.PI * 2 / 1.0); hop = Math.abs(Math.sin((t - 565) * Math.PI * 2)) * 24; }
-      if (t > 575) hop = 150 * eio(seg(t, 575, 576.4)) + 60 * Math.max(0, Math.sin((t - 576.4) * Math.PI / .9)) * seg(t, 576.4, 577);   // the ghosts lift it
+      let a = track(F.va, t) + (t > F.EDGE[0] && t < F.EDGE[1] ? -F.quiver(t) * .3 : 0), hop = 0;
+      if (t > 524.4 && t < 527.6) hop = Math.abs(Math.sin(Math.PI * (t - 524.4) / .62)) * 52 * (1 - .12 * Math.floor((t - 524.4) / .62));   // victory hops
+      if (t > 529.2 && t < 531.6) { a += 5 * Math.sin((t - 529.2) * Math.PI * 2 / 1.0); hop = Math.abs(Math.sin((t - 529.2) * Math.PI * 2)) * 24; }   // a little dance
+      if (t > 531.8) hop = 130 * eio(seg(t, 531.8, 533.2)) + 30 * Math.max(0, Math.sin((t - 533.2) * Math.PI / .9));   // the ghosts lift it
       const [x, y] = onWall(ring, a * D, VR, hop); return { x, y };
     }
     // JP
     if (t < F.T_RUN) { let a = track(F.jpA, t) + F.quiver(t), hop = 0;
-      if (t > 502 && t < 503.4) hop = Math.abs(Math.sin(Math.PI * (t - 502) / .7)) * 46;   // warm-up hops
-      if (t > 536.2 && t < 539.6) hop = Math.abs(Math.sin(Math.PI * (t - 536.2) / .85)) * 12;   // stamping before the run
+      if (t > 500.4 && t < 501.6) hop = Math.abs(Math.sin(Math.PI * (t - 500.4) / .6)) * 40;   // warm-up hops
+      if (t > 512.8 && t < 514.8) hop = Math.abs(Math.sin(Math.PI * (t - 512.8) / .5)) * 12;   // stamping before the run
       const [x, y] = onWall(ring, a * D, JR, hop); return { x, y }; }
-    if (t < F.T_LEAP) { const u = seg(t, F.T_RUN, F.T_LEAP), a = lerp(140, 44 + DC + 6, u * u * (1.5 - .5 * u)); const [x, y] = onWall(ring, a * D, JR); return { x, y }; }   // the charge (slow motion)
+    if (t < F.T_LEAP) { const u = seg(t, F.T_RUN, F.T_LEAP), a = lerp(140, F.VA_PRAY + DC + 6, u * u * (1.5 - .5 * u)); const [x, y] = onWall(ring, a * D, JR); return { x, y }; }   // the charge
     if (t < F.T_OUT) { const u = seg(t, F.T_LEAP, F.T_OUT), [x, y] = F.leapP(ring, u * (1.6 - .6 * u)); return { x, y, rot: -1.4 * u, out: t > F.T_EXIT - .6 }; }
     const [ox, oy] = F.leapP(ring, 1);
     if (t < F.T_EXIT + .3) { const u = seg(t, F.T_OUT, F.T_EXIT + .3); return { x: ox + 60 * u, y: oy + 20 * u * u, rot: -1.4 - .6 * u, out: true }; }

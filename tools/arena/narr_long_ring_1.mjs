@@ -18,7 +18,7 @@ execFileSync(process.execPath, ['tools/tts_gen.mjs', 'say', `${DIR}/jobs.json`, 
 const load = f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=44100', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1 << 26 });
   return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
 const sfx = existsSync(`${OUT}/sfx_cues.txt`) ? readFileSync(`${OUT}/sfx_cues.txt`, 'utf8').trim().split('\n').map(l => l.split('\t')).map(([t, s]) => ({ t: +t, s })).filter(c => /^(out|pssh|bonk|bam|drop)/.test(c.s)) : [];
-const end = 580, mix = new Float32Array(end * SR), lines = [];
+const end = JSON.parse(readFileSync('tools/arena/rounds/long_ring_1.json', 'utf8')).dur, mix = new Float32Array(end * SR), lines = [];
 rows.forEach((r, i) => { const x = load(`${DIR}/${jobs[i].name}.mp3`), d = x.length / SR, o = Math.round(r.t * SR);
   for (let k = 0; k < x.length && o + k < mix.length; k++) mix[o + k] += x[k];
   const next = rows[i + 1], warn = [];

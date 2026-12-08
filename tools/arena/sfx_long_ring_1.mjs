@@ -19,18 +19,24 @@ for (const m of M.nearMiss) q(m.t0 + .1, 'gasp', -5);
 for (const k of M.peeks) q(k.t + .1, 'gasp', -9);
 // rounds and mechanics
 for (const t of [.15, 207.2, 332.0, 429.3, 493.4]) q(t, 'horn', -3);
-q(333.6, 'spikes', -4); q(427.6, 'spikes', -8);
+// fix2: retractable spikes — a «shing» at every rise (positions.json spikes: [seg, tBlink, tUp, tDown]; rises at the same moment = one cue),
+// the first one louder; a soft one when they go down for good before the semi-final
+{ const P = JSON.parse(readFileSync(`${OUT}/positions.json`, 'utf8')), ups = [...new Set((P.spikes || []).map(c => +c[2].toFixed(2)))].sort((a, b) => a - b);
+  ups.forEach((t, i) => q(t, 'spikes', i === 0 ? -4 : -11)); }
+q(427.6, 'spikes', -12);
 for (const [, t] of M.tiles.crack) q(t, 'crack', -5);
 for (const [, t] of M.tiles.fall) q(t, 'crumble', -3);
 // staged scenes
 q(44.6, 'scuffle', -7); q(47.0, 'scuffle', -8); q(50.12, 'spin', -3);
 for (const t of [80.0, 84.0, 194.9, 197.6]) q(t, 'slurp', -5);
 q(197.0, 'bam', 0); q(197.22, 'bonk', -4);
-q(508.3, 'bonk', -4); q(519.8, 'scuffle', -8);
-q(398.6, 'choir', -4); q(510.0, 'choir', -9); q(528.8, 'choir', -9); q(551.9, 'choir', -6);
-q(539.8, 'slowmo', -2);
-q(552.0, 'fanfare', 0); q(552.0, 'confetti', -4); q(552.6, 'cheer', -5); q(565.0, 'cheer', -9);
-q(557.6, 'ghosts', -6);
+q(398.6, 'choir', -4);
+// fix2 final (499.6–523): beat 1 shove + cling, beat 2 prayer + beam, beat 3 run-up + slow-motion leap; victory 523–535
+q(502.9, 'bonk', -4); q(504.3, 'scuffle', -8); q(504.6, 'gasp', -6);
+q(509.0, 'choir', -6);
+q(515.1, 'scuffle', -9); q(517.4, 'slowmo', -2);
+q(522.9, 'choir', -7); q(523.0, 'fanfare', 0); q(523.0, 'confetti', -4); q(523.6, 'cheer', -5);
+q(526.0, 'ghosts', -6); q(529.6, 'cheer', -10);
 
 // ---- decode + level each variant once
 const cache = {};

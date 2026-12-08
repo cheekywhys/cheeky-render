@@ -39,8 +39,15 @@
     let tiles = null;
     if (rg.tiles && t >= rg.tiles.t0 && t < rg.tiles.t1) { const T = rg.tiles, w = (T.a1 - T.a0) / T.n; tiles = { a0: T.a0 * D, w: w * D, n: T.n, fall: T.fall };
       for (const [i, tf] of T.fall) if (t >= tf) gaps.push({ a: (T.a0 + w * (i + .5)) * D, half: w / 2 * D, hole: true, tile: i }); }
-    // wall spikes (round 3): segments turn with the ring; on = 0..1 (extension)
-    const spikes = rg.spikes ? { on: keyed(rg.spikes.on, t), h: rg.spikes.h, segs: rg.spikes.segs.map(([a0, a1]) => [a0 * D + s.a, a1 * D + s.a]) } : null;
+    // wall spikes (round 3): segments turn with the ring; on = 0..1 (the spike strip is installed). Retractable (fix2): rg.spikes.cyc =
+    // [[seg, tBlink, tUp, tDown]] (decided by the physics, recorded in positions.json) → per segment up 0..1 (out of the floor) and blink;
+    // without cyc every segment is up (old behaviour)
+    let spikes = null;
+    if (rg.spikes) { const segs = rg.spikes.segs.map(([a0, a1]) => [a0 * D + s.a, a1 * D + s.a]), cyc = rg.spikes.cyc;
+      const up = segs.map(() => cyc ? 0 : 1), blink = segs.map(() => 0);
+      if (cyc) for (const [i, tb, tu, td] of cyc) { if (t < tb || t > td + .25) continue;
+        if (t < tu) blink[i] = Math.max(blink[i], 1); else up[i] = Math.max(up[i], cl((t - tu) / .15) * (1 - cl((t - td) / .25))); }
+      spikes = { on: keyed(rg.spikes.on, t), h: rg.spikes.h, segs, up, blink }; }
     return { cx: rg.c[0], cy: rg.c[1], R, dR: (R2 - R) / 1e-3, wall: rg.wall, gaps, a: s.a, w: s.w, color: keyed(rg.color, t), lively: keyed(rg.lively, t), spikes, tiles };
   }
   // angular distance a − b wrapped to (−π, π]
