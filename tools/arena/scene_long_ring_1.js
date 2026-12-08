@@ -398,8 +398,10 @@ window.LRS = (() => {
     ids.forEach((id, i) => { const a = (196 + i * 148 / 30) * D, R = 470 + 40 * (i % 2), tx = 780 + cos(a) * R, ty = 474 + sin(a) * R * .92 + 60, t0 = 557.8 + (i % 8) * .12 + Math.floor(i / 8) * .08;
       const u = eo(seg(t, t0, t0 + 1.6)); if (u <= 0) return; const x = lerp(780 + (i - 15) * 22, tx, u), y = lerp(1000, ty, u) + 8 * sin(t * 2.2 + i), clap = Math.abs(sin(t * 7 + i));
       c.save(); c.globalAlpha *= .9 * u; const s = .8;
-      K.ball(c, t, id, x, y, { s, m: { mouth: 'laughP', brow: 'up', lid: .2, look: [cl((780 - x) / 300, -1, 1), .3] }, b: { pale: 1 },
-        props: [(c2, r) => { for (const sd of [-1, 1]) FUF.glove(c2, sd * .78 * r, .05 * r, sd * (.16 + .3 * clap) * r, .55 * r, .26 * r, sd * .3, 'open'); }] });
+      c.translate(x, y); const m = c.getTransform(); c.translate(-x, -y);   // ghost face behind the board: not reported (as in drawBall)
+      const under = window.TL && (m.e / KS + .58 * 44 * s * Math.hypot(m.a, m.b) / KS > 1536), tb = under && TL.ball; if (under) TL.ball = (cc, q) => tb(cc, { ...q, face: false });
+      try { K.ball(c, t, id, x, y, { s, m: { mouth: 'laughP', brow: 'up', lid: .2, look: [cl((780 - x) / 300, -1, 1), .3] }, b: { pale: 1 },
+        props: [(c2, r) => { for (const sd of [-1, 1]) FUF.glove(c2, sd * .78 * r, .05 * r, sd * (.16 + .3 * clap) * r, .55 * r, .26 * r, sd * .3, 'open'); }] }); } finally { if (under) TL.ball = tb; }
       c.restore(); });
   }
 
