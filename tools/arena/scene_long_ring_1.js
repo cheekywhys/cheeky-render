@@ -388,7 +388,8 @@ window.LRS = (() => {
     const u = t - e.t; if (u < 0 || u > 3.3) return;
     const ring = ringAt(e.t), x = e.x, y = e.y, rot = Math.atan2(y - ring.cy, x - ring.cx) - PI / 2;
     if (u < 1.7) { c.save(); c.globalAlpha *= 1 - seg(u, 1.2, 1.7); K.deflated(c, t, id, x, y, eo(cl(u / .9)) * .95, rot); c.restore(); }
-    if (u < 1.5) { c.save(); c.globalAlpha *= 1 - seg(u, 1.0, 1.5); K.puff(c, x - 26, y - 58, 56 * (.6 + .4 * eo(cl(u / .3))), t); c.restore(); }
+    if (u < 1.5) { c.save(); c.globalAlpha *= 1 - seg(u, 1.0, 1.5); const nx = (x - ring.cx) / Math.hypot(x - ring.cx, y - ring.cy), ny = (y - ring.cy) / Math.hypot(x - ring.cx, y - ring.cy), dl = 120 + 40 * Math.abs(nx);   // label outside the wall, away from every face
+      K.puff(c, x - 26, y - 58, 56 * (.6 + .4 * eo(cl(u / .3))), t, 'PSSHH!', [x + nx * dl, y + ny * dl]); c.restore(); }
     if (u > .5) { const v = seg(u, .5, 3.3); c.save(); c.globalAlpha *= sin(PI * Math.min(1, v * 1.4)) ** .5 * (1 - seg(v, .8, 1)); K.ghost(c, t, id, x + 24 * sin(u * 2.2), y - 40 - 300 * eo(v), .9); c.restore(); }
   }
   // the 31 ghosts of the victory: rise from the abyss to an arc around the ring and clap

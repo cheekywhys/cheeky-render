@@ -23,7 +23,7 @@ if (cmd === 'start') {
   if (!existsSync(renderer)) { console.log(`no renderer ${renderer} (a wrapper that sets process.env.ROUND and imports render.mjs)`); process.exit(1); }
   mkdirSync('tools/arena/data', { recursive: true });
   copyFileSync(join(cfg.outDir, 'positions.json'), `tools/arena/data/${cfg.name}_positions.json`);
-  for (let k = +(A.from || 0); k < K; k++) {   // --from k: resume dispatch after an interrupted start
+  for (let k = +(A.from || 0); k < Math.min(K, +(A.to ?? K - 1) + 1); k++) {   // --from k / --to k: resume after an interrupted start, or redo some chunks
     const c = chunk(k); if (c.a >= c.b) break;
     const S = (c.a / fps).toFixed(6), L = ((c.b - c.a) / fps).toFixed(6);
     console.log(`chunk ${k}: frames ${c.a}–${c.b - 1} (${S} s + ${L} s) → ${c.clip}`);

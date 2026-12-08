@@ -113,10 +113,10 @@ window.KEYS = (() => {
     ball(c, T, id, x, y, { rot, sx: 1 + .45 * k, sy: 1 - .5 * k, mood: 'shock', m: { mouth: 'ohP', mouthK: .5, eye: 1 - .2 * k, brow: 'worried', look: [0, -.4] },
       props: [(c2, r) => { c2.save(); c2.strokeStyle = 'rgba(20,10,40,.55)'; c2.lineWidth = .04 * r; for (let i = 0; i < 5; i++) { c2.beginPath(); c2.moveTo((-.6 + i * .3) * r, -.75 * r); c2.quadraticCurveTo((-.5 + i * .3) * r, -.55 * r, (-.6 + i * .3) * r, -.35 * r); c2.stroke(); } c2.restore(); }] });
   }
-  function puff(c, x, y, s, T, txt = 'PSSHH!') { c.save();
+  function puff(c, x, y, s, T, txt = 'PSSHH!', tp) { c.save();   // tp: [x,y] for the label (default: above the cloud)
     for (let i = 0; i < 7; i++) { const a = -PI / 2 + (i - 3) * .35, d = s * (.5 + .5 * hash(i)); c.fillStyle = `rgba(235,240,255,${.75 - i * .05})`; c.beginPath(); c.arc(x + cos(a) * d, y + sin(a) * d, s * (.22 + .1 * hash(i * 2)), 0, TAU); c.fill(); }
     c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 4; i++) { const a = -PI / 2 + (i - 1.5) * .45; c.beginPath(); c.moveTo(x + cos(a) * s * .3, y + sin(a) * s * .3); c.lineTo(x + cos(a) * s * 1.2, y + sin(a) * s * 1.2); c.stroke(); }
-    c.translate(x + s * .2, y - s * 1.25); c.rotate(-.12); ARA.label(c, txt, 0, 0, s * .55, { fill: '#BFF4FF', stroke: '#0A1A40' }); c.restore(); }
+    if (tp) c.translate(tp[0], tp[1]); else c.translate(x + s * .2, y - s * 1.25); c.rotate(-.12); ARA.label(c, txt, 0, 0, s * .55, { fill: '#BFF4FF', stroke: '#0A1A40' }); c.restore(); }
   // ghost: translucent pale ball with a wavy tail, still wearing the hat, waving
   function ghost(c, T, id, x, y, s = 1) {
     c.save(); c.globalAlpha = .62; const r = rOf(id) * s;
