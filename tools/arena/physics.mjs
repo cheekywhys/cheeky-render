@@ -41,6 +41,11 @@ export function simulate(cfg, ST, opt = {}) {
   }
   const byId = Object.fromEntries(balls.map(b => [b.id, b]));
   const exitWin = Object.fromEntries((cfg.exits || []).map(e => [e.id, e.win]));
+  const mayGo = (b, t) => { const w = exitWin[b.id]; return !!(w && t >= w[0] && b.exitT == null); };
+  // long videos: falling floor tiles (decided here, recorded for the renderer) and wall spikes
+  const TT = cfg.ring.tiles; if (TT) { TT.fall = []; TT.crack = []; }
+  const spikeNear = (ring, phi) => { let best = null; for (const [a0, a1] of ring.spikes.segs) { const mid = (a0 + a1) / 2, half = (a1 - a0) / 2, d = C.angDiff(phi, mid), out = Math.max(0, Math.abs(d) - half);
+    if (!best || out < best.out) best = { mid, half, d, out }; } return best; };
   for (const S of ST.list) S.anc = {};   // per-run anchors (S.anchor sets them at the takeover)
   const stagePre = [];   // pre-stage attraction targets
   for (const S of ST.list) for (const id of S.balls) { const p = S.path(id, S.t0, C.ringAt(cfg, S.t0)); stagePre.push({ id, t0: S.t0, x: p.x, y: p.y, S }); }
@@ -50,7 +55,19 @@ export function simulate(cfg, ST, opt = {}) {
   const kick = (b, J, nx, ny) => { if (J > 40) { b.sqv += Math.min(J, 1600) * .0011; b.sa = Math.atan2(ny, nx); } };
 
   for (let step = 0; step <= steps; step++) {
-    const t = step * dt, ring = C.ringAt(cfg, t), lively = ring.lively;
+    const t = step * dt;
+    if (TT && t >= TT.t0 && t < TT.t1) {   // tiles: crack on plan; fall on plan unless a ball that may not leave stands on it (then it waits)
+      const w = (TT.a1 - TT.a0) / TT.n * C.D, R0 = C.ringAt(cfg, t).R;
+      for (const [i, tc, tf] of TT.plan) {
+        if (t >= tc && !TT.crack.some(q => q[0] === i)) TT.crack.push([i, +t.toFixed(3)]);
+        if (t < tf || TT.fall.some(q => q[0] === i)) continue;
+        const a0 = TT.a0 * C.D + w * i, a1 = a0 + w;
+        const on = balls.some(b => { if (b.st !== 'in' || mayGo(b, t)) return false; const dx = b.x - cfg.ring.c[0], dy = b.y - cfg.ring.c[1], phi = Math.atan2(dy, dx), m = b.r / R0 * 1.15;
+          return Math.hypot(dx, dy) > R0 - 2.4 * b.r && C.angDiff(phi, a0 - m) >= 0 && C.angDiff(a1 + m, phi) >= 0; });
+        if (!on) TT.fall.push([i, +t.toFixed(3)]);
+      }
+    }
+    const ring = C.ringAt(cfg, t), lively = ring.lively, spk = ring.spikes && ring.spikes.on > .02 ? ring.spikes : null;
     const wallE = B.wallE * lively + .3 * (1 - lively), ballE = B.ballE * lively + .35 * (1 - lively);
     // ---- staged balls
     for (const S of ST.list) {
@@ -84,14 +101,22 @@ export function simulate(cfg, ST, opt = {}) {
       const allowed = win && t >= win[0] && b.exitT == null;
       const pre = stagePre.find(s => s.id === b.id && t > s.t0 - 2.5 && t < s.t0);
       let sx = 0, sy = 0;
-      if (allowed) {   // drawn to a gap in the lower half (or towards the bottom while no gap is low)
+      if (allowed) {   // drawn to a gap in the lower half (or towards the bottom while no gap is low); round 3: to the nearest spike segment
         const u = C.cl((t - win[0]) / (win[1] - win[0])), kk = 1200 + 2600 * u + (t > win[1] ? 3000 : 0);
         const low = ring.gaps.filter(q => Math.sin(q.a) > .25 && q.half > .05).sort((p, q) => Math.abs(C.angDiff(phi, p.a)) - Math.abs(C.angDiff(phi, q.a)))[0];
-        const [px, py] = low ? C.polar(ring, low.a, ring.R - b.r * .5) : [ring.cx, ring.cy + ring.R - b.r];
+        const sn = spk && spk.on > .5 ? spikeNear(ring, phi) : null;
+        const [px, py] = sn ? C.polar(ring, sn.mid + C.cl(sn.d, -sn.half * .7, sn.half * .7), ring.R - spk.h - b.r * .2) : low ? C.polar(ring, low.a, ring.R + b.r * .8) : [ring.cx, ring.cy + ring.R - b.r];   // beyond the mouth: pulled through, not held in it
         const L = Math.hypot(px - b.x, py - b.y) || 1; sx += (px - b.x) / L * kk; sy += (py - b.y) / L * kk;
         if (t > win[1]) penalty += dt * 400;
+      } else if (spk) {   // guard: keep away from the spikes (radially inwards, near the wall over / next to a segment)
+        const sn = spikeNear(ring, phi), H = spk.h * spk.on, m = b.r / ring.R;
+        if (sn.out < m + .12 && d > ring.R - H - 2.6 * b.r) {
+          const p = C.cl((d - (ring.R - H - 2.6 * b.r)) / (2.6 * b.r)), over = sn.out < m, k = (over ? 5200 : 2600) * p * (over ? 1 : 1 - (sn.out - m) / .12);
+          sx -= nx * k; sy -= ny * k;
+          if (over && d > ring.R - H - b.r * 1.1 && b.vx * nx + b.vy * ny > 0) { sx -= nx * 9000; sy -= ny * 9000; }
+        }
       } else if (ng.half > .01) {   // guard: keep away from the gap
-        const zone = pre ? ng.half : ng.half + .16;
+        const zone = pre ? ng.half : ng.half + (ring.gaps[ng.i].hole ? .07 : .16);
         if (Math.abs(ng.d) < zone && d > ring.R - 2.6 * b.r) {
           const p = C.cl((d - (ring.R - 2.6 * b.r)) / (2.6 * b.r)), inside = Math.abs(ng.d) < ng.half;
           const k = (inside ? 5200 : 2600) * p * (inside ? 1 : 1 - (Math.abs(ng.d) - ng.half) / .16);
@@ -107,8 +132,8 @@ export function simulate(cfg, ST, opt = {}) {
         const qx = b.x - s.x, qy = b.y - s.y, qd = Math.hypot(qx, qy) || 1, zone = 52 + b.r + 1.6 * b.r;
         if (qd < zone) { const rp = C.cl((t - (s.t0 - 2.5)) / 1.2), k = 2600 * rp * (1 - Math.max(0, qd - 52 - b.r) / (1.6 * b.r)); let fx = qx / qd * k, fy = qy / qd * k; const fr = fx * nx + fy * ny; if (fr > 0) { fx -= fr * nx; fy -= fr * ny; } sx += fx; sy += fy; } }
       // keep-out: free balls stay clear of a staged pair (so the close-up is readable)
-      for (const o of balls) { if (o.st !== 'staged' || o.out) continue; const qx = b.x - o.x, qy = b.y - o.y, qd = Math.hypot(qx, qy) || 1, zone = o.r + b.r + 2.0 * b.r;
-        if (qd < zone) { const k = 3200 * (1 - Math.max(0, qd - o.r - b.r) / (2.0 * b.r)); let fx = qx / qd * k, fy = qy / qd * k; const fr = fx * nx + fy * ny; if (fr > 0) { fx -= fr * nx; fy -= fr * ny; } sx += fx; sy += fy; } }
+      for (const o of balls) { if (o.st !== 'staged' || o.out) continue; const kp = (o.stage && o.stage.keep) ?? 2.0, qx = b.x - o.x, qy = b.y - o.y, qd = Math.hypot(qx, qy) || 1, zone = o.r + b.r + kp * b.r;
+        if (qd < zone) { const k = 3200 * (1 - Math.max(0, qd - o.r - b.r) / (kp * b.r)); let fx = qx / qd * k, fy = qy / qd * k; const fr = fx * nx + fy * ny; if (fr > 0) { fx -= fr * nx; fy -= fr * ny; } sx += fx; sy += fy; } }
       b.cost += Math.hypot(sx, sy) * dt;
       ax += sx; ay += sy;
       b.vx += ax * dt; b.vy += ay * dt;
@@ -135,11 +160,16 @@ export function simulate(cfg, ST, opt = {}) {
       const ng = C.nearestGap(ring, phi), inGap = Math.abs(ng.d) < ng.half;
       const wvx = -ring.w * dy + ring.dR * nx, wvy = ring.w * dx + ring.dR * ny;   // wall speed at the ball
       if (inGap && d > ring.R - b.r * .2) b.through = true; else if (d < ring.R - b.r * .5) b.through = false;
-      if (!inGap && d + b.r > ring.R && !b.through) {
-        b.x -= nx * (d + b.r - ring.R); b.y -= ny * (d + b.r - ring.R);
+      // spikes: over a segment the wall is the spike tips; a ball that may leave pops there («PSSHH»), the others bounce off the tips (a save)
+      let Rw = ring.R;
+      if (spk) { const sn = spikeNear(ring, phi); if (sn.out < b.r / ring.R * .8) { Rw = ring.R - spk.h * spk.on;
+        if (d + b.r > Rw && mayGo(b, t) && spk.on > .5) { b.st = 'pop'; b.f0 = { t, x: b.x, y: b.y }; b.sc = 1; evExit(b, t, 'spike'); continue; }
+        if (d + b.r > Rw + 2 && b.vx * nx + b.vy * ny > 0) { b.cost += 3000; b.saves = (b.saves || 0) + 1; savesLog.push(`${b.id}@${t.toFixed(2)}s`); } } }
+      if (!inGap && d + b.r > Rw && !b.through) {
+        b.x -= nx * (d + b.r - Rw); b.y -= ny * (d + b.r - Rw);
         const rvx = b.vx - wvx, rvy = b.vy - wvy, vn = rvx * nx + rvy * ny;
         if (vn > 0) {
-          let vnNew = wallE * vn; const calm = stagePre.some(s => s.id === b.id && t > s.t0 - 2.5 && t < s.t0); if (lively > .5 && vn > 80 && !calm) vnNew = Math.max(vnNew, (B.kickMin + rnd() * B.kickRand) * lively);
+          let vnNew = wallE * vn; const calm = mayGo(b, t) || stagePre.some(s => s.id === b.id && t > s.t0 - 2.5 && t < s.t0); if (lively > .5 && vn > 80 && !calm) vnNew = Math.max(vnNew, (B.kickMin + rnd() * B.kickRand) * lively);
           const tx = -ny, ty = nx, vt = (rvx * tx + rvy * ty) * (1 - B.friction);
           b.vx = wvx - vnNew * nx + vt * tx; b.vy = wvy - vnNew * ny + vt * ty;
           kick(b, vn, nx, ny);
@@ -169,6 +199,9 @@ export function simulate(cfg, ST, opt = {}) {
       }
     }
     // ---- falling (into the depth of the abyss: down to y = FALL.Y, shrinking)
+    for (const b of balls) {   // popped on a spike: stays where it popped (the scene deflates it and lets its ghost rise), then gone
+      if (b.st !== 'pop') continue; b.vx = b.vy = 0; if (t - b.f0.t > 3.0) b.st = 'gone';
+    }
     for (const b of balls) {
       if (b.st !== 'fall') continue;
       const f = b.f0, tau = t - f.t, u = C.cl(tau / FALL.T);
@@ -192,7 +225,7 @@ export function simulate(cfg, ST, opt = {}) {
   const exits = events.filter(e => e.type === 'exit');
   const steer = balls.reduce((s, b) => s + b.cost, 0);
   for (const e of cfg.exits || []) { const ex = exits.find(q => q.id === e.id); if (!ex) penalty += 3e4; else if (ex.t > e.win[1]) penalty += (ex.t - e.win[1]) * 4000; }
-  return { seed, ids: balls.map(b => b.id), r: balls.map(b => b.r), fps: FPS, frames, ring: ringRec, events, exits, unplanned, saves: savesLog,
+  return { seed, ids: balls.map(b => b.id), r: balls.map(b => b.r), fps: FPS, frames, ring: ringRec, events, exits, unplanned, saves: savesLog, tiles: TT ? { fall: TT.fall.slice(), crack: TT.crack.slice() } : null,
     steer: Math.round(steer), penalty: Math.round(penalty), score: Math.round(steer + penalty), perBall: Object.fromEntries(balls.map(b => [b.id, Math.round(b.cost)])) };
 }
 
@@ -203,7 +236,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const seed = arg('--seed') != null ? +arg('--seed') : cfg.seed, out = arg('--out') || `${cfg.outDir || 'out/arena_' + cfg.name}/positions.json`;
   const t0 = performance.now(), res = simulate(cfg, ST, { seed }), ms = performance.now() - t0;
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ round: cfg.name, seed, fps: res.fps, dur: cfg.dur, ids: res.ids, r: res.r, ring: res.ring, frames: res.frames, events: res.events }));
+  writeFileSync(out, JSON.stringify({ round: cfg.name, seed, fps: res.fps, dur: cfg.dur, ids: res.ids, r: res.r, ring: res.ring, frames: res.frames, events: res.events, tiles: res.tiles }));
   console.log(`seed ${seed}: ${(ms / 1000).toFixed(2)} s physics, ${res.frames.length} frames → ${out}`);
   console.log('exits:', res.exits.map(e => `${e.id} ${e.t.toFixed(2)} (${e.how})`).join(', '));
   console.log('saves:', res.saves.length, res.saves.join(' '));

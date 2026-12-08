@@ -14,7 +14,7 @@ const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chro
 const p = await b.newPage();
 p.on('console', m => { if (m.type() === 'error') console.log('[page]', m.text().slice(0, 400)); });
 p.on('pageerror', e => console.log('[err]', e.message));
-await p.goto(pathToFileURL(resolve('tools/arena/arena.html')).href, { waitUntil: 'load' });
+await p.goto(pathToFileURL(resolve(cfg.page || 'tools/arena/arena.html')).href, { waitUntil: 'load' });
 await p.waitForFunction('window.ready', { timeout: 60000 });
 if (await p.evaluate('window.ready') === 'fail') { console.log('page failed'); process.exit(1); }
 await p.evaluate((c, q) => window.setData(c, q), cfg, pos);

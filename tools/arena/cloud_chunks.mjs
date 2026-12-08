@@ -6,7 +6,7 @@
 //   node tools/arena/cloud_chunks.mjs join --round … --chunks 6 [--sub final]
 //     when every chunk has DONE.txt: joins them (stream copy) → <outDir>/<sub>/draft_silent.mp4 + timeline.json + sheet.jpg
 //   Chunk borders sit on frame borders (L = whole frames), so the joined video has exactly dur·fps frames.
-//   ROUND other than test1: the cloud renderer reads env ROUND — add it to tools/cloud/render.yml before using another round.
+//   ROUND other than test1: the workflow passes no ROUND, so the renderer is tools/arena/render_<name>.mjs (sets ROUND, imports render.mjs) or --renderer.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,14 +19,15 @@ const frames = Math.round(cfg.dur * fps), per = Math.ceil(frames / K);
 const chunk = k => ({ clip: `${base}_c${k}`, a: k * per, b: Math.min(frames, (k + 1) * per) });
 
 if (cmd === 'start') {
-  if (cfg.name !== 'test1') { console.log('the cloud workflow renders tools/arena/rounds/test1.json only (env ROUND): add a round input first'); process.exit(1); }
+  const renderer = A.renderer || (cfg.name === 'test1' ? 'tools/arena/render.mjs' : `tools/arena/render_${cfg.name}.mjs`);   // the workflow passes no ROUND: other rounds use a wrapper that sets it
+  if (!existsSync(renderer)) { console.log(`no renderer ${renderer} (a wrapper that sets process.env.ROUND and imports render.mjs)`); process.exit(1); }
   mkdirSync('tools/arena/data', { recursive: true });
   copyFileSync(join(cfg.outDir, 'positions.json'), `tools/arena/data/${cfg.name}_positions.json`);
   for (let k = 0; k < K; k++) {
     const c = chunk(k); if (c.a >= c.b) break;
     const S = (c.a / fps).toFixed(6), L = ((c.b - c.a) / fps).toFixed(6);
     console.log(`chunk ${k}: frames ${c.a}–${c.b - 1} (${S} s + ${L} s) → ${c.clip}`);
-    execFileSync(process.execPath, ['tools/cloud_render.mjs', 'start', '--clip', c.clip, '--renderer', 'tools/arena/render.mjs', '--w', A.w || '1920', '--h', A.h || '1080',
+    execFileSync(process.execPath, ['tools/cloud_render.mjs', 'start', '--clip', c.clip, '--renderer', renderer, '--w', A.w || '1920', '--h', A.h || '1080',
       '--fps', String(fps), '--start', S, '--seconds', L, '--sub', sub, '--name', 'draft_silent.mp4', '--prefix', base], { stdio: 'inherit', windowsHide: true });
   }
   console.log(`all dispatched; when out/${base}_c*/DONE.txt exist: node tools/arena/cloud_chunks.mjs join --round ${A.round || 'tools/arena/rounds/test1.json'} --chunks ${K} --sub ${sub}`);

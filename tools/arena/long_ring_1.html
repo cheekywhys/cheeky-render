@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- tools/arena/long_ring_1.html — STOP 1 of long_ring_1: posed key frames, the 32-country sheet, thumbnails (KEYS). window.render(name, scale) → PNG dataURL. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="arena_core.js"></script><script src="stages_test1.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="arena_art.js"></script><script src="scene_test1.js"></script><script src="keys_long_ring_1.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('900 60px "Arial Black"');
+    const out = document.getElementById('out'), c = out.getContext('2d');
+    window.render = (name, scale = 1) => { const [W, H] = KEYS.size(name); out.width = Math.round(W * scale); out.height = Math.round(H * scale);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height); KEYS.draw(c, name, out.width / 1920); return out.toDataURL('image/png'); };
+    window.names = () => ({ keys: KEYS.KEYS, thumbs: KEYS.THUMBS });
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

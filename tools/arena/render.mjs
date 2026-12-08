@@ -64,16 +64,16 @@ async function worker(k, a, b, dir) {   // frames [a, b) → dir/draft_silent.mp
   const p = await br.newPage(); await p.setViewport({ width: 600, height: 400 });
   p.on('console', m => { if (m.type() === 'error' || /FAIL/.test(m.text())) console.log(`[page ${k}]`, m.text().slice(0, 300)); });
   p.on('pageerror', e => console.log(`[err ${k}]`, e.message));
-  await p.goto(pathToFileURL(resolve('tools/arena/arena.html')).href, { waitUntil: 'load' });
+  await p.goto(pathToFileURL(resolve(process.env.PAGE || cfg.page || 'tools/arena/arena.html')).href, { waitUntil: 'load' });   // long videos: cfg.page
   await p.waitForFunction('window.ready', { timeout: 120000 });
   if (await p.evaluate('window.ready') === 'fail') throw new Error('page failed');
   await p.evaluate((c, q) => window.setData(c, q), cfg, pos);
   await p.evaluate(u => { window._wsChunk = 262144; return window.wsOpen(u); }, `${WSURL}?w=${k}`);
   // stop-list meta: one continuous shot (no cuts); actions = stages + physics exits; effects = the camera's zoom steps
-  const M = await p.evaluate(() => SCN.meta()), hits = pos.events.filter(e => e.type === 'hit').map(e => e.t);
+  const M = await p.evaluate(() => (window.SCENE || SCN).meta()), hits = pos.events.filter(e => e.type === 'hit').map(e => e.t);
   await p.evaluate(m => window.setMeta(m), {
     end: END, cuts: [], firstEvent: hits.length ? Math.min(...hits) : null, title: { present: true, required: true },
-    actions: [...M.stages.map(s => ({ start: s.t0, end: s.t1, name: s.name })), ...M.exits.filter(e => e.how === 'physics').map(e => ({ start: Math.max(0, e.t - .6), end: e.t + cfg.fall.T, name: `exit ${e.id}` }))],
+    actions: M.actions || [...M.stages.map(s => ({ start: s.t0, end: s.t1, name: s.name })), ...M.exits.filter(e => e.how === 'physics').map(e => ({ start: Math.max(0, e.t - .6), end: e.t + cfg.fall.T, name: `exit ${e.id}` }))],
     effects: M.shots.map(s => ({ start: s.t, end: s.t + s.d, name: 'zoom' })),
   });
   const tl = tlRecorder(FPS), t1 = Date.now();

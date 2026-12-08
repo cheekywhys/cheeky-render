@@ -30,12 +30,18 @@
   function ringAt(cfg, t) {
     const rg = cfg.ring, s = spin(rg.spin, t), R = keyed(rg.radius, t), R2 = keyed(rg.radius, t + 1e-3);
     let n = 1, tn = 0; for (const [tk, nk] of rg.gaps) if (t >= tk) { n = nk; tn = tk; }
-    const half0 = rg.gapHalfDeg * D, gaps = [];
+    const half0 = (rg.gapHalf ? keyed(rg.gapHalf, t) : rg.gapHalfDeg) * D, gaps = [];   // gapHalf keys (long videos): gaps can close / reopen
     for (let k = 0; k < n; k++) {
       const fresh = k > 0 && n > 1 ? cl((t - tn) / (rg.gapOpen || 1)) : 1;   // a newly added gap opens over gapOpen s
       gaps.push({ a: s.a + k * 2 * Math.PI / n, half: half0 * smooth(fresh) });
     }
-    return { cx: rg.c[0], cy: rg.c[1], R, dR: (R2 - R) / 1e-3, wall: rg.wall, gaps, a: s.a, w: s.w, color: keyed(rg.color, t), lively: keyed(rg.lively, t) };
+    // falling floor tiles (long_ring_1 semi-final): a fallen tile is a hole in the wall (world angles — the ring stands still meanwhile)
+    let tiles = null;
+    if (rg.tiles && t >= rg.tiles.t0 && t < rg.tiles.t1) { const T = rg.tiles, w = (T.a1 - T.a0) / T.n; tiles = { a0: T.a0 * D, w: w * D, n: T.n, fall: T.fall };
+      for (const [i, tf] of T.fall) if (t >= tf) gaps.push({ a: (T.a0 + w * (i + .5)) * D, half: w / 2 * D, hole: true, tile: i }); }
+    // wall spikes (round 3): segments turn with the ring; on = 0..1 (extension)
+    const spikes = rg.spikes ? { on: keyed(rg.spikes.on, t), h: rg.spikes.h, segs: rg.spikes.segs.map(([a0, a1]) => [a0 * D + s.a, a1 * D + s.a]) } : null;
+    return { cx: rg.c[0], cy: rg.c[1], R, dR: (R2 - R) / 1e-3, wall: rg.wall, gaps, a: s.a, w: s.w, color: keyed(rg.color, t), lively: keyed(rg.lively, t), spikes, tiles };
   }
   // angular distance a − b wrapped to (−π, π]
   const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d <= -Math.PI) d += 2 * Math.PI; return d; };

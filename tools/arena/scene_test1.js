@@ -372,5 +372,5 @@ window.SCN = (() => {
     return null;
   }
   function meta() { return { end: cfg.dur, exits: EXITS, stages: [['sumo', SUMO], ['hang', HANG], ['pray', PRAY]].map(([name, S]) => ({ name, t0: S.t0, t1: S.t1 })), shots: SHOTS.map(s => ({ t: s.t, d: s.d })) }; }
-  return { setData, draw, cam, bs, meta, ORDER };
+  return { setData, draw, cam, bs, meta, ORDER, mug, lightBeam, dust, sweat, legs, flailArms, drop, painStars, sparks, shine, angerFill };
 })();
