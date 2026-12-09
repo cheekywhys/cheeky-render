@@ -32,6 +32,7 @@ function fmt(s) { const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFi
 const END = Math.ceil(t * 30) / 30;   // whole frames at 30 (and so at 60)
 mkdirSync('tools/arena/data', { recursive: true }); mkdirSync(V, { recursive: true });
 writeFileSync('tools/arena/data/fusion_timing.json', JSON.stringify({ end: END, segs }));
+writeFileSync('tools/arena/data/fusion_timing.js', `// written by tools/arena/fusion_layout.mjs — do not edit\nwindow.FTIMING = ${JSON.stringify({ end: END, segs })};\n`);   // the page loads it with <script> (file://)
 // silences without a voice (the rule: ≤ ~5 s, except flashes / the quiet round)
 const all = segs.flatMap(s => s.phases.flatMap(p => p.lines)).sort((x, y) => x.a - y.a); let gaps = [], last = 0;
 for (const l of all) { if (l.a - last > 4) gaps.push([last, l.a]); last = Math.max(last, l.b); } if (END - last > 4) gaps.push([last, END]);
@@ -39,7 +40,15 @@ const speech = all.reduce((s, l) => s + l.b - l.a, 0);
 writeFileSync(join(V, 'LINES.md'), `# long_fusion_1 — все реплики ролика (время = по реальной длине дублей), ${fmt(END)}\n` +
   `Реплик ${all.length}; речь ${speech.toFixed(0)} с из ${END.toFixed(0)} (${(100 * speech / END).toFixed(0)} %). Капс в тексте = выделение на экране; голосом капс читается строчными (правило 09.12).\n\n` +
   `| время | сегмент | фаза | кто | EN | RU |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n`);
-let msg = `layout: ${segs.length} segments, ${all.length} lines, end ${fmt(END)} (${END.toFixed(2)} s); speech ${(100 * speech / END).toFixed(0)} % of the time; ` +
+// chapters for the YouTube description (owner 09.12): 0:00 intro, then «Country + Country» per round, the final, the award
+const NAME = { ID: 'Indonesia', MC: 'Monaco', TD: 'Chad', RO: 'Romania', IE: 'Ireland', CI: "Côte d'Ivoire", SI: 'Slovenia', SK: 'Slovakia', MY: 'Malaysia', LR: 'Liberia',
+  CH: 'Switzerland', DK: 'Denmark', AU: 'Australia', NZ: 'New Zealand', NO: 'Norway', SE: 'Sweden', DE: 'Germany', NL: 'Netherlands', IN: 'India', NP: 'Nepal', JP: 'Japan', FI: 'Finland',
+  MX: 'Mexico', IT: 'Italy', TR: 'Turkey', GR: 'Greece', US: 'USA', CA: 'Canada', BR: 'Brazil', AR: 'Argentina', GB: 'United Kingdom', FR: 'France' };
+const yt = s => { const m = Math.floor(s / 60), x = Math.floor(s - m * 60); return `${m}:${String(x).padStart(2, '0')}`; };
+const ch = segs.filter(s => s.kind !== 'end').map(s => s.kind === 'hook' ? `0:00 Intro` : s.kind === 'round' ? `${yt(s.t0)} ${s.round === 16 ? 'Final: ' : ''}${NAME[s.a]} + ${NAME[s.b]}` : s.kind === 'bow' ? `${yt(s.t0)} 16 New Countries` : `${yt(s.t0)} Best New Country`);
+writeFileSync('out/long_fusion_1/chapters.txt', ch.join('\n') + '\n');
+let msg = `layout:`;
+msg = `layout: ${segs.length} segments, ${all.length} lines, end ${fmt(END)} (${END.toFixed(2)} s); speech ${(100 * speech / END).toFixed(0)} % of the time; ` +
   `pauses > 4 s without a voice: ${gaps.length ? gaps.map(g => `${fmt(g[0])}–${fmt(g[1])}`).join(', ') : 'none'}; estimated (no take): ${est.length ? est.join(', ') : 'none'}`;
 if (!NOA) {   // voice.wav: groups of 24 lines placed with adelay, then the groups summed
   const tmp = join(V, '_mix'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });

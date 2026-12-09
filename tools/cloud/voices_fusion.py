@@ -58,8 +58,13 @@ class Whisper:
 
 def norm_words(s):
     s = s.lower().replace('’', "'").replace('-', ' ')
-    NUM = {'0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '16': 'sixteen', '98': 'ninety eight'}
-    s = re.sub(r'\d+', lambda m: ' ' + NUM.get(m.group(), m.group()) + ' ', s)   # Whisper writes «3, 2, 1» for «Three! Two! One!»
+    import unicodedata
+    s = ''.join(ch for ch in unicodedata.normalize('NFD', s) if unicodedata.category(ch) != 'Mn')   # Côte → Cote
+    O = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+    T = ' ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+    def words(n): return O[n] if n < 20 else T[n // 10] + (' ' + O[n % 10] if n % 10 else '') if n < 100 else O[n // 100] + ' hundred' + (' ' + words(n % 100) if n % 100 else '') if n < 1000 else str(n)
+    s = re.sub(r'(\d+)\s*\.\s*(\d+)', lambda m: f" {words(int(m.group(1)))} point {' '.join(O[int(d)] for d in m.group(2))} ", s)
+    s = re.sub(r'\d+', lambda m: ' ' + words(int(m.group())) + ' ', s)   # Whisper writes «39 million» for «Thirty-nine million»
     return [re.sub(r'(.)\1+', r'\1', w) for w in re.findall(r"[a-z0-9']+", s)]   # «ooooh» → «oh», «TEN» → «ten»
 
 def judge(text, heard, dur):
@@ -120,6 +125,9 @@ def lines(shard, of):
                     s1 = (hw[b]['e'] + hw[b + 1]['s']) / 2 + .05 if b + 1 < len(hw) else wav.shape[-1] / m.sr
                     wav = wav[..., int(max(0, s0 - .03) * m.sr):int(min(wav.shape[-1] / m.sr, s1) * m.sr)]; torchaudio.save(str(f), wav, m.sr); heard = asr(f, hint)
             ok, score, why = judge(x['text'], heard, wav.shape[-1] / m.sr)
+            if not ok and x.get('alt'):   # the on-screen text is a 2nd reference («Côte d'Ivoire» vs the voice text «Coat de Vwar»)
+                ok2, score2, why2 = judge(x['alt'], heard, wav.shape[-1] / m.sr)
+                if ok2 or score2 > score: ok, score, why = ok2, score2, why2
             if dbl: why += ' [said twice, first copy cut]'
             tries.append({'try': k + 1, 'ex': ex, 'cfg': cfg, 'audio_s': round(wav.shape[-1] / m.sr, 2), 'heard': heard and heard['text'], 'ok': ok, 'score': round(score, 2), 'why': why, 'file': f})
             if ok: break
