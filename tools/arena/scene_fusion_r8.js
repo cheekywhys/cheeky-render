@@ -8,16 +8,15 @@ window.FSR = (() => {
   const END = 40, R8 = 7, A = 'NO', B = 'SE', N = 'N8';
   const seg = (t, a, b) => cl((t - a) / (b - a));
   // ---------------- who talks (seconds) ----------------
-  const LINES = [   // the hall talks in every phase (LONG_RULES ГОЛОСА); fix2: the parents come back to their seats with the badge
-    ['EARTH', 0.3, 2.0, "Who's next? Spotlight… go!"], ['US', 2.2, 3.0, 'Pick me!'], ['NO', 3.8, 4.6, 'Me?! Ja!'], ['EARTH', 4.6, 5.3, 'Norway!'],
-    ['IT', 5.6, 6.4, 'Not me…'], ['SE', 7.0, 7.7, 'Finally!'], ['EARTH', 7.6, 8.5, 'And… Sweden!'], ['NO', 8.9, 9.6, 'Wheee!'],
-    ['NO', 10.6, 12.0, 'Hey, neighbour. Nice cross.'], ['SE', 12.1, 13.2, 'Mine is yellower!'], ['CROWD', 13.2, 13.9, 'Ooooh!'],
-    ['EARTH', 13.9, 15.2, 'Into the capsules!'], ['NO', 16.2, 17.6, 'Knock knock! Let me out!'], ['SE', 17.8, 18.9, "It's warm in here!"],
-    ['EARTH', 19.0, 19.9, 'Hold still, please!'], ['EARTH', 22.2, 23.7, 'Hnnngh… come ON!'], ['CROWD', 24.6, 26.9, 'Three! Two! One!'], ['CROWD', 27.3, 28.3, 'Ooooh!'],
-    ['N8', 28.6, 30.2, "I'm NORWEDEN! Look at my flag!"], ['EARTH', 30.3, 32.0, 'Norweden! Sixteen million people!'],
-    ['GR', 32.1, 32.6, 'Ten!'], ['NP', 32.6, 33.2, 'Two?!'], ['GR', 33.2, 33.8, 'TEN!'], ['CROWD', 33.8, 34.6, 'Ha-ha-ha!'],
-    ['BR', 34.8, 35.4, 'WOOO!'], ['NO', 36.0, 36.9, "That's my kid!"], ['SE', 36.9, 37.6, 'OUR kid!'], ['MX', 37.7, 38.8, 'Hey! Where is MY fusion?!'], ['EARTH', 38.9, 39.7, "Who's next?"] ];
-  const CARDS = { MX: 10, US: 10, TR: 7, CA: 9, NP: 2, GR: 10 };   // RATE IT: who raises which score; NP and GR argue nose to nose
+  const LINES = [   // fix2: windows = the real length of each generated voice line (out/long_fusion_1/probe/voice/table.md), no two speakers at once
+    ['EARTH', 0.3, 2.1, "Who's next? Spotlight… go!"], ['US', 2.2, 2.7, 'Pick me!'], ['NO', 3.8, 5.1, 'Me?! Ja!'], ['EARTH', 5.15, 5.8, 'Norway!'],
+    ['IT', 5.9, 6.55, 'Not me…'], ['SE', 7.0, 8.0, 'Finally!'], ['EARTH', 8.05, 9.15, 'And… Sweden!'], ['NO', 9.2, 10.2, 'Wheee!'],
+    ['NO', 10.6, 12.65, 'Hey, neighbour. Nice cross.'], ['SE', 12.7, 13.9, 'Mine is yellower!'], ['CROWD', 13.9, 15.2, 'Ooooh!'],
+    ['EARTH', 15.2, 16.3, 'Into the capsules!'], ['NO', 16.4, 18.3, 'Knock knock! Let me out!'], ['SE', 18.35, 19.05, "It's warm in here!"],
+    ['EARTH', 19.1, 20.5, 'Hold still, please!'], ['EARTH', 22.2, 23.75, 'Hnnngh… come ON!'], ['CROWD', 24.6, 27.0, 'Three! Two! One!'], ['CROWD', 27.3, 28.55, 'Ooooh!'],
+    ['N8', 28.6, 31.2, "I'm NORWEDEN! Look at my flag!"], ['EARTH', 31.25, 34.45, 'Norweden! Sixteen million people!'],
+    ['GR', 34.5, 35.1, 'Ten!'], ['NP', 35.1, 35.6, 'Two?!'], ['GR', 35.6, 36.0, 'TEN!'], ['CROWD', 36.0, 37.0, 'Ha-ha-ha!'],
+    ['NO', 37.05, 38.27, "That's my kid!"], ['SE', 38.3, 39.29, 'OUR kid!'], ['EARTH', 39.3, 40.0, "Who's next?"] ];  const CARDS = { MX: 10, US: 10, TR: 7, CA: 9, NP: 2, GR: 10 };   // RATE IT: who raises which score; NP and GR argue nose to nose
   const MOUTHS = ['yellT', 'ohP', 'grinT', 'wheeP', 'laughP', 'ohP'];
   const talking = (who, t) => LINES.find(L => L[0] === who && t >= L[1] && t < L[2]);
   const talkMouth = (who, t, base) => talking(who, t) ? MOUTHS[Math.floor(t * 11 + who.length * 3) % MOUTHS.length] : base;
@@ -51,7 +50,7 @@ window.FSR = (() => {
     const done = t < 37.0 ? R8 : R8 + 1, galN = t < 35.6 ? R8 : R8 + 1;
     H.gallery(c, t, galN, t >= 35.6 ? { hero: { i: R8, arms: 'wave', wink: (t % 1.6) < .35, mouth: 'wheeP' } } : {});   // the newest one waves and winks
     // the counter sits on the gallery banner (world space: it zooms with the studio)
-    if (z <= 1.02 && (t < 31.0 || t > 34.4)) F.counter(c, t < 35.6 ? R8 : R8 + 1);   // RATE IT takes the banner spot   // only in the wide shot (zoomed in it would sit in the top margin)
+    if (z <= 1.02 && (t < 32.0 || t > 34.3)) F.counter(c, t < 35.6 ? R8 : R8 + 1);   // RATE IT takes the banner spot   // only in the wide shot (zoomed in it would sit in the top margin)
     if (z <= 1.02 && t > 35.6 && t < 36.4) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,230,140,${.5 * (1 - seg(t, 35.6, 36.4))})`; c.beginPath(); c.ellipse(960, 98, 300, 40, 0, 0, TAU); c.fill(); c.restore(); }
 
     // --- crowd mood by phase ---
@@ -64,10 +63,10 @@ window.FSR = (() => {
     else if (t < 28.4) { mood = 'gasp'; focus = [960, 560];   // the flash: «Ooooh!», squinting, hands over the eyes
       for (const id of K.LIVE(R8)) { const hh = hash(id.charCodeAt(0) * 1.7 + id.charCodeAt(1)); over[id] = { mouth: 'ohP', arms: hh < .55 ? 'cover' : null, b: { lid: hh < .55 ? 0 : .75 }, look: [0, -.2] }; } }
     else if (t < 31.0) { mood = 'cheer'; jump = 1 - seg(t, 30.0, 31.0); focus = [960, 700]; over.FI = { mouth: 'ohP', b: { wide: 1 }, arms: null }; over.IT = { mouth: 'gaspP', b: { wide: 1 }, arms: 'cheer' }; }
-    else if (t < 34.6) { mood = 'laugh'; focus = [900, 700];   // RATE IT: score cards up; NP and GR argue nose to nose
-      const up = seg(t, 31.0, 31.4) * (1 - seg(t, 34.2, 34.6));
+    else if (t < 36.4) { mood = 'laugh'; focus = [900, 700];   // RATE IT (on the wide shot): score cards up; NP and GR argue nose to nose
+      const up = seg(t, 31.8, 32.2) * (1 - seg(t, 36.0, 36.4));
       for (const [id, n] of Object.entries(CARDS)) over[id] = { arms: id === 'NP' ? 'cardL' : 'card', extra: up > 0 ? card(n, up, id === 'NP' ? -1 : 1) : null, mouth: 'grinT', look: [0, -.3] };
-      const lean = seg(t, 31.6, 32.0) * (1 - seg(t, 34.0, 34.4)), NP = F.SEATS[K.SEAT_OF.NP], GR = F.SEATS[K.SEAT_OF.GR];
+      const lean = seg(t, 34.2, 34.5) * (1 - seg(t, 36.0, 36.3)), NP = F.SEATS[K.SEAT_OF.NP], GR = F.SEATS[K.SEAT_OF.GR];
       const vx = GR.x - NP.x, vy = GR.y - NP.y, vd = Math.hypot(vx, vy), ux = vx / vd, uy = vy / vd;   // they lean in along the line between their seats
       over.NP.b = { x: NP.x + lean * 12 * ux, y: NP.y + lean * 12 * uy, rot: lean * .2 }; over.NP.look = [ux, uy]; over.NP.brow = 'angry';
       over.GR.b = { x: GR.x - lean * 12 * ux, y: GR.y - lean * 12 * uy, rot: -lean * .2 }; over.GR.look = [-ux, -uy]; over.GR.brow = 'angry'; }
@@ -175,8 +174,8 @@ window.FSR = (() => {
     }
     // captions (screen space, inside the 5 % margin)
     if (t > 24.6 && t < 27.2) { const n = 3 - Math.floor((t - 24.6) / .8 + 1e-6); if (n >= 1) F.countdown(c, n, ((t - 24.6) % .8) / .8); }
-    if (t > 30.8 && t < 34.2) { c.save(); c.globalAlpha = seg(t, 30.8, 31.1) * (1 - seg(t, 33.9, 34.2)); F.caption(c, '16 MILLION PEOPLE', 960, 975, 62, { fill: '#FFFFFF', stroke: '#2A0848' }); c.restore(); }
-    if (t > 31.0 && t < 33.7) F.rateIt(c, seg(t, 31.0, 31.6) * (1 - seg(t, 33.3, 33.7)) || .001, 960, 250);   // fix1: under the gallery banner (wide shot now)
+    if (t > 31.2 && t < 34.6) { c.save(); c.globalAlpha = seg(t, 31.2, 31.5) * (1 - seg(t, 34.3, 34.6)); F.caption(c, '16 MILLION PEOPLE', 960, 975, 62, { fill: '#FFFFFF', stroke: '#2A0848' }); c.restore(); }
+    if (t > 32.0 && t < 34.3) F.rateIt(c, seg(t, 32.0, 32.4) * (1 - seg(t, 33.95, 34.3)) || .001, 960, 250);   // gone before the newcomer flies through y 250   // only once the camera is wide (31.6–32.0)   // fix1: under the gallery banner (wide shot now)
     if (t < 2.2) { c.save(); c.globalAlpha = seg(t, .2, .5) * (1 - seg(t, 1.9, 2.2)); F.caption(c, 'ROUND 8', 960, 975, 60, { fill: '#FFE14A', stroke: '#2A0848' }); c.restore(); }
   }
   function tlMeta() {
@@ -184,7 +183,7 @@ window.FSR = (() => {
     return { end: END, cuts: [], firstEvent: .5, title: { present: true, required: true },   // the round label + the counter are the show's own header
       actions: [act(.5, 3.6, 'spot A searches'), act(3.6, 4.6, 'Norway picked'), act(5.0, 7.8, 'Sweden picked'), act(8.6, 10.7, 'jump to the stage'), act(10.6, 13.2, 'trash talk'),
         act(13.8, 15.9, 'into the capsules'), act(16.0, 19.0, 'knock + glass faces'), act(19.8, 22.0, 'Earth to the lever'), act(22.2, 24.5, 'lever stuck, Earth hangs'),
-        act(24.2, 27.2, 'hum + 3-2-1'), act(27.2, 29.2, 'flash + birth'), act(28.6, 31.5, 'crowd jumps'), act(30.4, 34.2, 'fact + rate it'), act(33.8, 35.6, 'fly to the gallery'), act(34.0, 37.2, 'parents back + badges')],
+        act(24.2, 27.2, 'hum + 3-2-1'), act(27.2, 29.2, 'flash + birth'), act(28.6, 31.5, 'crowd jumps'), act(31.2, 36.0, 'fact + rate it + argument'), act(33.8, 35.6, 'fly to the gallery'), act(34.0, 37.2, 'parents back + badges')],
       effects: [{ start: 27.2, end: 28.2, name: 'flash' }, { start: 27.3, end: 29.8, name: 'smoke' }, { start: .3, end: 8.6, name: 'dim + spotlights' }],
       mustSee: [{ id: 'NO', from: 3.6, to: 15.8 }, { id: 'SE', from: 7.0, to: 15.8 }, { id: 'EARTH', from: 19.8, to: 24.5 }, { id: 'lever', from: 22.2, to: 24.0, key: true }, { id: 'N8', from: 28.4, to: 35.6 }] };
   }
