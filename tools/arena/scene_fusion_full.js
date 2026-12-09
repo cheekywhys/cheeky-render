@@ -32,8 +32,12 @@ window.FSF = (() => {
   const pick = (id, set, t) => {
     const h = hid(id), per = 4 + (h % 25) / 10, turn = Math.floor((t + (h % 97) / 13) / per), off = (h + turn * 3) % set.length;
     const pref = set.map((_, i) => set[(off + i) % set.length]);
-    const m = pref.find(k => !used[k]) || pref.reduce((a, b) => (used[a] || 0) <= (used[b] || 0) ? a : b);
+    const st = LAST[id]; if (st && t < st.tl) delete LAST[id];   // time went back (stills): forget
+    const stale = k => LAST[id] && LAST[id].m === k && t - LAST[id].t0 > 5.5;   // stop-list p.10: the same mouth > 8 s → take another one
+    const m = pref.find(k => !used[k] && !stale(k)) || pref.find(k => !stale(k)) || pref[0];
+    if (!LAST[id] || LAST[id].m !== m) LAST[id] = { m, t0: t }; LAST[id].tl = t;
     if (onScreen) used[m] = (used[m] || 0) + 1; return m; };
+  const LAST = {};   // id → { m: mouth now, t0: since, tl: last time asked }
   const calmOf = (id, kind, gal, t) => { const set = gal ? GAL : kind === 'gaspP' || kind === 'ohP' ? SURP : HAPPY, m = pick(id, set, t); return { mouth: m, mouthK: (K_OF[m] || 1) * (gal ? .8 : 1) }; };
   // small mouths the scene asks for (displeasure, nerves, effort) are kept, but in turn with the ball's set; teeth (clench) only while speaking
   const KEEP = new Set(['flatP', 'puffP', 'pressP', 'hmP', 'smugP', 'smileT', 'tightT', 'o', 'noneP', 'chew']);
@@ -46,7 +50,8 @@ window.FSF = (() => {
     if (!l || (o.gal && !lineAt(id, t))) {
       if (kind === 'clenchP') kind = 'pressP'; if (kind === 'dizzyP' || kind === 'wavyP') kind = 'pressP';
       if (!o.gal && KEEP.has(kind) && kind !== 'smugP' && kind !== 'smileT') { const h = hid(id), on = Math.floor((t + h % 11) / 5) % 2 === 0;   // keep it half the time
-        if (on && !used[kind]) { if (onScreen) used[kind] = 1; return { mouth: kind, mouthK: K_OF[kind] || 1 }; } }
+        const L0 = LAST[id], stale = L0 && L0.m === kind && t >= L0.tl && t - L0.t0 > 5.5;
+        if (on && !used[kind] && !stale) { if (onScreen) used[kind] = 1; if (!L0 || L0.m !== kind || t < L0.tl) LAST[id] = { m: kind, t0: t }; LAST[id].tl = t; return { mouth: kind, mouthK: K_OF[kind] || 1 }; } }
       return calmOf(id, kind, o.gal, t); }
     const e = envAt(l, t - (crowd ? (hid(id) % 7) * .012 : 0));
     if (e < .14) return calmOf(id, kind === 'gaspP' || kind === 'ohP' ? kind : 'grinT', false, t);
@@ -88,7 +93,10 @@ window.FSF = (() => {
     else if (k === 'bow') v = [960, 640, 1.15, .5]; else if (k.startsWith('award')) v = [960, 640, 1.3, .4]; else v = [960, 540, 1, .4];
     CAMK.push([p.t0, ...v]);
     if (k === 'lever' && p.t1 - p.t0 > 3) CAMK.push([p.t0 + 1.6, 1000, 540, 1.75, .3]);   // the slap: close on the lever
-    if (k === 'back') CAMK.push([p.t0 + .01, 960, 540, 1, .45]); }
+    if (k === 'back') CAMK.push([p.t0 + .01, 960, 540, 1, .45]);
+    // must_see 09.12: both of the pair in the frame when they jump — wide 0.5 s before the jump (after the 2nd pick), wide for the first 1.3 s of it
+    if ((k === 'pickB' || k === 'both') && p.t1 - p.t0 > 1.4) CAMK.push([p.t1 - .5, 960, 560, 1.05, .45]);
+    if (k === 'jump' || k === 'jumpcaps') { CAMK[CAMK.length - 1] = [p.t0, 960, 560, 1.05, .3]; CAMK.push([p.t0 + 1.3, ...v]); } }
   CAMK.sort((a, b) => a[0] - b[0]);
   function cam(t) { let i = 0; while (i + 1 < CAMK.length && CAMK[i + 1][0] <= t) i++; const k = CAMK[i], p = CAMK[Math.max(0, i - 1)], u = k[4] > 0 ? ease.io(seg(t, k[0], k[0] + k[4])) : 1;
     return [lerp(p[1], k[1], u), lerp(p[2], k[2], u), lerp(p[3], k[3], u)]; }
@@ -178,8 +186,8 @@ window.FSF = (() => {
         const swapped = sw && t < sw.t0 + 1.0 + (isA ? 0 : .15);
         const capIn = fast ? seg(t, jP.t0 + dly, jP.t0 + dly + 1.3) : seg(t, capsT + (isA ? 0 : .3), capsT + (isA ? 1.2 : 1.5));
         const refuser = rf && ((S.refuse === 'A') === isA);
-        if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], ease.io(jumpU), 240); r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
-        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) { [x, y] = arc([SS.x, SS.y], ST, ease.io(jumpU), 220); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
+        if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], ease.io(jumpU), 90); /* was 240: flew out of the top of the frame (must_see 09.12) */ r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
+        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) { [x, y] = arc([SS.x, SS.y], ST, ease.io(jumpU), 80); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
           else { x = ST[0]; y = ST[1]; r = R_ST; const land = seg(t, jP.t0 + dly + 1.6, jP.t0 + dly + 1.9); if (land > 0 && land < 1) o.b = { sy: 1 - .18 * sin(PI * land), sx: 1 + .14 * sin(PI * land) };
             o.arms = talking(id, t) ? (isA ? 'wave' : 'wave2') : (hash(ri * 3 + (isA ? 1 : 2)) < .5 ? 'fold' : 'pose'); o.look = [isA ? .9 : -.9, 0]; if (!isA && talking(S.a, t)) o.brow = 'sly'; } }
         else if (!fast && capIn < 1) { const dest = refuser ? [C.x, C.top - 8] : swapped ? [Co.x, Co.floor - 2] : [C.x, C.floor - 2]; [x, y] = arc(ST, dest, ease.io(capIn), refuser ? 120 : 150); r = lerp(R_ST, refuser ? 46 : R_CAP, capIn); }
@@ -188,7 +196,7 @@ window.FSF = (() => {
         else if (refuser && t < rf.t1) { const q = seg(t, rf.t1 - .6, rf.t1 - .15); x = C.x; y = lerp(C.top - 8, C.floor - 2, ease.i(q)); r = lerp(46, R_CAP, q); o.mouth = 'wheeP'; cap = q >= 1; }
         else if (sw && t >= sw.t0 + 1.0 && t < sw.t0 + 2.2 + (isA ? 0 : .15)) { const q = seg(t, sw.t0 + 1.0 + (isA ? 0 : .15), sw.t0 + 2.0 + (isA ? 0 : .15)); [x, y] = arc([Co.x, Co.floor - 2], [C.x, C.floor - 2], ease.io(q), 120); r = R_CAP; o.mouth = 'wheeP'; o.arms = 'cheer'; }
         else if (backU <= 0) { const CC2 = swapped ? Co : C; x = CC2.x; y = CC2.floor - 2; r = R_CAP; cap = true; }
-        else { [x, y] = arc([C.x, C.floor - 2], [SS.x, SS.y], ease.io(backU), 260); r = lerp(R_CAP, SS.r, backU); o.arms = 'cheer'; o.mouth = 'wheeP'; }
+        else { [x, y] = arc([C.x, C.floor - 2], [SS.x, SS.y], ease.io(backU), 110); r = lerp(R_CAP, SS.r, backU); o.arms = 'cheer'; o.mouth = 'wheeP'; }
         if (cap) { const which = x < 960 ? 'A' : 'B'; inCap[which] = id;
           if (t < flT - 2.2 || (!P(S, 'count') && t < flT - .6)) { o.arms = talking(id, t) || ph.k === 'glass' ? 'press' : null; o.look = [which === 'A' ? 1 : -1, 0]; o.b = { sx: 1.05 }; o.mouth = talkMouth(id, t, which === 'A' ? 'tongueP' : 'smugP'); x += which === 'A' ? 8 : -8;
             if (S.silent) { o.arms = null; o.mouth = talkMouth(id, t, 'flatP'); o.look = [0, .2]; } }
@@ -243,12 +251,12 @@ window.FSF = (() => {
         if (bowing) { o.arms = 'bow'; o.b = { rot: .35 * sin(PI * cl(((t - bw.t0 - 4 - (i % 8) * .15) % 4) / 1.2)) }; } else if (q >= 1) o.arms = talking(id, t) ? 'wave' : (i % 3 === 0 ? 'cheer' : null);
         // award: the winner of the phase hops forward to the front centre and stays there
         if (aw && t >= aw.t0) { for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (wid !== id || t < pp.t0) continue;
-          const pl = place[id], tgt = [pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 900 : 920], qq = ease.io(seg(t, pp.t0 + .3, pp.t0 + 1.2));
+          const pl = place[id], tgt = [pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 862 : 885], qq = ease.io(seg(t, pp.t0 + .3, pp.t0 + 1.2));
           [x, y] = arc([x, y], tgt, qq, 120); r = lerp(r, pl === 1 ? 80 : 66, qq); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); o.b = { sy: 1 + .05 * sin(t * 6), sx: 1 - .04 * sin(t * 6) };
           if (id === 'N11') { o.arms = 'bow'; o.b.rot = .2 * Math.max(0, sin(t * 2)); } } }
         if (q > 0) H.ball(c, id, x, y, r, t, o); else H.ball(c, id, F.PED[i].x, F.PED[i].y + 4, 29, t, o); }
       if (aw && t >= aw.t0 && S.kind === 'award') for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (t < pp.t0 + 1.2) continue; const pl = place[wid];
-        F.plate(c, ['', '1ST', '2ND', '3RD'][pl], pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 990 : 1000, pl === 1 ? 30 : 26); }
+        F.plate(c, ['', '1ST', '2ND', '3RD'][pl], pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 958 : 965, pl === 1 ? 30 : 26); }   // was 990/1000: inside the 5 % bottom margin
     }
     // --- the host ---
     const host = hostState(S, t, knob);
