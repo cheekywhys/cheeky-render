@@ -49,7 +49,7 @@ export function tlRecorder(fps, size = { w: 1080, h: 1920 }) {
       if (meta.mustSee) out.mustSee = meta.mustSee;
       if (meta.speech) out.speech = meta.speech;   // [{who, start, end}] voice lines — stop-list p.10 (an open mouth only while speaking)
       // all balls with a face that are NOT heroes of the frame (small keeper behind a big kicker…) — must_see needs them too
-      out.balls = fr.map((f, i) => f.balls.filter(b => b.face && !heroes[i].includes(b)).map(b => ({ id: b.id, x: b.c[0], y: b.c[1], r: b.r, face: b.face })));
+      out.balls = fr.map((f, i) => f.balls.filter(b => b.face && !heroes[i].includes(b)).map(b => ({ id: b.id, x: b.c[0], y: b.c[1], r: b.r, face: b.face, ...(b.n != null ? { n: b.n } : {}) })));
       if (fr.some(f => f.balls.some(b => b.m != null))) {
         const log = {}, open = {};
         fr.forEach((f, i) => { const seen = new Set();

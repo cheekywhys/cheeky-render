@@ -34,7 +34,8 @@ window.FSF = (() => {
     const pref = set.map((_, i) => set[(off + i) % set.length]);
     const st = LAST[id]; if (st && t < st.tl) delete LAST[id];   // time went back (stills): forget
     const stale = k => LAST[id] && LAST[id].m === k && t - LAST[id].t0 > 5.5;   // stop-list p.10: the same mouth > 8 s → take another one
-    const m = pref.find(k => !used[k] && !stale(k)) || pref.find(k => !stale(k)) || pref[0];
+    const fresh = pref.filter(k => !stale(k)), pool = fresh.length ? fresh : pref;
+    const m = pool.find(k => !used[k]) || pool.reduce((a, b) => (used[a] || 0) <= (used[b] || 0) ? a : b);   // all taken → the least used one (p.10: ≤ 30 %)
     if (!LAST[id] || LAST[id].m !== m) LAST[id] = { m, t0: t }; LAST[id].tl = t;
     if (onScreen) used[m] = (used[m] || 0) + 1; return m; };
   const LAST = {};   // id → { m: mouth now, t0: since, tl: last time asked }
@@ -94,6 +95,7 @@ window.FSF = (() => {
     CAMK.push([p.t0, ...v]);
     if (k === 'lever' && p.t1 - p.t0 > 3) CAMK.push([p.t0 + 1.6, 1000, 540, 1.75, .3]);   // the slap: close on the lever
     if (k === 'back') CAMK.push([p.t0 + .01, 960, 540, 1, .45]);
+    if (k === 'hook') { CAMK[CAMK.length - 1] = [0, 1080, 520, 1.7, 0]; CAMK.push([2.0, 960, 540, 1, 1.5]); }   // close on the machine + Earth, then pull back to the hall
     // must_see 09.12: both of the pair in the frame when they jump — wide 0.5 s before the jump (after the 2nd pick), wide for the first 1.3 s of it
     if ((k === 'pickB' || k === 'both') && p.t1 - p.t0 > 1.4) CAMK.push([p.t1 - .5, 960, 560, 1.05, .45]);
     if (k === 'jump' || k === 'jumpcaps') { CAMK[CAMK.length - 1] = [p.t0, 960, 560, 1.05, .3]; CAMK.push([p.t0 + 1.3, ...v]); } }
@@ -118,6 +120,7 @@ window.FSF = (() => {
   // ---------------- the frame ----------------
   function draw(c, t, s) { used = {}; regT = t;   // a new frame: the mouth registry starts empty
     const S = segAt(t), ph = phAt(S, t), rd = S.kind === 'round';
+    if (S.kind === 'award') { awardScene(c, s, S, t); return; }
     const [cx0, cy0, z] = cam(t), fl = rd ? P(S, 'flash') : null, flT = fl ? fl.t0 : -99, big = fl && fl.o.big;
     const shake = fl && t > flT && t < flT + .7 ? (1 - seg(t, flT, flT + .7)) * 14 : 0;
     const er = rd && S.error ? P(S, 'error') : null, erShake = er && t > er.t0 + .3 && t < er.t1 - .6 ? 4 : 0;
@@ -129,7 +132,7 @@ window.FSF = (() => {
     const backP = rd ? P(S, 'back') : null, landed = rd && t >= backP.t0 + 2.0;
     const bowOut = S.kind === 'bow' || S.kind === 'award' || S.kind === 'end';
     if (!bowOut) H.gallery(c, t, done, landed ? { hero: { i: ri, arms: 'wave', wink: (t % 1.6) < .35, mouth: 'wheeP' } } : {});
-    if (z <= 1.02 && !(rd && ph.k === 'fact' && ph.o.rate) && S.kind !== 'hook' && !bowOut) F.counter(c, done);
+    if (S.kind !== 'award') boardText(c, S, t, done, cx, cy, z);   // owner 09.12: the studio board shows the round's pair + the counter; outside the rounds the show's name
     // --- crowd ---
     let mood = 'calm', focus = [960, 600], jump = 0, sway = 0; const over = {}, away = [];
     const u = (t - ph.t0), ul = seg(t, ph.t0, ph.t1);
@@ -186,8 +189,8 @@ window.FSF = (() => {
         const swapped = sw && t < sw.t0 + 1.0 + (isA ? 0 : .15);
         const capIn = fast ? seg(t, jP.t0 + dly, jP.t0 + dly + 1.3) : seg(t, capsT + (isA ? 0 : .3), capsT + (isA ? 1.2 : 1.5));
         const refuser = rf && ((S.refuse === 'A') === isA);
-        if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], ease.io(jumpU), 90); /* was 240: flew out of the top of the frame (must_see 09.12) */ r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
-        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) { [x, y] = arc([SS.x, SS.y], ST, ease.io(jumpU), 80); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
+        if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], 1 - (1 - jumpU) ** 4, 90); /* was 240: flew out of the top of the frame (must_see 09.12) */ r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
+        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) { [x, y] = arc([SS.x, SS.y], ST, 1 - (1 - jumpU) ** 4, 80); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
           else { x = ST[0]; y = ST[1]; r = R_ST; const land = seg(t, jP.t0 + dly + 1.6, jP.t0 + dly + 1.9); if (land > 0 && land < 1) o.b = { sy: 1 - .18 * sin(PI * land), sx: 1 + .14 * sin(PI * land) };
             o.arms = talking(id, t) ? (isA ? 'wave' : 'wave2') : (hash(ri * 3 + (isA ? 1 : 2)) < .5 ? 'fold' : 'pose'); o.look = [isA ? .9 : -.9, 0]; if (!isA && talking(S.a, t)) o.brow = 'sly'; } }
         else if (!fast && capIn < 1) { const dest = refuser ? [C.x, C.top - 8] : swapped ? [Co.x, Co.floor - 2] : [C.x, C.floor - 2]; [x, y] = arc(ST, dest, ease.io(capIn), refuser ? 120 : 150); r = lerp(R_ST, refuser ? 46 : R_CAP, capIn); }
@@ -219,6 +222,12 @@ window.FSF = (() => {
     if (rd) { const cnt = P(S, 'count'), lv = P(S, 'lever'), h0 = cnt ? cnt.t0 - .3 : lv.t1 - 1.0, hum = seg(t, h0, h0 + .6) * (1 - seg(t, flT, flT + .2));
       const cols = [...COL[S.a], ...COL[S.b]]; F.machineGlow(c, hum, t, cols); F.pipeFlow(c, seg(t, h0, flT - .4) * (1 - seg(t, flT, flT + .1)), COL[S.a], COL[S.b], t);
       if (big) sparks(c, t, seg(t, cnt.t0, cnt.t0 + 1) * (1 - seg(t, flT, flT + .3))); }
+    else if (S.kind === 'hook') { const hum = 1 - seg(t, 3.5, 4.5);   // the hook: the capsules glow and the pipes run from frame 0
+      if (hum > 0) { F.machineGlow(c, hum, t, ['#FF5AC8', '#4AD8FF', '#FFE14A', '#7CFF6A']); F.pipeFlow(c, hum, ['#FF5AC8', '#FFE14A'], ['#4AD8FF', '#7CFF6A'], t);
+        c.save(); c.globalCompositeOperation = 'lighter';   // every capsule glows inside, colours running (owner 09.12: «светящиеся капсулы» from frame 0)
+        [CA, CC, CB].forEach((Q, i) => { const hy = (Q.top + Q.floor) / 2, rr = (Q.floor - Q.top) * .62, k = hum * (.55 + .3 * sin(t * 6 + i * 2.1)), col = [[255, 90, 200], [74, 216, 255], [255, 225, 74]][(i + Math.floor(t * 1.5)) % 3];
+          c.fillStyle = rgrad(c, Q.x, hy, 0, rr, [[0, `rgba(${col},${.75 * k})`], [.6, `rgba(${col},${.3 * k})`], [1, `rgba(${col},0)`]]); c.beginPath(); c.ellipse(Q.x, hy, rr * .62, rr, 0, 0, TAU); c.fill(); });
+        c.restore(); } }
     // capsules (pair inside) + doors
     for (const w of ['A', 'B']) { const bl = stageBalls.find(q => q.cap && (w === 'A' ? q.x < 960 : q.x > 960));
       if (bl) H.ball(c, bl.id, bl.x, bl.y, bl.r, t, Object.assign({ shadow: .4 }, bl.o)); F.glassSheen(c, w); F.capsuleDoor(c, w, rd ? (w === 'A' ? doorA : doorB) : 1, t); }
@@ -226,7 +235,7 @@ window.FSF = (() => {
     if (rd) { const N = S.N, bt = P(S, 'birth').t0, outU = seg(t, bt, bt + 1.2), fly = seg(t, backP.t0, backP.t0 + 1.8);
       if (t >= flT && t < bt) H.ball(c, N, CC.x, CC.floor - 2, 52, t, { mouth: 'ohP', b: { wide: 1 }, shadow: .3 });
       F.capsuleDoor(c, 'C', t > flT - 3 && t < bt + .3 ? doorC : 0, t);
-      for (const q of stageBalls) if (!q.cap) H.ball(c, q.id, q.x, q.y, q.r, t, q.o);
+      // (the pair outside the capsules is drawn AFTER the host — must_see 09.12: Earth on its podium hid the flying ball)
       F.smoke(c, t > flT + .1 && t < flT + 2.8 ? seg(t, flT + .1, flT + 2.6) : 0, t);
       if (t >= bt && fly < 1) { let x, y, r, o = { mouth: talkMouth(N, t, 'wheeP'), brow: 'sly', look: [.3, .2] };
         if (fly <= 0) { const uu = ease.o(outU); x = lerp(CC.x, 960, uu); y = lerp(CC.floor - 2, 730, uu) - sin(PI * outU) * 120; r = lerp(52, 82, uu);
@@ -264,6 +273,7 @@ window.FSF = (() => {
       arm: (talking('EARTH', t) || host.armUp) ? [-1.25, -.8 + .15 * sin(t * 7)] : null, freeKind: 'open', armA: .5 });
     else { F.earth(c, host.o); if (host.cover) { const im = F.IMG.studio, kk = im.width / 1920; c.drawImage(im, 545 * kk, 748 * kk, 175 * kk, 100 * kk, 545, 748, 175, 100); } }
     if (S.kind === 'hook') { const ru = ease.o(seg(t, 0, 1.2)); if (ru < 1) { /* drawn by hostState as rolling in */ } }
+    if (rd) for (const q of stageBalls) if (!q.cap) H.ball(c, q.id, q.x, q.y, q.r, t, q.o);
     // --- screen layer ---
     H.screen(c, s);
     const dimK = rd ? (S.fast ? .4 * seg(t, S.t0 + .1, S.t0 + .5) * (1 - seg(t, P(S, 'jumpcaps').t0 - .3, P(S, 'jumpcaps').t0)) : .45 * seg(t, S.t0 + .2, S.t0 + .8) * (1 - seg(t, P(S, 'jump').t0 - .4, P(S, 'jump').t0))) : 0;
@@ -273,6 +283,51 @@ window.FSF = (() => {
     if (S.kind === 'bow' || S.kind === 'award') confetti(c, t, S.kind === 'bow' ? seg(t, S.t0 + 3, S.t0 + 4) : seg(t, P(S, 'award1').t0 + 1, P(S, 'award1').t0 + 1.6), S.t0);
     captions(c, S, ph, t);
   }
+  // ---------------- the AWARD on notes/bg/bg_award.png (plan 9:28; owner 09.12): the 16 newcomers in a row on the floor, each winner hops onto ITS
+  // podium (3rd bronze right, 2nd silver left, 1st gold centre), bigger, the place plate over its head (inside the 5 % margins). Earth hosts at the left.
+  const POD = { 1: [958, 624, 104], 2: [574, 678, 86], 3: [1339, 705, 86] }, WIN = { award3: ['N11', 3], award2: ['N8', 2], award1: ['N12', 1] };
+  function awardScene(c, s, S, t) {
+    H.camSet(c, s, 960, 540, 1); if (window.TL) TL.cam(1);
+    c.drawImage(F.IMG.award, 0, 0, 1920, 1080);
+    const ph = phAt(S, t), a1 = P(S, 'award1'), win = Object.entries(WIN).map(([k, [id, pl]]) => ({ id, pl, t0: P(S, k).t0 })).filter(w => t >= w.t0);
+    const last = win[win.length - 1], sinceWin = last ? t - last.t0 : 99, finale = t >= a1.t0 + 1.0;
+    // the hall's emotion by events: suspense (drumroll, «Our hall voted!») = hope; a name = applause; the winner = cheer, jumps, arms up
+    const mood = finale ? 'cheer' : sinceWin < 2.6 ? 'clap' : 'hope';
+    const onPod = id => win.find(w => w.id === id);
+    F.FUSED.forEach((f, i) => { const id = f.id, x0 = 425 + i * 88, y0 = 938, r0 = 40, w = onPod(id);
+      const o = { look: [lerp(-.8, .3, i / 15), -.2], ph: i * .7, b: { sy: 1 + .03 * sin(t * 2.3 + i), sx: 1 - .022 * sin(t * 2.3 + i) } };
+      let x = x0, y = y0, r = r0;
+      if (w) { const q = ease.io(seg(t, w.t0 + .3, w.t0 + 1.2)), [px, py, pr] = POD[w.pl]; [x, y] = arc([x0, y0], [px, py], q, 160); r = lerp(r0, pr, q);
+        o.arms = q < 1 ? 'cheer' : id === 'N11' ? 'bow' : (Math.floor(t / 1.6) % 2 ? 'cheer' : 'wave2'); o.brow = 'up'; o.look = [0, -.1];
+        o.b = { happy: q >= 1 ? 1 : 0, wide: q < 1 ? 1 : 0, sy: 1 + .05 * abs(sin(t * 6)), sx: 1 - .04 * abs(sin(t * 6)), rot: id === 'N11' && q >= 1 ? .2 * Math.max(0, sin(t * 2)) : 0 }; }
+      else if (mood === 'hope') { o.brow = 'worried'; Object.assign(o.b, { wide: .35, browK: 1.25, rot: .03 * sin(t * 13 + i * 5) }); if (i % 4 === 1) o.arms = 'cheer'; }
+      else if (mood === 'clap') { o.brow = 'up'; o.arms = i % 3 ? 'clap' : null; o.look = last ? [Math.sign(POD[last.pl][0] - x0) * .7, -.4] : o.look; }
+      else { o.brow = 'up'; o.arms = i % 2 ? 'cheer' : 'clap'; Object.assign(o.b, { happy: i % 3 ? 1 : 0, wide: i % 3 ? 0 : .6, air: r0 * .5 * Math.max(0, sin(t * 9 + i)) }); }
+      if (talking(id, t)) o.arms = o.arms || 'wave';
+      H.ball(c, id, x, y, r, t, o); });
+    // place plates over the winners' heads (after they land)
+    for (const w of win) { const [px, py, pr] = POD[w.pl], k = seg(t, w.t0 + 1.2, w.t0 + 1.5); if (k <= 0) continue;
+      c.save(); c.globalAlpha = k; F.plate(c, ['', '1ST', '2ND', '3RD'][w.pl], px, py - 2 * pr - .55 * pr - 40, w.pl === 1 ? 50 : 42); c.restore(); }
+    // Earth, the host, at the left front
+    const tk = talking('EARTH', t);
+    F.earth(c, { x: 250, y: 965, r: 72, t, mouth: 'grinT', look: last && sinceWin < 3 ? [Math.sign(POD[last.pl][0] - 250) * .8, -.4] : [.8, -.2], micHand: 'R',
+      arm: tk ? [-1.25, -.8 + .15 * sin(t * 7)] : finale ? [-1.1, -1.2] : null, freeKind: 'open', armA: .5, sx: 1 - .025 * sin(t * 3.1), sy: 1 + .025 * sin(t * 3.1), shadow: .7 });
+    H.screen(c, s);
+    confetti(c, t, seg(t, a1.t0 + 1, a1.t0 + 1.6), S.t0);
+    c.save(); c.globalAlpha = seg(t, S.t0 + .3, S.t0 + .7); F.caption(c, 'BEST NEW COUNTRY', 960, 118, 66, { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,200,80,.4)' }); c.restore(); }
+  // the upper studio board (the banner over the gallery pedestals, world coords): «CHAD + ROMANIA» (names appear as the beam picks them, so the
+  // pick is not spoiled) + «NEW COUNTRIES N / 16»; hook / bow / end: «COUNTRY FUSION SHOW»
+  const NM = id => CLIB.NAME[id] || id;
+  function boardText(c, S, t, done, cx, cy, z) {
+    // a label only while ALL of it is inside the 5 % margins on screen (zoomed shots cut the board → no half-words at the edge; overlay check)
+    const fits = (s, x, size) => { const hw = s.length * size * .4, L = (x - hw - cx) * z + 960, R = (x + hw - cx) * z + 960, T = (98 - size * .7 - cy) * z + 540; return L >= 100 && R <= 1820 && T >= 58; };
+    const lab = (s, x, size, o) => { if (fits(s, x, size)) ARA.label(c, s, x, 98, size, o); };
+    const st = { fill: '#FFE680', stroke: '#2A0848', glow: 'rgba(255,120,240,.35)' };
+    if (S.kind !== 'round') { lab('COUNTRY FUSION SHOW', 960, 36, st); return; }
+    const pA = P(S, S.fast ? 'both' : 'pickA'), pB = P(S, S.fast ? 'both' : 'pickB');
+    const a = t >= pA.t0 + (S.fast ? .6 : 0) ? NM(S.a) : '?', b = t >= pB.t0 + (S.fast ? .8 : 0) ? NM(S.b) : '?';
+    lab(a === '?' && b === '?' ? `ROUND ${S.round}: ? + ?` : `${a} + ${b}`, 650, 36, { fill: '#FFFFFF', stroke: '#2A0848', glow: 'rgba(120,200,255,.35)' });
+    lab(`NEW COUNTRIES ${done} / 16`, 1350, 36, st); }
   function beams(c, s, cx, cy, z, S, t, over) {
     H.camSet(c, s, cx, cy, z);
     const pA = P(S, S.fast ? 'both' : 'pickA'), pB = P(S, S.fast ? 'both' : 'pickB'), sA = P(S, S.fast ? 'both' : 'search'), sB = S.fast ? pB : P(S, 'searchB');
@@ -285,8 +340,12 @@ window.FSF = (() => {
     H.screen(c, s); }
   function hostState(S, t, knob) {
     const k = phAt(S, t).k, base = { podium: true, mouth: talkMouth('EARTH', t, 'grinT'), look: [.6, -.2] };
-    if (S.kind === 'hook') { const q = seg(t, 0, 1.2); if (q < 1) return { podium: false, o: { x: lerp(-120, EARTH_POD[0], ease.o(q)), y: EARTH_POD[1], r: 72, t, rot: (1 - ease.o(q)) * -6, mouth: 'wheeP', look: [.8, -.2], micHand: 'R' } };
-      return { ...base, look: [.5, -.4], armUp: t < 2 }; }
+    if (S.kind === 'hook') {   // owner 09.12: from frame 0 Earth by the glowing machine (close), at 2.0 s it hops to its podium while the camera pulls back
+      if (t < 2.0) return { podium: false, o: { x: 1230, y: 706, air: 16 * abs(sin(t * 7)), r: 66, t, mouth: 'wheeP', look: [-.7, -.3], micHand: 'R', rot: .08 * sin(t * 5),
+        arm: [-1.2, -1.0 + .25 * sin(t * 9)], freeKind: 'open', armA: .5, sx: 1 + .04 * sin(t * 14), sy: 1 - .04 * sin(t * 14), shadow: .8 } };
+      const q = seg(t, 2.0, 3.1); if (q < 1) { const [x, y] = arc([1230, 706], EARTH_POD, ease.io(q), 170);
+        return { podium: false, cover: q > .85, o: { x, y, r: lerp(66, 72, q), t, mouth: 'wheeP', look: [-.6, -.3], micHand: 'R', rot: -q * 6.28, shadow: .8 } }; }
+      return { ...base, look: [.5, -.4], armUp: t < 4 }; }
     if (S.kind !== 'round') return { ...base, look: S.kind === 'end' ? [.6, -.1] : [.8, 0], armUp: S.kind === 'bow' && t - S.t0 < 4, mouth: talkMouth('EARTH', t, 'laughP') };
     const lv = P(S, 'lever'), after = S.phases[S.phases.indexOf(lv) + 1], er = S.error ? P(S, 'error') : null, jam = lv.o.jam;
     const goU = seg(t, lv.t0, lv.t0 + 1.4), backT = (er ? er.t1 - .9 : after.t0), backU = seg(t, backT, backT + 1.2);
@@ -313,8 +372,8 @@ window.FSF = (() => {
     return { podium: false, o: { x, y: G, air, r, t, micHand: 'R', mouth: talkMouth('EARTH', t, onKnob ? 'clenchP' : jam && t > s1 ? 'clenchP' : 'yellT'), wink: 0, look: [-.8, -.5], arm, armA: onKnob ? .9 : .3, freeKind: fk, rot, sx, sy, shadow: .8 } };
   }
   function captions(c, S, ph, t) {
-    if (S.kind === 'hook') { const a = seg(t, 1.5, 1.9) * (1 - seg(t, 3.8, 4.1)), b = seg(t, 4.0, 4.3) * (1 - seg(t, S.t1 - .4, S.t1));
-      if (a > 0) { c.save(); c.globalAlpha = a; F.caption(c, '32 COUNTRIES → 16 NEW', 960, 975, 66, { fill: '#FFE14A', stroke: '#2A0848' }); c.restore(); }
+    if (S.kind === 'hook') { const a = 1 - seg(t, 3.8, 4.1), b = seg(t, 4.0, 4.3) * (1 - seg(t, S.t1 - .4, S.t1));
+      if (a > 0) { c.save(); c.globalAlpha = a; F.caption(c, '32 COUNTRIES → 16 NEW', 960, 975, 84, { fill: '#FFE14A', stroke: '#2A0848' }); c.restore(); }
       if (b > 0) { c.save(); c.globalAlpha = b; F.caption(c, 'PICK YOUR COUNTRY!', 960, 975, 70, { fill: '#FFFFFF', stroke: '#2A0848', glow: 'rgba(255,120,240,.4)' }); c.restore(); } return; }
     if (S.kind === 'round') {
       if (t < S.t0 + 2.2) { c.save(); c.globalAlpha = seg(t, S.t0 + .1, S.t0 + .4) * (1 - seg(t, S.t0 + 1.9, S.t0 + 2.2)); F.caption(c, S.round === 16 ? 'FINAL ROUND' : `ROUND ${S.round}`, 960, 975, 60, { fill: '#FFE14A', stroke: '#2A0848' }); c.restore(); }
@@ -322,7 +381,7 @@ window.FSF = (() => {
         if (t > a && t < b) { const n = 3 - Math.floor((t - a) / st + 1e-6); if (n >= 1) F.countdown(c, n, ((t - a) % st) / st); } }
       const fp = P(S, 'fact'); if (t > fp.t0 + .2 && t < fp.t1) { c.save(); c.globalAlpha = seg(t, fp.t0 + .2, fp.t0 + .5) * (1 - seg(t, fp.t1 - .3, fp.t1)); F.caption(c, F.BYID[S.N].fact[0], 960, 975, 62, { fill: '#FFFFFF', stroke: '#2A0848' }); c.restore();
         if (fp.o.rate) F.rateIt(c, seg(t, fp.t0 + .4, fp.t0 + .8) * (1 - seg(t, fp.t1 - .4, fp.t1)) || .001, 960, 250); } }
-    if (S.kind === 'bow' && t > S.t0 + 3 && t < S.t1 - .3) { c.save(); c.globalAlpha = seg(t, S.t0 + 3, S.t0 + 3.4) * (1 - seg(t, S.t1 - .6, S.t1 - .3)); F.caption(c, '16 NEW COUNTRIES!', 960, 118, 74, { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,120,240,.4)' }); c.restore(); }
+    if (S.kind === 'bow' && t > S.t0 + 3 && t < S.t1 - .3) { c.save(); c.globalAlpha = seg(t, S.t0 + 3, S.t0 + 3.4) * (1 - seg(t, S.t1 - .6, S.t1 - .3)); F.caption(c, '16 NEW COUNTRIES!', 960, 975, 74, { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,120,240,.4)' }); c.restore(); }
     if (S.kind === 'award') { c.save(); c.globalAlpha = seg(t, S.t0 + .3, S.t0 + .7); F.caption(c, 'BEST NEW COUNTRY', 960, 118, 72, { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,200,80,.4)' }); c.restore(); }
     if (S.kind === 'end') { const L = ph.lines; const q1 = L[0] ? seg(t, L[0].a, L[0].a + .3) : 1, q2 = L[1] ? seg(t, L[1].a, L[1].a + .3) : 0;
       c.save(); c.globalAlpha = q1 * (1 - q2); F.caption(c, 'WHICH NEW COUNTRY IS THE BEST?', 960, 960, 56, { fill: '#FFFFFF', stroke: '#2A0848' }); c.restore();

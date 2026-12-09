@@ -113,11 +113,12 @@ def lines(shard, of):
             heard = asr(f, hint)
             if dbl and heard and heard['words']:
                 hw, n, first, span = heard['words'], 0, None, None
-                for wi, w in enumerate(hw):   # the first CLEAN copy: wanted words in a row; a garbled word restarts the search
+                for wi, w in enumerate(hw):   # the LAST clean copy (09.12: «GOAL! GOAL!» ×2 — the first copy cut into the 3rd «goal» → «Goal. Goal g-»;
+                    # the last one ends with the take itself, no cut at its end); a garbled word restarts the search
                     if difflib.SequenceMatcher(None, (norm_words(w['w']) or [''])[0], want[n]).ratio() >= .75:
                         if n == 0: first = wi
                         n += 1
-                        if n == len(want): span = (first, wi); break
+                        if n == len(want): span = (first, wi); n = 0
                     else: n = 0
                 if span:   # keep from the middle of the gap before it to the middle of the gap after it
                     a, b = span

@@ -164,7 +164,7 @@ window.FSCRIPT = (() => {
       ['jump', [['EARTH', 'Say hello!', 'Поздоровайтесь!']]],
       ['stage', [['CROWD', 'Say something!', 'Скажите что-нибудь!']], { quiet: true }],
       ['caps', [['EARTH', 'Any last words?', 'Последние слова?']]],
-      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', 'Joo joo!', 'Ага-ага!'], ['IT', 'Finally, a word!', 'Наконец-то слово!']], { quiet: true }],
+      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', 'Yes! Yes!', 'Да! Да!'], ['IT', 'Finally, a word!', 'Наконец-то слово!']], { quiet: true }],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],
       ['count', []],
       ['flash', []],

@@ -12,7 +12,7 @@
 (async () => {
   try {
     await document.fonts.load('900 60px "Arial Black"');
-    await FUS.load('studio', '../../notes/bg/bg_studio_ext.png');
+    await FUS.load('studio', '../../notes/bg/bg_studio_ext.png'); await FUS.load('award', '../../notes/bg/bg_award.png');
     const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out); TL.setMeta(SCENE.tlMeta());
     const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
     window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); const t0 = performance.now(); SCENE.draw(c, o.t, w / 1920); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
