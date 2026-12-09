@@ -163,7 +163,7 @@ window.FUS = (() => {
     for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, L = i % 2 ? 1.6 : 1.9, wv = i % 2 ? .12 : .16; c.beginPath(); c.moveTo(cos(a - wv) * R * .9, sin(a - wv) * R * .9); c.lineTo(cos(a) * R * L, sin(a) * R * L); c.lineTo(cos(a + wv) * R * .9, sin(a + wv) * R * .9); c.closePath(); c.fill(); }
     c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#85340A'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * R * .35, -R * .15, R * .11, 0, TAU); c.fill(); } c.restore(); }
   const U = CLIB.U;
-  const FUSED = [
+  const FUSED0 = [
     { id: 'N1', a: 'ID', b: 'MC', name: 'MONADONESIA', asp: 1.4, fact: ['283 MILLION PEOPLE', '283 млн жителей'],
       flag(c, x, y, w, h, o = {}) { Hs(['#CE1126', '#FFFFFF'])(c, x, y, w, h); if (o.ball) crown(c, x + w * .28, y + h * .72, h * .26); else crown(c, x + w * .5, y + h * .5, h * .34); } },
     { id: 'N2', a: 'TD', b: 'RO', name: 'CHADMANIA', asp: 1.5, fact: ['39 MILLION PEOPLE', '39 млн жителей'],
@@ -228,6 +228,10 @@ window.FUS = (() => {
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h * .75, y, h * 1.5, h * .75); U.unionJack(c, x + w / 6 - h * .75, y + h * .25, h * 1.5, h * .75); c.restore();
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h, y, h * 2, h); c.restore(); } },
   ];
+  // long_fusion_1_order (owner 09.12): the NEW round order; the ids are renumbered so that N<k> = the newcomer of round k (gallery, bow, award follow it)
+  const ORDER = ['NEPINDIA', 'SLOVAKENIA', 'MEXITALY', 'SWISSMARK', 'AUSZEALAND', 'NETHERMANY', 'IVORLAND', 'JAPLAND', 'MALIBERIA', 'GREEKEY', 'MONADONESIA', 'CANAMERICA', 'NORWEDEN', 'BRAZENTINA', 'CHADMANIA', 'FRANGLAND'];
+  const FUSED = ORDER.map((nm, i) => Object.assign({}, FUSED0.find(f => f.name === nm), { id: `N${i + 1}` }));
+  const IDOF = {}; for (const f of FUSED) IDOF[f.name] = f.id;
   const BYID = {}; for (const f of FUSED) { BYID[f.id] = f; CLIB.add(f.id, { name: f.name, code: f.id, flag: f.flag, asp: f.asp, ballw: 1.02   /* the whole fused flag on the ball (cantons and emblems must show) */, mouth: 'grinT', brow: 'up', set: 'fused' }); }
   // ---------------- the newcomers' outfits: a mix of the parents' pieces (all 16 described in STORYBOARD_fusion_show_1.md §0b) ----------------
   const P2 = () => new Path2D(), strokeI = (c, w) => { c.strokeStyle = INK; c.lineWidth = w; c.stroke(); };
@@ -236,7 +240,7 @@ window.FUS = (() => {
     const f = sin(t * 5), T = P2(); T.moveTo(-.48 * r, .74 * r); T.quadraticCurveTo(-.64 * r, .95 * r, -.58 * r + f * .03 * r, 1.16 * r); T.lineTo(-.76 * r + f * .03 * r, 1.12 * r); T.quadraticCurveTo(-.76 * r, .88 * r, -.66 * r, .68 * r); T.closePath();
     c.fillStyle = '#006AA7'; c.fill(T); c.save(); c.clip(T); c.fillStyle = '#FECC02'; c.fillRect(-r, 1.0 * r, r, .07 * r); c.restore(); c.stroke(T);
     c.fillStyle = '#FECC02'; for (let i = 0; i < 5; i++) { c.fillRect(-.78 * r + i * .045 * r + f * .03 * r, 1.12 * r, .025 * r, .08 * r); } c.restore(); };
-  const NEW_WEAR = { N8: t => ({ over: [U.viking(t), sweScarf(t)] }) };
+  const NEW_WEAR = { [IDOF.NORWEDEN]: t => ({ over: [U.viking(t), sweScarf(t)] }) };
   for (const [id, fn] of Object.entries(NEW_WEAR)) CLIB.wear(id, 'national', fn);  // ---------------- signs, badges, captions ----------------
   function plate(c, s, x, y, size = 44, o = {}) {   // a gold name plate on two little posts
     c.save(); c.font = `900 ${size}px "Arial Black"`; const w = c.measureText(s).width + size * 1.2, h = size * 1.5;
@@ -256,5 +260,5 @@ window.FUS = (() => {
   function countdown(c, n, k) { if (!n) return; c.save(); const s = 1.4 - .4 * ease.io(cl(k * 3)); c.translate(960, 230); c.scale(s, s); c.globalAlpha = cl((1 - k) * 4);
     ARA.label(c, String(n), 0, 0, 120, { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,220,80,.5)' }); c.restore(); }
   return { seatOverlap, load, IMG, bg, lever, capsuleDoor, glassSheen, pipeFlow, machineGlow, flash, smoke, spot, dim, earth, earthSurface, mic, bowTie,
-    FUSED, BYID, plate, badge, caption, counter, rateIt, countdown, SEATS, PED, CAPS, PIPES, LEVER, PODIUM, STAGE, LAMPS, ROWS_L };
+    FUSED, BYID, IDOF, plate, badge, caption, counter, rateIt, countdown, SEATS, PED, CAPS, PIPES, LEVER, PODIUM, STAGE, LAMPS, ROWS_L };
 })();

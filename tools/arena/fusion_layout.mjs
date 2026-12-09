@@ -25,7 +25,7 @@ S.SEG.forEach((sg, si) => {
     L.forEach((l, li) => { const id = S.lines.find(q => q.seg === si && q.ph === pi && q.id.startsWith(`s${String(si).padStart(2, '0')}_p${String(pi).padStart(2, '0')}_${li}_`)).id;
       const a = u, b = a + D[id]; lines.push({ id, who: l[0], text: l[1], a: +a.toFixed(3), b: +b.toFixed(3) }); u = b + (o.quiet ? S.QUIET_GAP : S.GAP);
       rows.push(`| ${fmt(a)} | ${sg.n ? 'Р' + sg.n : sg.kind} | ${k} | ${l[0]} | ${l[1]} | ${l[2]} |`); });
-    const t1 = Math.max(t0 + minOf(k, o), lines.length ? lines[lines.length - 1].b + S.TAIL : 0);
+    const t1 = Math.max(t0 + minOf(k, o), lines.length ? lines[lines.length - 1].b + (o.after ?? S.TAIL) : 0);   // o.after: room for an action after the last line (R12 USA pulls the lever)
     seg.phases.push({ k, t0: +t0.toFixed(3), t1: +t1.toFixed(3), o, lines }); t = t1; });
   seg.t1 = +t.toFixed(3); segs.push(seg); });
 function fmt(s) { const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; }

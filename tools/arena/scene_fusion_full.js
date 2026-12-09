@@ -63,7 +63,12 @@ window.FSF = (() => {
   };
   const arc = (p0, p1, u, h) => [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) - sin(PI * u) * h];
   // ---------------- newcomer outfits: N8 is drawn (fusion_art.js); the others wear a mix of the parents (A's hat + B's scarf / under layer) ----------------
-  for (const f of F.FUSED) if (f.id !== 'N8') CLIB.wear(f.id, 'national', t => { const a = CLIB.outfit(f.a, t), b = CLIB.outfit(f.b, t);
+  // order 09.12: the newcomers are renumbered by the new round order — the award winners by name
+  const JPL = F.IDOF.JAPLAND, NWD = F.IDOF.NORWEDEN, MXT = F.IDOF.MEXITALY;
+  // the lever's pull: Earth's slap (t0 + 1.55, jam 1.95) or, with o.by (R12 USA), 0.75 s after the phase's last line (the ball hops out and hangs on it)
+  const pullAt = lv => lv.o.by && lv.lines.length ? lv.lines[lv.lines.length - 1].b + .75 : lv.t0 + (lv.o.jam ? 1.95 : 1.55);
+  const knobAt = k => { const L = F.LEVER, a = lerp(L.up, L.down, ease.io(cl(k))); return [L.px + sin(a) * L.len, L.py - cos(a) * L.len]; };
+  for (const f of F.FUSED) if (f.id !== NWD) CLIB.wear(f.id, 'national', t => { const a = CLIB.outfit(f.a, t), b = CLIB.outfit(f.b, t);
     return { over: [...(a.over || []).slice(0, 2)], under: [...(b.under || [])], props: [] }; });
   // the two main colours of every parent (pipes, machine glow)
   const COL = { ID: ['#CE1126', '#FFFFFF'], MC: ['#CE1126', '#FFFFFF'], TD: ['#002664', '#FECB00', '#C60C30'], RO: ['#002B7F', '#FCD116', '#CE1126'], IE: ['#169B62', '#FFFFFF', '#FF883E'],
@@ -93,7 +98,8 @@ window.FSF = (() => {
     else if (k === 'fact') v = p.o.rate ? [960, 540, 1, .4] : [900, 640, 1.3, .35];
     else if (k === 'bow') v = [960, 640, 1.15, .5]; else if (k.startsWith('award')) v = [960, 640, 1.3, .4]; else v = [960, 540, 1, .4];
     CAMK.push([p.t0, ...v]);
-    if (k === 'lever' && p.t1 - p.t0 > 3) CAMK.push([p.t0 + 1.6, 1000, 540, 1.75, .3]);   // the slap: close on the lever
+    if (k === 'lever' && p.o.by && p.lines.length) CAMK.push([p.lines[p.lines.length - 1].b - .3, 900, 520, 1.45, .35]);   // R12: capsule A + the lever, the USA hops out and pulls
+    else if (k === 'lever' && p.t1 - p.t0 > 3) CAMK.push([p.t0 + 1.6, 1000, 540, 1.75, .3]);   // the slap: close on the lever
     if (k === 'back') CAMK.push([p.t0 + .01, 960, 540, 1, .45]);
     if (k === 'hook') { CAMK[CAMK.length - 1] = [0, 1080, 520, 1.7, 0]; CAMK.push([2.0, 960, 540, 1, 1.5]); }   // close on the machine + Earth, then pull back to the hall
     // must_see 09.12: both of the pair in the frame when they jump — wide 0.5 s before the jump (after the 2nd pick), wide for the first 1.3 s of it
@@ -176,6 +182,9 @@ window.FSF = (() => {
       const closeT = rf ? rf.t1 - .6 : sw ? sw.t1 - .7 : capsT + (fast ? 1.5 : 1.3);
       doorA = t < closeT ? 1 : t < flT + 1.2 ? 1 - seg(t, closeT, closeT + .6) : seg(t, flT + 1.2, flT + 1.8);
       doorB = doorA; doorC = seg(t, flT + 1.4, flT + 1.8);
+      // R12 (lever.o.by = 'A'): after the last line of the lever phase the A ball hops out of its capsule, hangs on the knob (pulls it down at once), hops back
+      const lvP = P(S, 'lever'), byA = lvP.o.by === 'A' && lvP.lines.length > 0, Lb = byA ? lvP.lines[lvP.lines.length - 1].b : 0, pT = pullAt(lvP);
+      if (byA) doorA = Math.max(doorA, seg(t, Lb - .45, Lb - .15) * (1 - seg(t, pT + 1.0, pT + 1.35)));
       for (const id of [S.a, S.b]) { const isA = id === S.a, SS = seatOf(id), ST = isA ? STAGE_A : STAGE_B, pick = isA ? pA : pB;
         // the parent seated nearer the frame edge jumps first, the other 0.2 s later (must_see 09.12: the 2nd one sat 0.2 s in an edge seat inside the 5 % margin)
         const edgeOf = q => abs(seatOf(q).x - 960), first = edgeOf(S.a) >= edgeOf(S.b) ? S.a : S.b;
@@ -188,6 +197,13 @@ window.FSF = (() => {
         if (backU >= 1) { over[id] = { mouth: talkMouth(id, t, isA ? 'smugP' : 'grinT'), arms: isA ? 'pose' : 'cheer', b: { sy: 1 + .04 * sin(t * 6), sx: 1 - .03 * sin(t * 6) } }; continue; }
         away.push(id);
         const o = { mouth: talkMouth(id, t, 'grinT'), look: [isA ? .7 : -.7, -.2] }; let x, y, r, cap = false, top = false;
+        if (byA && isA && t >= Lb - .15 && t < pT + 1.05) {   // out of capsule A → hangs on the knob (base under it, arms up) → back in
+          const hang = k => { const [kx, ky] = knobAt(k); return [kx + 6, ky + 2.15 * R_CAP]; }, pk = t < pT ? 0 : ease.i(seg(t, pT, pT + .25));
+          if (t < Lb + .4) { [x, y] = arc([CA.x, CA.floor - 2], hang(0), ease.io(seg(t, Lb - .15, Lb + .4)), 110); o.arms = 'cheer'; o.mouth = 'wheeP'; o.look = [.8, -.6]; }
+          else if (t < pT + .45) { [x, y] = hang(pk); const sq = t >= pT && t < pT + .35 ? sin(PI * seg(t, pT, pT + .35)) : 0;
+            o.arms = 'cheer'; o.look = [0, -.8]; o.brow = 'up'; o.mouth = 'clenchP'; o.b = { sy: 1 - .16 * sq, sx: 1 + .12 * sq, rot: t < pT ? .06 * sin(t * 20) : 0 }; }
+          else { [x, y] = arc(hang(1), [CA.x, CA.floor - 2], ease.io(seg(t, pT + .45, pT + 1.05)), 110); o.arms = 'cheer'; o.mouth = 'wheeP'; o.look = [-.6, -.3]; }
+          stageBalls.push({ id, x, y, r: R_CAP, o, cap: false, top: false }); continue; }
         const swapped = sw && t < sw.t0 + 1.0 + (isA ? 0 : .15);
         const capIn = fast ? seg(t, jP.t0 + dly, jP.t0 + dly + 1.3) : seg(t, capsT + (isA ? 0 : .3), capsT + (isA ? 1.2 : 1.5));
         const refuser = rf && ((S.refuse === 'A') === isA);
@@ -215,7 +231,7 @@ window.FSF = (() => {
     H.stands(c, t, { done, away, mood, focus, jump, over, sway });
     // --- the machine ---
     let pull = 0, jamNow = false;
-    if (rd) { const lv = P(S, 'lever'), jam = lv.o.jam, s1 = lv.t0 + (jam ? 1.95 : 1.55), s2 = lv.t1 - 1.0;
+    if (rd) { const lv = P(S, 'lever'), jam = lv.o.jam, s1 = pullAt(lv), s2 = lv.t1 - 1.0;
       if (jam) pull = t < s1 ? 0 : t < s1 + .2 ? .32 * ease.o(seg(t, s1, s1 + .2)) : t < s2 ? .32 : lerp(.32, 1, ease.i(seg(t, s2, s2 + .25)));
       else pull = t < s1 ? 0 : lerp(0, 1, ease.i(seg(t, s1, s1 + .25)));
       jamNow = jam && t > s1 + .2 && t < s2; pull *= 1 - seg(t, backP.t0, backP.t0 + 1.2); }
@@ -242,7 +258,7 @@ window.FSF = (() => {
       if (t >= bt && fly < 1) { let x, y, r, o = { mouth: talkMouth(N, t, 'wheeP'), brow: 'sly', look: [.3, .2] };
         if (fly <= 0) { const uu = ease.o(outU); x = lerp(CC.x, 960, uu); y = lerp(CC.floor - 2, 730, uu) - sin(PI * outU) * 120; r = lerp(52, 82, uu);
           o.b = { rot: (1 - uu) * TAU * 2 }; if (outU >= 1) { o.arms = talking(N, t) ? 'pose' : 'wave'; o.b = { sy: 1 + .05 * sin(t * 6), sx: 1 - .04 * sin(t * 6) }; o.look = ph.k === 'fact' ? [-.7, -.1] : [.3, .2];
-            if (S.round === 11) { o.arms = 'bow'; o.b.rot = .25 * Math.max(0, sin(t * 2.2)); } } }
+            if (S.silent) { o.arms = 'bow'; o.b.rot = .25 * Math.max(0, sin(t * 2.2)); } } }
         else { const uu = ease.io(fly); [x, y] = arc([960, 730], [F.PED[ri].x, F.PED[ri].y + 4], uu, 110); r = lerp(82, 29, uu); o.arms = 'cheer'; o.b = { sy: 1.08, sx: .94 };
           c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { const q = Math.max(0, uu - i * .025); const [px, py] = arc([960, 730], [F.PED[ri].x, F.PED[ri].y + 4], q, 110); c.fillStyle = `rgba(255,230,140,${.6 * (1 - i / 12)})`; starN(c, px + (hash(i) - .5) * 20, py - r + (hash(i * 2) - .5) * 20, 8 - i * .4, 4, .3); c.fill(); } c.restore(); }
         H.ball(c, N, x, y, r, t, o);
@@ -252,7 +268,7 @@ window.FSF = (() => {
     } else F.capsuleDoor(c, 'C', 0, t);
     // --- bow / award / end: the 16 newcomers on the stage in two rows ---
     if (bowOut) { const bw = S.kind === 'bow' ? S : SEGS.find(q => q.kind === 'bow'), cu = seg(t, bw.t0 + .3, bw.t0 + 3.5);
-      const aw = SEGS.find(q => q.kind === 'award'), win = { award3: 'N11', award2: 'N8', award1: 'N12' }, place = { N11: 3, N8: 2, N12: 1 };
+      const aw = SEGS.find(q => q.kind === 'award'), win = { award3: JPL, award2: NWD, award1: MXT }, place = { [JPL]: 3, [NWD]: 2, [MXT]: 1 };
       const order = F.FUSED.map((f, i) => [f.id, i]);
       const pos = i => { const row = i < 8 ? 0 : 1, j = i % 8; return [row ? 854 + j * 118 : 795 + j * 118, row ? 700 : 835, row ? 44 : 50]; };   // owner 09.12: 2 even rows 8 + 8, faces never overlap   // right of Earth's podium (x 637)
       // back row first (drawn behind)
@@ -264,7 +280,7 @@ window.FSF = (() => {
         if (aw && t >= aw.t0 && S.kind !== 'end') { for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (wid !== id || t < pp.t0) continue;
           const pl = place[id], tgt = [pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 862 : 885], qq = ease.io(seg(t, pp.t0 + .3, pp.t0 + 1.2));
           [x, y] = arc([x, y], tgt, qq, 120); r = lerp(r, pl === 1 ? 80 : 66, qq); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); o.b = { sy: 1 + .05 * sin(t * 6), sx: 1 - .04 * sin(t * 6) };
-          if (id === 'N11') { o.arms = 'bow'; o.b.rot = .2 * Math.max(0, sin(t * 2)); } } }
+          if (id === JPL) { o.arms = 'bow'; o.b.rot = .2 * Math.max(0, sin(t * 2)); } } }
         if (q > 0) H.ball(c, id, x, y, r, t, o); else H.ball(c, id, F.PED[i].x, F.PED[i].y + 4, 29, t, o); }
       if (aw && t >= aw.t0 && S.kind === 'award') for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (t < pp.t0 + 1.2) continue; const pl = place[wid];
         F.plate(c, ['', '1ST', '2ND', '3RD'][pl], pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 958 : 965, pl === 1 ? 30 : 26); }   // was 990/1000: inside the 5 % bottom margin
@@ -287,7 +303,7 @@ window.FSF = (() => {
   }
   // ---------------- the AWARD on notes/bg/bg_award.png (plan 9:28; owner 09.12): the 16 newcomers in a row on the floor, each winner hops onto ITS
   // podium (3rd bronze right, 2nd silver left, 1st gold centre), bigger, the place plate over its head (inside the 5 % margins). Earth hosts at the left.
-  const POD = { 1: [958, 624, 104], 2: [574, 678, 86], 3: [1339, 705, 86] }, WIN = { award3: ['N11', 3], award2: ['N8', 2], award1: ['N12', 1] };
+  const POD = { 1: [958, 624, 104], 2: [574, 678, 86], 3: [1339, 705, 86] }, WIN = { award3: [JPL, 3], award2: [NWD, 2], award1: [MXT, 1] };
   function awardScene(c, s, S, t) {
     H.camSet(c, s, 960, 540, 1); if (window.TL) TL.cam(1);
     c.drawImage(F.IMG.award, 0, 0, 1920, 1080);
@@ -300,8 +316,8 @@ window.FSF = (() => {
       const o = { look: [lerp(-.8, .3, i / 15), -.2], ph: i * .7, b: { sy: 1 + .03 * sin(t * 2.3 + i), sx: 1 - .022 * sin(t * 2.3 + i) } };
       let x = x0, y = y0, r = r0;
       if (w) { const q = ease.io(seg(t, w.t0 + .3, w.t0 + 1.2)), [px, py, pr] = POD[w.pl]; [x, y] = arc([x0, y0], [px, py], q, 160); r = lerp(r0, pr, q);
-        o.arms = q < 1 ? 'cheer' : id === 'N11' ? 'bow' : (Math.floor(t / 1.6) % 2 ? 'cheer' : 'wave2'); o.brow = 'up'; o.look = [0, -.1];
-        o.b = { happy: q >= 1 ? 1 : 0, wide: q < 1 ? 1 : 0, sy: 1 + .05 * abs(sin(t * 6)), sx: 1 - .04 * abs(sin(t * 6)), rot: id === 'N11' && q >= 1 ? .2 * Math.max(0, sin(t * 2)) : 0 }; }
+        o.arms = q < 1 ? 'cheer' : id === JPL ? 'bow' : (Math.floor(t / 1.6) % 2 ? 'cheer' : 'wave2'); o.brow = 'up'; o.look = [0, -.1];
+        o.b = { happy: q >= 1 ? 1 : 0, wide: q < 1 ? 1 : 0, sy: 1 + .05 * abs(sin(t * 6)), sx: 1 - .04 * abs(sin(t * 6)), rot: id === JPL && q >= 1 ? .2 * Math.max(0, sin(t * 2)) : 0 }; }
       else if (mood === 'hope') { o.brow = 'worried'; Object.assign(o.b, { wide: .35, browK: 1.25, rot: .03 * sin(t * 13 + i * 5) }); if (i % 4 === 1) o.arms = 'cheer'; }
       else if (mood === 'clap') { o.brow = 'up'; o.arms = i % 3 ? 'clap' : null; o.look = last ? [Math.sign(POD[last.pl][0] - x0) * .7, -.4] : o.look; }
       else { o.brow = 'up'; o.arms = i % 2 ? 'cheer' : 'clap'; Object.assign(o.b, { happy: i % 3 ? 1 : 0, wide: i % 3 ? 0 : .6, air: r0 * .5 * Math.max(0, sin(t * 9 + i)) }); }
@@ -356,6 +372,7 @@ window.FSF = (() => {
     const lv = P(S, 'lever'), after = S.phases[S.phases.indexOf(lv) + 1], er = S.error ? P(S, 'error') : null, jam = lv.o.jam;
     const goU = seg(t, lv.t0, lv.t0 + 1.4), backT = (er ? er.t1 - .9 : after.t0), backU = seg(t, backT, backT + 1.2);
     const lookP = k === 'search' ? [-.7, -.6] : k === 'pickA' ? [-.9, -.5] : k === 'pickB' || k === 'searchB' ? [.9, -.5] : k === 'fact' ? [1, 0] : k === 'back' ? [.5, -.9] : [.9, -.2];
+    if (lv.o.by) return { ...base, look: k === 'lever' ? [.9, -.3] : lookP, armUp: k === 'back', mouth: talkMouth('EARTH', t, k === 'flash' ? 'gaspP' : k === 'birth' || k === 'fact' ? 'laughP' : 'grinT') };   // R12: the USA pulls, Earth stays on its podium
     if (t < lv.t0 || backU >= 1) return { ...base, look: lookP, mouth: talkMouth('EARTH', t, k === 'flash' ? 'gaspP' : k === 'birth' || k === 'fact' ? 'laughP' : 'grinT'), armUp: k === 'back' };
     if (goU < 1) { const [x, y] = arc(EARTH_POD, EARTH_LEV, ease.io(goU), 160); return { podium: false, cover: goU < .3, o: { x, y, r: lerp(72, 64, goU), t, mouth: talkMouth('EARTH', t, 'grinT'), look: [-.6, -.4], rot: goU * .6, micHand: 'R' } }; }
     if (t >= backT) { const [x, y] = arc(er && t > er.t0 ? EARTH_KICK : EARTH_LEV, EARTH_POD, ease.io(backU), 150); return { podium: false, cover: backU > .8, o: { x, y, r: lerp(64, 72, backU), t, mouth: 'laughP', look: [.4, -.3], rot: -backU * .6, micHand: 'R' } }; }
