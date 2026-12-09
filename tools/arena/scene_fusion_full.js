@@ -177,7 +177,9 @@ window.FSF = (() => {
       doorA = t < closeT ? 1 : t < flT + 1.2 ? 1 - seg(t, closeT, closeT + .6) : seg(t, flT + 1.2, flT + 1.8);
       doorB = doorA; doorC = seg(t, flT + 1.4, flT + 1.8);
       for (const id of [S.a, S.b]) { const isA = id === S.a, SS = seatOf(id), ST = isA ? STAGE_A : STAGE_B, pick = isA ? pA : pB;
-        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = isA ? 0 : .2;
+        // the parent seated nearer the frame edge jumps first, the other 0.2 s later (must_see 09.12: the 2nd one sat 0.2 s in an edge seat inside the 5 % margin)
+        const edgeOf = q => abs(seatOf(q).x - 960), first = edgeOf(S.a) >= edgeOf(S.b) ? S.a : S.b;
+        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = id === first ? -.3 : .2;   /* the edge one leaves 0.3 s before the jump phase: off the edge seat by the first judged frame */
         const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + (fast ? 1.3 : 1.6)), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
         if (t < jP.t0 + dly) {   // in the seat; spotlit from its pick on
           if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), brow: 'up', b: { wide: 1, browK: 1.3, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : .4)   /* keeps hopping in its seat until the jump (stop-list p.5: the pick ended frozen 1.1 s) */, rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };

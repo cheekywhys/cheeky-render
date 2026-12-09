@@ -25,8 +25,8 @@ for (const S of TM.segs) {
   const fl = P(S, 'flash'), big = fl.o.big, lv = P(S, 'lever'), cnt = P(S, 'count');
   cues.push([S.t0 + .05, 'horn', -16]);
   if (!S.fast) { cues.push([P(S, 'search').t0 + .1, 'drum', -16, 3], [P(S, 'pickA').t0, 'gasp', -15], [P(S, 'pickB').t0, 'gasp', -15]);
-    const j = P(S, 'jump'); cues.push([j.t0, 'whoosh', -14], [j.t0 + .2, 'whoosh', -15], [j.t0 + .8, 'applause', -18, 2.5]); }
-  else { const b = P(S, 'both'), jc = P(S, 'jumpcaps'); cues.push([b.t0 + .1, 'drum', -17, 1.5], [b.t0 + .9, 'gasp', -15], [jc.t0, 'whoosh', -14], [jc.t0 + .2, 'whoosh', -15]); }
+    const j = P(S, 'jump'); cues.push([j.t0 - .3, 'whoosh', -14], [j.t0 + .2, 'whoosh', -15], [j.t0 + .8, 'applause', -18, 2.5]); }
+  else { const b = P(S, 'both'), jc = P(S, 'jumpcaps'); cues.push([b.t0 + .1, 'drum', -17, 1.5], [b.t0 + .9, 'gasp', -15], [jc.t0 - .3, 'whoosh', -14], [jc.t0 + .2, 'whoosh', -15]); }
   // lever slaps (the same times as the scene: s1 = t0 + 1.55, jam: t0 + 1.95 and t1 − 1.0)
   const s1 = lv.t0 + (lv.o.jam ? 1.95 : 1.55); cues.push([s1, 'bonk', -12]); if (lv.o.jam) cues.push([s1 + .25, 'gasp', -17], [lv.t1 - 1.0, 'bonk', -11]);   // owner 09.12: a failure = shock (gasp), laughter only on «Ha-ha-ha»
   const h0 = cnt ? cnt.t0 - .3 : lv.t1 - 1.0; cues.push([h0, 'hum', -13, Math.max(1, fl.t0 - h0)]);
