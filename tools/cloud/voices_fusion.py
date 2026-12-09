@@ -13,7 +13,7 @@ SAMPLE_TEXT = ("Hello everyone, and welcome to the show! I am so excited to be h
 TRIES = int(os.environ.get('TRIES', '3'))
 WHISPER_MODEL = os.environ.get('WHISPER_MODEL', 'small.en')
 # shouts that Whisper writes any way it likes (oh / ooh / whee / ha ha / hmm) — not required words
-INTERJ = re.compile(r'^(o+h*|o+o+h+|whe+|wo+|ha+|hah?|ha-ha.*|hn+g*h*|h+m+|u+h+|a+h+|ja)$')
+INTERJ = re.compile(r'^(o+h*|o+o+h+|whe+|wo+|ha+|hah?|ha-ha.*|hn+g*h*|h+m+|u+h+|a+h+|ja|ya+h?|yeah|yes)$')
 
 def samples(voices):
     import numpy as np, soundfile as sf
@@ -78,6 +78,8 @@ def judge(text, heard, dur):
     last = heard['words'][-1] if heard['words'] else None
     cut = bool(last and heard['dur'] - last['e'] < .03 and last['p'] < .5)
     if miss: return False, score, 'missing: ' + ' '.join(miss)
+    extra = [g for g in got if not INTERJ.match(g) and max(sim(g, w) for w in want) < .75]
+    if len(req) <= 2 and extra: return False, score, 'extra words: ' + ' '.join(extra)   # «Flatply! Finally!» for «Finally!»
     if hits[-1] < .75: return False, score, 'last word missing (cut?)'
     if cut: return False, score, f'cut at the end (last word «{last["w"]}» p={last["p"]})'
     return True, score, 'ok'
@@ -105,11 +107,18 @@ def lines(shard, of):
             hint = ', '.join(names) + '.' if names else None
             heard = asr(f, hint)
             if dbl and heard and heard['words']:
-                hw, n, cut_at = heard['words'], 0, None
-                for wi, w in enumerate(hw):   # end of the first copy = after the last wanted word heard the first time
-                    if n < len(want) and difflib.SequenceMatcher(None, (norm_words(w['w']) or [''])[0], want[n]).ratio() >= .75: n += 1
-                    if n == len(want): cut_at = (w['e'] + hw[wi + 1]['s']) / 2 if wi + 1 < len(hw) else w['e'] + .15; break
-                if cut_at: wav = wav[..., :int(min(wav.shape[-1], (cut_at + .05) * m.sr))]; torchaudio.save(str(f), wav, m.sr); heard = asr(f, hint)
+                hw, n, first, span = heard['words'], 0, None, None
+                for wi, w in enumerate(hw):   # the first CLEAN copy: wanted words in a row; a garbled word restarts the search
+                    if difflib.SequenceMatcher(None, (norm_words(w['w']) or [''])[0], want[n]).ratio() >= .75:
+                        if n == 0: first = wi
+                        n += 1
+                        if n == len(want): span = (first, wi); break
+                    else: n = 0
+                if span:   # keep from the middle of the gap before it to the middle of the gap after it
+                    a, b = span
+                    s0 = (hw[a - 1]['e'] + hw[a]['s']) / 2 if a > 0 else 0.0
+                    s1 = (hw[b]['e'] + hw[b + 1]['s']) / 2 + .05 if b + 1 < len(hw) else wav.shape[-1] / m.sr
+                    wav = wav[..., int(max(0, s0 - .03) * m.sr):int(min(wav.shape[-1] / m.sr, s1) * m.sr)]; torchaudio.save(str(f), wav, m.sr); heard = asr(f, hint)
             ok, score, why = judge(x['text'], heard, wav.shape[-1] / m.sr)
             if dbl: why += ' [said twice, first copy cut]'
             tries.append({'try': k + 1, 'ex': ex, 'cfg': cfg, 'audio_s': round(wav.shape[-1] / m.sr, 2), 'heard': heard and heard['text'], 'ok': ok, 'score': round(score, 2), 'why': why, 'file': f})
