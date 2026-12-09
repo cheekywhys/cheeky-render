@@ -343,7 +343,7 @@ window.RIV = (() => {
   function ball(c, o, t) {
     const r = o.r, shx = o.shake ? o.shake * sin(t * 94) * r * .025 : 0, shy = o.shake ? o.shake * cos(t * 81) * r * .02 : 0;
     c.save();
-    c.save(); c.globalAlpha = cl(1 - (o.air || 0) / (r * 2)) * .5; c.fillStyle = 'rgba(0,20,40,.8)'; c.beginPath(); c.ellipse(o.x, o.y, r * .85, r * .18, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.globalAlpha = cl(1 - (o.air || 0) / (r * 2)) * .5; c.fillStyle = 'rgba(0,20,40,.8)'; c.beginPath(); c.ellipse(o.x, o.y - Math.min(0, o.air || 0), r * .85, r * .18, 0, 0, TAU); c.fill(); c.restore();   // air < 0 (dips in the flight): the shadow stays under the ball
     c.translate(o.x + shx, o.y - (o.air || 0) + shy); c.rotate(o.rot || 0); c.scale(o.sx || 1, o.sy || 1); c.translate(0, -r);
     if (window.TL) TL.ball(c, { id: o.id, r, face: true, key: [o.x, o.y, o.air || 0, r, o.sx || 1, o.sy || 1, o.rot || 0, ...(o.look || [0, 0]), o.talk || 0, o.blink || 0].map(v => +(+v).toFixed(3)).join(',') + o.mouth });
     for (const f of o.back || []) f(c, r);
@@ -532,12 +532,21 @@ window.RIV = (() => {
     const gS = [lerp(SH[0], SL[0], fl), lerp(SH[1], SL[1], fl)], gP = [lerp(PH[0], PL[0], fl), lerp(PH[1], PL[1], fl)];
     let [sx, sy] = SP(cam, ...gS), [px, py] = SP(cam, ...gP);
     // fix (must_see): the two swap sides in the flight (Spain → west, Portugal → east) — Spain arcs HIGH, Portugal low, so they pass one above the other
-    const arc = fl > 0 && fl < 1 ? sin(fl * Math.PI) : 0, flyAirS = arc * 480, flyAirP = arc * 120;
+    const arc = fl > 0 && fl < 1 ? sin(fl * Math.PI) : 0;
     let rS = t < 15.2 ? rHome : lerp(rHome, 128, fl), rP = rS;
     if (t > 17.4) { const k = eio(seg(t, 17.4, 18.35)); rP = lerp(128, 168, k); rS = lerp(128, 138, k); }
     // on the wide plans the two homes are a few px apart: keep the balls side by side (Portugal west, Spain east)
     // Portugal steps out onto the Atlantic; wider while the spyglass sweeps towards Spain (fix: it covered Spain's face); the push fades out early in the flight
     if (fl < .35) { const need = (rS + rP) * lerp(1.1, 1.32, eio(seg(t, 12.5, 13.0))), d = sx - px; if (d < need) px -= (need - d) * (1 - eio(seg(fl, 0, .35))); }
+    // the Vatican's place (its cloud) — needed before the balls: Spain's arc must pass under it
+    const vatAt = () => { const kd = eoc(seg(t, 15.2, 15.75)), vy = t < B(28) ? lerp(-160, 330, kd) : Math.min(1400, Math.max(330, tipY - 130 * (1 - seg(t, 16.95, 17.15))));
+      // fix2: it descends on the free right side (x 900; the line is still at the left edge where Portugal stands), moves onto the line 15.75–16.25
+      return { vx: lerp(900, cl(lx + 95, 170, 880), eio(seg(t, 15.75, 16.25))), yy: vy - seg(t, 17.15, 17.55) * 900 }; };
+    // fix2: the flight — Spain's arc stays ≥ 1 ball radius under the Vatican's cloud (hat included) where they are one above the other;
+    // the two swap sides (Spain → west, Portugal → east): where they would overlap, Portugal dips lower (ellipse 2.4 r wide × 2.9 r tall between centres: bodies apart, the lower one's hat under the upper one's chin)
+    let flyAirS = arc * 220, flyAirP = arc * 60;   // (the sword reaches right: the cap window is measured from Spain's sword side)
+    if (t > 15.15 && t < 17.6) { const V = vatAt(), cap = sy - 3.9 * rS - (V.yy + 94), w = 1 - seg(abs(sx + .9 * rS - V.vx), rS + 110, rS + 260); if (flyAirS > cap) flyAirS -= w * (flyAirS - Math.max(0, cap)); }   // lowers the arc only (never pushes Spain under the ground when the Vatican rides the quill down)
+    if (t > 15.2 && t < 17.4) { const dx = abs(sx - px), dmin = 2.4 * (rS + rP) / 2, need = 2.9 / 2.4 * Math.sqrt(Math.max(0, dmin * dmin - dx * dx)), dy = (py - flyAirP - rP) - (sy - flyAirS - rS); if (dy < need) flyAirP -= (need - dy) * Math.min(1, arc * 3); }   // only in the air: standing side by side at the line is fine
     // Portugal: hook (holding the bulge overhead) → hides it behind (4.22–5.45) → tongue → watches Spain → power-up → flight → laugh + rip
     const ws = wordAt(t), talkP = talkAmp(t, 'P'), talkS = talkAmp(t, 'S');
     const P = { id: 'PT', x: px, y: py, r: rP, flag: flagStateP(t), look: [.6, -.1], mouth: talkP > 0 ? 'talkP' : 'smirk', talk: talkP, blink: blinkAt(t, 1), arms: [], back: [], front: [], hat: [] };
@@ -620,23 +629,19 @@ window.RIV = (() => {
       }
     }
     // order: the farther (higher on screen) first
-    const list = [P, S].sort((a, b) => a.y - b.y);
-    for (const o of list) ball(c, o, t);
-    // the flying bulge (from its place on the map to over Portugal's head). Fix (must_see): it no longer passes Portugal's face or body —
-    // out to the gap between the two balls (shrinking), straight up in the gap, then over the head (growing)
-    if (P.chunkFly != null) {
+    // the flying bulge (from its place on the map to over Portugal's head). fix2 (owner 09.12): keeps its size (s0 → s1, no shrinking),
+    // rises on an arc BEHIND Portugal's back: drawn after the other ball(s) and before Portugal, so it may cover Spain's hat/edge, never Portugal's face
+    const chunkFly = () => {
       const k = P.chunkFly, x0 = 540 + (CHUNK.cu - cam.cu) * cam.W, y0 = 960 + (CHUNK.cv - cam.cv) * cam.W, s0 = CHUNK.ext * cam.W;
       const x1 = P.x, y1 = P.y - (P.air || 0) - 3.45 * P.r, s1 = P.r * 1.2;   // above the hat
-      const gL = S.x + S.r, gR = P.x - P.r, gx = (gL + gR) / 2, sg = Math.max(40, (gR - gL) * .42);
-      const k1 = eio(seg(k, 0, .3)), k2 = eio(seg(k, .25, .7)), k3 = eio(seg(k, .65, 1));
-      const x = lerp(lerp(x0, gx, k1), x1, k3), y = lerp(y0, y1, k2) - sin(k3 * Math.PI) * 60, s = lerp(lerp(s0, sg, k1), s1, k3);
-      c.save(); c.translate(x, y); c.rotate(sin(k * Math.PI) * -.35 + .06 * sin(t * 5) * k); chunkProp(c, s, 0, 'PTR', t, k); c.restore();
-    }
-
+      const kx = eio(seg(k, .15, 1)), ky = eoc(seg(k, 0, .8)), x = lerp(x0, x1, kx), y = lerp(y0, y1, ky) - sin(kx * Math.PI) * 40, s = lerp(s0, s1, eio(k));
+      c.save(); c.translate(x, y); c.rotate(sin(k * Math.PI) * -.3 + .06 * sin(t * 5) * k); chunkProp(c, s, 0, 'PTR', t, k); c.restore();
+    };
+    const list = [P, S].sort((a, b) => a.y - b.y);
+    for (const o of list) { if (o === P && P.chunkFly != null) chunkFly(); ball(c, o, t); }
     // Vatican: descends on a little cloud (15.2 → 15.75), «hm!», lays the giant ruler, rides the quill down drawing the line
     if (t > 15.15 && t < 17.6) {
-      const kd = eoc(seg(t, 15.2, 15.75)), vy = t < B(28) ? lerp(-160, 330, kd) : Math.min(1400, Math.max(330, tipY - 130 * (1 - seg(t, 16.95, 17.15)))), vx = cl(lx + 95, 170, 880), out = seg(t, 17.15, 17.55);
-      const vr = 62, yy = vy - out * 900;
+      const { vx, yy } = vatAt(), vr = 62;
       c.save(); c.globalAlpha = 1;
       // cloud
       c.fillStyle = '#FFFFFF'; c.strokeStyle = 'rgba(120,150,190,.9)'; c.lineWidth = 3; for (const [dx, dy, R] of [[-40, 52, 30], [0, 58, 36], [42, 52, 28], [20, 40, 26], [-20, 40, 24]]) { c.beginPath(); c.arc(vx + dx, yy + dy, R, 0, TAU); c.fill(); c.stroke(); }
@@ -644,7 +649,7 @@ window.RIV = (() => {
         hat: [(c, r) => { c.save(); c.translate(0, -.8 * r); c.fillStyle = '#FBFAF4'; c.strokeStyle = INK; c.lineWidth = r * .07; c.beginPath(); c.moveTo(-.55 * r, .1 * r); c.lineTo(-.5 * r, -.7 * r); c.quadraticCurveTo(0, -1.5 * r, .5 * r, -.7 * r); c.lineTo(.55 * r, .1 * r); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#F4C21B'; c.fillRect(-.52 * r, -.08 * r, 1.04 * r, .16 * r); c.fillRect(-.07 * r, -1.1 * r, .14 * r, 1.1 * r); c.fillRect(-.3 * r, -.8 * r, .6 * r, .12 * r); c.restore(); }],
         front: [(c, r) => { c.save(); c.translate(-1.5 * r, .25 * r); c.rotate(-.5); c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = r * .05; c.beginPath(); c.moveTo(0, .2 * r); c.quadraticCurveTo(-.5 * r, -1.2 * r, .2 * r, -2.4 * r); c.quadraticCurveTo(.5 * r, -1.1 * r, 0, .2 * r); c.fill(); c.stroke(); c.strokeStyle = '#B8C0CC'; c.beginPath(); c.moveTo(0, .2 * r); c.lineTo(.08 * r, -2.1 * r); c.stroke(); c.fillStyle = '#F4C21B'; c.beginPath(); c.moveTo(-.06 * r, .2 * r); c.lineTo(.06 * r, .2 * r); c.lineTo(0, .55 * r); c.fill(); c.restore(); }] };
       V.rot = .08 * sin(t * 3); ball(c, V, t);
-      if (t > 15.3 && t < 15.75) { c.save(); c.font = '900 64px "Arial Black"'; c.textAlign = 'left'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 12; c.fillStyle = '#fff'; c.strokeText('HM!', vx + 60, yy - 40); c.fillText('HM!', vx + 60, yy - 40); c.restore(); }
+      if (t > 15.3 && t < 15.75) { c.save(); c.font = '900 64px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 12; c.fillStyle = '#fff'; const hw = c.measureText('HM!').width / 2 + 8, hx = vx - vr - hw - 14, hy = Math.max(yy + 12, 150); c.strokeText('HM!', hx, hy); c.fillText('HM!', hx, hy); if (window.TL) TL.text(c, 'HM!', hx - hw, hy - 36, hx + hw, hy + 36); c.restore(); }   // left of the Vatican, inside the 5 % margin
       c.restore();
     }
     c.restore();   // camera scale
