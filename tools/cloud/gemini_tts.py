@@ -6,7 +6,7 @@ import json, os, sys, time, base64, wave, pathlib, urllib.request, urllib.error,
 
 OUT = pathlib.Path('out/gem'); OUT.mkdir(parents=True, exist_ok=True)
 API = 'https://generativelanguage.googleapis.com/v1beta'
-KEY = os.environ.get('GEMINI_API_KEY', '')
+KEY = os.environ.get('GEMINI_API_KEY', '').strip().lstrip('﻿')   # the secret was set from PowerShell with a BOM — it breaks the HTTP header
 LINES = {1: "Next contestants… Norway… and SWEDEN! Come on down!", 2: "WHAT?! That's MY side!", 3: "Finders keepers! Ha-ha-ha!",
          4: "Boooo! … Ooooh!", 5: "I'm NORWEDEN! Look at my flag!"}
 HOST = [('hostA', 'Puck'), ('hostB', 'Sadachbia')]
