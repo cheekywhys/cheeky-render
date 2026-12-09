@@ -56,6 +56,20 @@ jobs:
           echo "samples s: $(( $(date +%s) - start ))" | tee out/samples/prep_time.txt
       - name: chatterbox warm (model into the cache)
         run: . /tmp/cb/bin/activate && python tools/cloud/voices_fusion.py warm | tee -a out/samples/prep_time.txt
+      # AUTO-CHECK (09.12): faster-whisper in its OWN venv (Chatterbox pins its packages) + the small.en model, cached together in /tmp/fw
+      - name: whisper cache
+        id: fw
+        uses: actions/cache@v4
+        with:
+          path: /tmp/fw
+          key: fw-venv-py311-small-en-v1
+      - name: whisper install + model (cache miss only)
+        if: steps.fw.outputs.cache-hit != 'true'
+        env:
+          FW_MODELS: /tmp/fw/models
+        run: |
+          python -m venv /tmp/fw && /tmp/fw/bin/pip install -q "faster-whisper>=1.1"
+          /tmp/fw/bin/python tools/cloud/voices_fusion.py whisper_warm | tee -a out/samples/prep_time.txt
       - uses: actions/upload-artifact@v4
         with:
           name: samples
@@ -87,6 +101,12 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-chatterbox-kokoro-v1
           fail-on-cache-miss: true
+      - name: whisper cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/fw
+          key: fw-venv-py311-small-en-v1
+          fail-on-cache-miss: true
       - uses: actions/download-artifact@v4
         with:
           name: samples
@@ -94,6 +114,9 @@ jobs:
       - name: lines
         env:
           LINES_B64: ${{ inputs.lines }}
+          FW_PY: /tmp/fw/bin/python
+          FW_MODELS: /tmp/fw/models
+          TRIES: '3'
         run: |
           start=$(date +%s)
           . /tmp/cb/bin/activate && python tools/cloud/voices_fusion.py lines ${{ matrix.shard }} ${{ inputs.of }}
