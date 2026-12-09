@@ -252,14 +252,14 @@ window.FSF = (() => {
     if (bowOut) { const bw = S.kind === 'bow' ? S : SEGS.find(q => q.kind === 'bow'), cu = seg(t, bw.t0 + .3, bw.t0 + 3.5);
       const aw = SEGS.find(q => q.kind === 'award'), win = { award3: 'N11', award2: 'N8', award1: 'N12' }, place = { N11: 3, N8: 2, N12: 1 };
       const order = F.FUSED.map((f, i) => [f.id, i]);
-      const pos = i => { const row = i < 8 ? 0 : 1, j = i % 8; return [row ? 860 + j * 96 : 800 + j * 110, row ? 690 : 815, row ? 44 : 52]; };   // right of Earth's podium (x 637)
+      const pos = i => { const row = i < 8 ? 0 : 1, j = i % 8; return [row ? 854 + j * 118 : 795 + j * 118, row ? 700 : 835, row ? 44 : 50]; };   // owner 09.12: 2 even rows 8 + 8, faces never overlap   // right of Earth's podium (x 637)
       // back row first (drawn behind)
       for (const [id, i] of [...order.slice(8), ...order.slice(0, 8)]) { const [px, py, pr] = pos(i), dl = (i % 8) * .12 + (i < 8 ? 0 : .5), q = ease.io(seg(t, bw.t0 + .3 + dl, bw.t0 + 1.9 + dl));
         let [x, y] = arc([F.PED[i].x, F.PED[i].y + 4], [px, py], q, 160), r = lerp(29, pr, q); const o = { mouth: talkMouth(id, t, 'grinT'), look: [0, -.1], ph: i * .7 };
         const bowing = S.kind === 'bow' && t > bw.t0 + 4 && ((t - bw.t0 - 4 - (i % 8) * .15) % 4) < 1.2;
         if (bowing) { o.arms = 'bow'; o.b = { rot: .35 * sin(PI * cl(((t - bw.t0 - 4 - (i % 8) * .15) % 4) / 1.2)) }; } else if (q >= 1) o.arms = talking(id, t) ? 'wave' : (i % 3 === 0 ? 'cheer' : null);
         // award: the winner of the phase hops forward to the front centre and stays there
-        if (aw && t >= aw.t0) { for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (wid !== id || t < pp.t0) continue;
+        if (aw && t >= aw.t0 && S.kind !== 'end') { for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (wid !== id || t < pp.t0) continue;
           const pl = place[id], tgt = [pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 862 : 885], qq = ease.io(seg(t, pp.t0 + .3, pp.t0 + 1.2));
           [x, y] = arc([x, y], tgt, qq, 120); r = lerp(r, pl === 1 ? 80 : 66, qq); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); o.b = { sy: 1 + .05 * sin(t * 6), sx: 1 - .04 * sin(t * 6) };
           if (id === 'N11') { o.arms = 'bow'; o.b.rot = .2 * Math.max(0, sin(t * 2)); } } }
@@ -320,14 +320,18 @@ window.FSF = (() => {
   const NM = id => CLIB.NAME[id] || id;
   function boardText(c, S, t, done, cx, cy, z) {
     // a label only while ALL of it is inside the 5 % margins on screen (zoomed shots cut the board → no half-words at the edge; overlay check)
-    const fits = (s, x, size) => { const hw = s.length * size * .4, L = (x - hw - cx) * z + 960, R = (x + hw - cx) * z + 960, T = (98 - size * .7 - cy) * z + 540; return L >= 100 && R <= 1820 && T >= 58; };
-    const lab = (s, x, size, o) => { if (fits(s, x, size)) ARA.label(c, s, x, 98, size, o); };
-    const st = { fill: '#FFE680', stroke: '#2A0848', glow: 'rgba(255,120,240,.35)' };
-    if (S.kind !== 'round') { lab('COUNTRY FUSION SHOW', 960, 36, st); return; }
+    // owner 09.12 (2): ~2× bigger, bold yellow with the outline like the other captions; each label is fitted to its slot of the banner
+    // (pair: x 185…1035, counter: x 1075…1735), max 72 px; the line sits at y 106 between the banner top and the pedestals' balls
+    const Y = 106, st = { fill: '#FFE14A', stroke: '#2A0848', glow: 'rgba(255,200,80,.35)' };
+    const wOf = (s, size) => { c.save(); c.font = `900 ${size}px "Arial Black"`; const w = c.measureText(s).width; c.restore(); return w; };
+    const lab = (s, x0, x1, max) => { const size = Math.min(max, max * (x1 - x0) * .94 / wOf(s, max)), hw = wOf(s, size) / 2 + size * .12, x = (x0 + x1) / 2;
+      const L = (x - hw - cx) * z + 960, R = (x + hw - cx) * z + 960, T = (Y - size * .62 - cy) * z + 540;
+      if (L >= 100 && R <= 1820 && T >= 58) ARA.label(c, s, x, Y, size, st); };   // only while ALL of it is inside the 5 % margins on screen
+    if (S.kind !== 'round') { lab('COUNTRY FUSION SHOW', 300, 1620, 72); return; }
     const pA = P(S, S.fast ? 'both' : 'pickA'), pB = P(S, S.fast ? 'both' : 'pickB');
     const a = t >= pA.t0 + (S.fast ? .6 : 0) ? NM(S.a) : '?', b = t >= pB.t0 + (S.fast ? .8 : 0) ? NM(S.b) : '?';
-    lab(a === '?' && b === '?' ? `ROUND ${S.round}: ? + ?` : `${a} + ${b}`, 650, 36, { fill: '#FFFFFF', stroke: '#2A0848', glow: 'rgba(120,200,255,.35)' });
-    lab(`NEW COUNTRIES ${done} / 16`, 1350, 36, st); }
+    lab(a === '?' && b === '?' ? `ROUND ${S.round}: ? + ?` : `${a} + ${b}`, 185, 1035, 72);
+    lab(`NEW COUNTRIES ${done}/16`, 1075, 1735, 72); }
   function beams(c, s, cx, cy, z, S, t, over) {
     H.camSet(c, s, cx, cy, z);
     const pA = P(S, S.fast ? 'both' : 'pickA'), pB = P(S, S.fast ? 'both' : 'pickB'), sA = P(S, S.fast ? 'both' : 'search'), sB = S.fast ? pB : P(S, 'searchB');

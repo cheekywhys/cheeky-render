@@ -216,7 +216,7 @@ window.FSCRIPT = (() => {
       ['pickA', [['BR', 'Olé olé!', 'Оле-оле!', 'Oh-lay, oh-lay!'], ['EARTH', 'Brazil!', 'Бразилия!']]],
       ['searchB', []],
       ['pickB', [['AR', 'Vamos!', 'Вамос!'], ['EARTH', 'Argentina!', 'Аргентина!']]],
-      ['jump', [['CROWD', 'GOAL! GOAL!', 'ГОЛ! ГОЛ!']]],
+      ['jump', [['CROWD', 'What a GOAL!', 'Вот это ГОЛ!']]],
       ['stage', [['BR', 'My ball!', 'Мой мяч!'], ['AR', 'My goal!', 'Мой гол!']]],
       ['caps', []],
       ['glass', [['EARTH', 'No football inside!', 'В машине без футбола!'], ['BR', 'Just one kick!', 'Один удар!']]],
