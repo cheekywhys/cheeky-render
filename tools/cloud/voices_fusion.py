@@ -96,11 +96,22 @@ def lines(shard, of):
             torch.manual_seed(1000 * i + 17 * k + int(x.get('seed', 0)))
             ex, cfg = x.get('ex', .75), x.get('cfg', .35)
             if k == 2: ex, cfg = max(.3, ex - .2), min(.7, cfg + .2)   # 3rd try: calmer and closer to the text
-            wav = m.generate(x['text'], audio_prompt_path=f"samples/{x['voice']}.wav", exaggeration=ex, cfg_weight=cfg)
+            # a 1–2-word line (Finally!) is what Chatterbox breaks most: from the 2nd try it says the line TWICE and the first one is cut out by Whisper's word times
+            want = [w for w in norm_words(x['text']) if not INTERJ.match(w)]; dbl = k >= 1 and 0 < len(want) <= 2
+            wav = m.generate(x['text'] + ' ' + x['text'] if dbl else x['text'], audio_prompt_path=f"samples/{x['voice']}.wav", exaggeration=ex, cfg_weight=cfg)
             f = tries_dir / f"{x['name']}_t{k + 1}.wav"; torchaudio.save(str(f), wav, m.sr)
             # only the NAMES of the line go to Whisper as a hint (made-up countries like «Norweden»); the rest must be heard on its own
             names = list(dict.fromkeys(w.capitalize() for w in re.findall(r"[A-Za-z]+", x['text'])[1:] if w[0].isupper() and len(w) > 3))
-            heard = asr(f, ', '.join(names) + '.' if names else None); ok, score, why = judge(x['text'], heard, wav.shape[-1] / m.sr)
+            hint = ', '.join(names) + '.' if names else None
+            heard = asr(f, hint)
+            if dbl and heard and heard['words']:
+                hw, n, cut_at = heard['words'], 0, None
+                for wi, w in enumerate(hw):   # end of the first copy = after the last wanted word heard the first time
+                    if n < len(want) and difflib.SequenceMatcher(None, (norm_words(w['w']) or [''])[0], want[n]).ratio() >= .75: n += 1
+                    if n == len(want): cut_at = (w['e'] + hw[wi + 1]['s']) / 2 if wi + 1 < len(hw) else w['e'] + .15; break
+                if cut_at: wav = wav[..., :int(min(wav.shape[-1], (cut_at + .05) * m.sr))]; torchaudio.save(str(f), wav, m.sr); heard = asr(f, hint)
+            ok, score, why = judge(x['text'], heard, wav.shape[-1] / m.sr)
+            if dbl: why += ' [said twice, first copy cut]'
             tries.append({'try': k + 1, 'ex': ex, 'cfg': cfg, 'audio_s': round(wav.shape[-1] / m.sr, 2), 'heard': heard and heard['text'], 'ok': ok, 'score': round(score, 2), 'why': why, 'file': f})
             if ok: break
         best = next((t for t in tries if t['ok']), None) or max(tries, key=lambda t: (t['score'], t['audio_s']))
