@@ -25,6 +25,9 @@ window.KEYS = (() => {
     else if (kind === 'fold') { g(c, .9 * r, .2 * r, -.2 * r, .55 * r, s, -1.6, 'fist'); g(c, -.9 * r, .2 * r, .2 * r, .62 * r, s, 1.6, 'fist'); }
     else if (kind === 'push') { g(c, -.9 * r, 0, -1.5 * r, -.15 * r, s * 1.1, 1.4, 'open'); g(c, -.9 * r, .3 * r, -1.45 * r, .3 * r, s * 1.1, 1.5, 'open'); }
     else if (kind === 'pose') { g(c, .9 * r, 0, 1.25 * r, -.85 * r, s, -.3, 'thumb'); g(c, -.9 * r, .2 * r, -.75 * r, .8 * r, s, .6, 'fist'); }
+    else if (kind === 'cover') { g(c, .9 * r, .1 * r, .3 * r, -.22 * r, s * 1.05, -.3, 'open', { noArm: false }); g(c, -.9 * r, .1 * r, -.3 * r, -.22 * r, s * 1.05, .3, 'open'); }   // fix1: hands over the eyes (the flash)
+    else if (kind === 'cardL') { g(c, -.9 * r, 0, -1.0 * r, -.95 * r, s, .2, 'fist'); g(c, .9 * r, .1 * r, 1.0 * r, .45 * r, s, -.3, 'fist'); }
+    else if (kind === 'card') { g(c, .9 * r, 0, 1.0 * r, -.95 * r, s, -.2, 'fist'); g(c, -.9 * r, .1 * r, -1.0 * r, .45 * r, s, .3, 'fist'); }
     else if (kind === 'bow') { g(c, .9 * r, .2 * r, .7 * r, .95 * r, s, -.6, 'open'); g(c, -.9 * r, .2 * r, -1.3 * r, .1 * r, s, 1.2, 'open'); }
     if (o.extra) o.extra(c, r); }; }
   const abs = Math.abs;
@@ -35,9 +38,11 @@ window.KEYS = (() => {
   }
   // the stands: every seated country (except `away`), looking at `focus`, with a crowd mood: calm | gasp | laugh | clap | cheer
   function stands(c, t, o = {}) {   // o.over: { id: {mouth, arms, b, look} } per-ball overrides; o.jump 0…1: the crowd bounces in its seats
-    const away = new Set(o.away || []), mood = o.mood || 'calm', focus = o.focus || [960, 600], done = o.done || 0, ov = o.over || {}, jump = o.jump || 0;
+    const away = new Set(o.away || []), mood = o.mood || 'calm', focus = o.focus || [960, 600], done = o.done || 0, ov = o.over || {}, jump = o.jump || 0, sway = o.sway || 0;
     const order = Object.keys(SEAT_OF).sort((a, b) => F.SEATS[SEAT_OF[a]].row - F.SEATS[SEAT_OF[b]].row);
-    for (const id of order) { if (away.has(id)) continue; const S = F.SEATS[SEAT_OF[id]], h = hash(SEAT_OF[id] * 3.7), ph = h * 10;
+    for (const id of order) { if (away.has(id)) continue;
+      const kp = PAIRS.findIndex(p => p.includes(id)); if (kp >= 0 && kp < done) continue;   // fix1: the parents of every finished round are GONE (they became the new country) — empty seats count the rounds
+      const S = F.SEATS[SEAT_OF[id]], h = hash(SEAT_OF[id] * 3.7), ph = h * 10;
       const look = lookAt(S.x, S.y - S.r, focus[0], focus[1]);
       let mouth, arm = null, b = {};
       if (mood === 'gasp') { mouth = h < .5 ? 'ohP' : 'gaspP'; b = { wide: 1 }; arm = h < .15 ? 'cheer' : null; }
@@ -45,12 +50,16 @@ window.KEYS = (() => {
       else if (mood === 'clap') { mouth = h < .5 ? 'grinT' : 'laughP'; arm = h < .5 ? 'clap' : null; }
       else if (mood === 'cheer') { mouth = h < .5 ? 'wheeP' : 'laughP'; arm = h < .22 ? 'cheer' : h < .45 ? 'clap' : null; b = { happy: h < .7 ? 1 : 0 }; }
       if (jump > 0) b = Object.assign({}, b, { air: jump * S.r * .55 * Math.max(0, sin(t * 9 + ph)) });
+      // fix1: nobody freezes — breathing, blinking, small head turns; o.sway: the whole hall rocks in time (the 3-2-1 chant)
+      const bp = 2.6 + 1.8 * h, bu = (t + ph * 3) % bp, lid = bu < .14 ? sin(bu / .14 * Math.PI) : 0;
+      b = Object.assign({ sy: 1 + .03 * sin(t * 2.3 + ph), sx: 1 - .022 * sin(t * 2.3 + ph), lid, rot: sway ? sway * sin(t * Math.PI / .8) : 0 }, b);
+      look[0] += .12 * sin(t * .9 + ph * 2); look[1] += .08 * cos(t * .7 + ph);
       const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra });
-      // badge of the «child» on the seat beside the parent
-      const k = PAIRS.findIndex(p => p.includes(id)); if (k >= 0 && k < done) F.badge(c, S.x + S.r * (S.side ? -1.05 : 1.05), S.y - S.r * .25, S.r * .34, F.FUSED[k].id); }
+    }
   }
-  function gallery(c, t, n, o = {}) {   // pedestals 1…n filled with the new countries
+  function gallery(c, t, n, o = {}) {   // pedestals 1…n filled with the new countries; o.hero = { i, arms, mouth, wink } (fix1: the newest one waves and winks)
     for (let i = 0; i < n; i++) { if (o.skip === i) continue; const P = F.PED[i], id = F.FUSED[i].id;
+      if (o.hero && o.hero.i === i) { const hh = o.hero; ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .3], mouth: hh.mouth || 'wheeP', arms: hh.arms || 'wave', shadow: 0, b: { lidR: hh.wink ? 1 : 0, sy: 1 + .05 * sin(t * 5), sx: 1 - .04 * sin(t * 5) } }); continue; }
       c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, P.x, P.y, 0, 50, [[0, 'rgba(255,200,255,.5)'], [1, 'rgba(255,200,255,0)']]); c.beginPath(); c.ellipse(P.x, P.y, 50, 16, 0, 0, TAU); c.fill(); c.restore();
       ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .4], mouth: i % 3 ? 'grinT' : 'smugP', shadow: 0 }); }
   }
@@ -66,8 +75,12 @@ window.KEYS = (() => {
   const THUMBS = ['T1_plus', 'T2_machine', 'T3_lineup'];
   const R8 = 7, A8 = 'NO', B8 = 'SE', N8 = 'N8';
   const KF = {
-    K01_hook(c, s) { const t = 3; screen(c, s); F.bg(c, t); gallery(c, t, 0); stands(c, t, { mood: 'cheer', focus: [637, 690] });
-      earthAtPodium(c, t, { mouth: 'laughP', arm: [-1.3, -.8], freeKind: 'open', armA: .5 });
+    K01_hook(c, s) { const t = 1.1; screen(c, s); F.bg(c, t); gallery(c, t, 0);   // 0:01 — beams sweep, the hall bounces and shouts, Earth rolls in onto the podium
+      for (const [L, to] of [[F.LAMPS.L, [430, 470]], [F.LAMPS.R, [1480, 430]], [F.LAMPS.ML, [760, 820]], [F.LAMPS.MR, [1250, 760]]]) F.spot(c, L, to, 95, .8);
+      stands(c, t, { mood: 'cheer', focus: [637, 690], jump: 1, over: { US: { arms: 'cheer', mouth: 'yellT' }, BR: { arms: 'wave2', mouth: 'yellT' } } });
+      F.earth(c, { x: 600, y: 760, r: 72, t, mouth: 'laughP', look: [.6, -.2], rot: -.35, sx: 1.06, sy: .95, arm: [-1.3, -.8], freeKind: 'open', armA: .5 });
+      { const im = F.IMG.studio, k = im.width / 1920; c.drawImage(im, 545 * k, 748 * k, 175 * k, 100 * k, 545, 748, 175, 100); }
+      c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 5; c.lineCap = 'round'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(500 - i * 6, 660 + i * 26); c.lineTo(420 - i * 14, 660 + i * 26); c.stroke(); } c.restore();
       F.caption(c, '32 COUNTRIES → 16 NEW', 960, 118, 74, { fill: '#FFFFFF', stroke: '#2A0848', glow: 'rgba(255,120,240,.4)' });
       F.caption(c, 'PICK YOUR COUNTRY!', 960, 965, 66, { fill: '#FFE14A', stroke: '#2A0848' }); },
     K02_search(c, s) { const t = 41; screen(c, s); F.bg(c, t); gallery(c, t, R8); stands(c, t, { done: R8, focus: [500, 450] }); earthAtPodium(c, t, { mouth: 'ohP', look: [-.8, -.6], arm: [-1.2, -.3] });
@@ -146,5 +159,6 @@ window.KEYS = (() => {
   };
   const size = n => n.startsWith('T') ? [1280, 720] : n === 'flags_sheet' ? [1920, 1600] : [1920, 1080];
   const draw = (c, n, s) => KF[n](c, s * 1920 / size(n)[0] * size(n)[0] / 1920);
-  return { KEYS, THUMBS: [...THUMBS, 'flags_sheet', 'balls_new', 'fused_balls'], size, draw, SEAT_OF, H: { camSet, screen, lookAt, arms, ball, stands, gallery, earthAtPodium, machineBalls } };
+  return { KEYS, THUMBS: [...THUMBS, 'flags_sheet', 'balls_new', 'fused_balls'], size, draw, SEAT_OF, LIVE: n => PAIRS.slice(n + 1).flat(),   // LIVE(k): who is still in the stands during round k+1 (not counting its own pair)
+    H: { camSet, screen, lookAt, arms, ball, stands, gallery, earthAtPodium, machineBalls } };
 })();

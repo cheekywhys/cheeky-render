@@ -11,9 +11,8 @@ const OUT = process.argv[2] || 'notes/bg/bg_studio_ext.png';
 // left stand, 1920×1080 space. src = last seat box [x, y, w, h]; ell = feather ellipse inside the box [cx, cy, rx, ry] (box-local);
 // dst = new seats [cx, cy, scale, rotDeg] (cx, cy = where the box centre goes)
 const ROWS = [
-  { src: [36, 478, 80, 76], ell: [40, 38, 38, 36], dst: [[57, 622, .86, 6], [88, 704, .9, 14], [128, 782, .95, 24]] },
-  { src: [104, 562, 90, 94], ell: [45, 47, 43, 45], dst: [[169, 724, .64, 10], [204, 794, .68, 20]] },
-  { src: [212, 630, 86, 94], ell: [43, 47, 41, 45], dst: [[274, 790, .7, 10]] },
+  { src: [36, 478, 80, 76], ell: [40, 38, 38, 36], dst: [[53, 624, .74, 6]] },   // fix1: only WHOLE seats that sit inside the lane, clear of the gold rails
+  { src: [104, 562, 90, 94], ell: [45, 47, 43, 45], dst: [[158, 728, .58, 10]] },
 ];
 const MIRROR = 1915;   // the right stand mirrors the left at x' = 1915 − x (measured for the seat rows)
 
@@ -43,27 +42,21 @@ const res = await p.evaluate(async (src, ROWS, MIRROR) => {
     for (const [cx, cy, sc, rot] of R.dst) {
       c.save(); if (flip) { c.translate(MIRROR, 0); c.scale(-1, 1); }
       // contact shadow on the ramp
-      c.save(); c.translate(cx + 4, cy + h * sc * .36); c.scale(w * sc * .46, h * sc * .12); c.fillStyle = 'rgba(20,0,40,.45)';
+      c.save(); c.translate(cx + 4, cy + h * sc * .36); c.scale(w * sc * .34, h * sc * .08); c.fillStyle = 'rgba(20,0,40,.45)';
       c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill(); c.restore();
       c.translate(cx, cy); c.rotate(rot * Math.PI / 180); c.scale(sc, sc); c.drawImage(sp, -w / 2, -h / 2);
       c.restore();
     }
   }
-  // the gold rails and their lamps stay IN FRONT of the new seats: original pixels that are gold/bright are put back (ramp zones only)
-  const od = base.getContext('2d').getImageData(0, 0, W, H).data, cd = c.getImageData(0, 0, W, H), d = cd.data;
-  for (let y = 560; y < 900; y++) for (let x = 0; x < W; x++) {
-    if (!(x < 360 || x > MIRROR - 360)) continue;
-    const i = (y * W + x) * 4, r = od[i], g = od[i + 1], bl = od[i + 2];
-    const q = v => v < 0 ? 0 : v > 1 ? 1 : v;   // soft weight: rails/lamps put back with a smooth edge (no rings, no jaggies)
-    const wg = q((r - bl - 45) / 55) * q((r - 140) / 50) * q((g - 70) / 50), wb = q((r - 215) / 30) * q((g - 180) / 40) * q((200 - bl) / 40);
-    const w = Math.max(wg, wb); if (w > 0) { d[i] = d[i] + (r - d[i]) * w; d[i + 1] = d[i + 1] + (g - d[i + 1]) * w; d[i + 2] = d[i + 2] + (bl - d[i + 2]) * w; }
-  }  c.putImageData(cd, 0, 0);
+  // fix1: no rail repaint — the new seats sit clear of the rails, the original pixels around them stay untouched
   const before = cv.toDataURL('image/png');
-  const cmp = document.createElement('canvas'); cmp.width = 1400; cmp.height = 560; const k = cmp.getContext('2d');
-  k.drawImage(base, 0, 380, 700, 700, 0, 0, 560, 560); k.drawImage(cv, 0, 380, 700, 700, 580, 0, 560, 560);
-  k.fillStyle = '#fff'; k.font = 'bold 28px sans-serif'; k.fillText('BEFORE', 10, 34); k.fillText('AFTER', 590, 34);
+  const cmp = document.createElement('canvas'); cmp.width = 1620; cmp.height = 1640; const k = cmp.getContext('2d'); k.fillStyle = '#000'; k.fillRect(0, 0, 1620, 1640);
+  // big crops: bottom-left and bottom-right of each stand (2×), before | after
+  k.drawImage(base, 0, 470, 400, 400, 0, 0, 800, 800); k.drawImage(cv, 0, 470, 400, 400, 820, 0, 800, 800);
+  k.drawImage(base, 1520, 470, 400, 400, 0, 840, 800, 800); k.drawImage(cv, 1520, 470, 400, 400, 820, 840, 800, 800);
+  k.fillStyle = '#fff'; k.font = 'bold 34px sans-serif'; for (const [s, x, y] of [['BEFORE  left', 12, 40], ['AFTER  left', 832, 40], ['BEFORE  right', 12, 880], ['AFTER  right', 832, 880]]) k.fillText(s, x, y);
   return { png: before, cmp: cmp.toDataURL('image/png') };
 }, src, ROWS, MIRROR);
 writeFileSync(OUT, Buffer.from(res.png.split(',')[1], 'base64'));
-writeFileSync('out/long_fusion_1/measure/bg_ext_compare.png', Buffer.from(res.cmp.split(',')[1], 'base64'));
-await b.close(); console.log('→', OUT, '+ out/long_fusion_1/measure/bg_ext_compare.png');
+writeFileSync('out/long_fusion_1/measure/bg_ext_compare2.png', Buffer.from(res.cmp.split(',')[1], 'base64'));
+await b.close(); console.log('→', OUT, '+ out/long_fusion_1/measure/bg_ext_compare2.png');

@@ -1,0 +1,105 @@
+name: voices_fusion
+# long_fusion_1 country voices: Kokoro timbre samples (Apache 2.0) → Chatterbox (MIT) clones them, the lines split over parallel runners (matrix).
+# The Chatterbox venv and the HF model cache come from actions/cache after the first run (no 3 GB download per runner).
+# Inputs: lines = base64 JSON [{name, text, voice, ex, cfg}]; voices = Kokoro voices for the samples; shards = JSON list "[0,1,…]"; of = number of shards.
+on:
+  workflow_dispatch:
+    inputs:
+      lines:
+        description: 'base64 JSON lines'
+        required: true
+      voices:
+        description: 'kokoro voices, comma-separated'
+        required: true
+      shards:
+        description: 'JSON list of shard numbers'
+        required: true
+        default: '[0,1,2,3,4,5,6,7,8,9]'
+      of:
+        description: 'number of shards'
+        required: true
+        default: '10'
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: system packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends espeak-ng > /dev/null
+      - name: venv cache
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: /tmp/cb
+          key: cb-venv-py311-torch260-v1
+      - name: hf cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-chatterbox-kokoro-v1
+      - name: install (cache miss only)
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv /tmp/cb && . /tmp/cb/bin/activate
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts soundfile
+      - name: kokoro samples (own install, kept apart from Chatterbox's pinned packages)
+        run: |
+          start=$(date +%s)
+          pip install -q "kokoro>=0.9" soundfile
+          python tools/cloud/voices_fusion.py samples "${{ inputs.voices }}"
+          echo "samples s: $(( $(date +%s) - start ))" | tee out/samples/prep_time.txt
+      - name: chatterbox warm (model into the cache)
+        run: . /tmp/cb/bin/activate && python tools/cloud/voices_fusion.py warm | tee -a out/samples/prep_time.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: out/samples
+          retention-days: 7
+
+  lines:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: venv cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/cb
+          key: cb-venv-py311-torch260-v1
+          fail-on-cache-miss: true
+      - name: hf cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-chatterbox-kokoro-v1
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: samples
+          path: samples
+      - name: lines
+        env:
+          LINES_B64: ${{ inputs.lines }}
+        run: |
+          start=$(date +%s)
+          . /tmp/cb/bin/activate && python tools/cloud/voices_fusion.py lines ${{ matrix.shard }} ${{ inputs.of }}
+          echo "shard ${{ matrix.shard }} s: $(( $(date +%s) - start ))" | tee out/lines/shard_time_${{ matrix.shard }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lines-${{ matrix.shard }}
+          path: out/lines
+          retention-days: 7

@@ -19,13 +19,13 @@ window.FUS = (() => {
   // seat rows of notes/bg/bg_studio_ext.png (left stand, every cushion measured; the last 3 / 2 / 1 seats are the ones tools/arena/bg_extend.mjs
   // added down the ramps). The right stand is the mirror x' = 1915 − x. A ball takes 2 seats: every other seat, rows staggered.
   const ROWS_L = [
-    [[370, 355], [325, 362], [280, 377], [235, 392], [192, 410], [150, 430], [120, 452], [90, 475], [65, 510], [62, 630], [93, 712], [133, 790]],
-    [[440, 422], [390, 435], [345, 452], [297, 470], [255, 490], [217, 512], [185, 537], [155, 565], [135, 600], [174, 730], [209, 800]],
-    [[480, 495], [435, 512], [395, 530], [355, 550], [317, 575], [280, 600], [255, 630], [235, 670], [279, 796]]];
-  const PICK = [[0, 2, 4, 6, 8, 10], [1, 3, 5, 7, 9], [0, 2, 4, 6, 8]];   // 6 + 5 + 5 = 16 per stand
+    [[370, 355], [325, 362], [280, 377], [235, 392], [192, 410], [150, 430], [120, 452], [90, 475], [65, 510], [57, 630]],
+    [[440, 422], [390, 435], [345, 452], [297, 470], [255, 490], [217, 512], [185, 537], [155, 565], [135, 600], [162, 734]],
+    [[480, 495], [435, 512], [395, 530], [355, 550], [317, 575], [280, 600], [255, 630], [235, 670]]];
+  const PICK = [[0, 2, 4, 6, 8, 9], [0, 2, 4, 6, 8, 9], [1, 3, 5, 7]];   // fix1: 10 + 10 + 8 seats (only whole seats on the ramps), 6 + 6 + 4 = 16 per stand
   const SEATS = [];   // 0–15 left (back row first, inner end first), 16–31 right (mirror)
   for (const side of [0, 1]) ROWS_L.forEach((row, ri) => PICK[ri].forEach(k => { const [x, y] = row[k];
-    const nb = row[k + 1] || row[k - 1], sp = Math.hypot(nb[0] - x, nb[1] - y), ramp = k >= (ri === 2 ? 8 : 9), r = ramp ? 40 : Math.max(32, Math.min(42, sp * .82));
+    const nb = row[k + 1] || row[k - 1], sp = Math.hypot(nb[0] - x, nb[1] - y), ramp = k >= (ri === 2 ? 8 : 9), r = ramp ? 36 : Math.max(32, Math.min(42, sp * .82));
     SEATS.push({ x: side ? 1915 - x : x, y: y + r * .45, r, row: ri, side }); }));   // ground point: deep in the seat, the body rests on the cushion
   // overlap check: for every ball, the share of its disc covered by balls drawn later (in front); faces = the upper-middle half disc
   function seatOverlap() { const order = SEATS.map((s, i) => i).sort((a, b) => SEATS[a].y - SEATS[b].y); let worst = { body: 0, face: 0 };
@@ -164,9 +164,9 @@ window.FUS = (() => {
     c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#85340A'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * R * .35, -R * .15, R * .11, 0, TAU); c.fill(); } c.restore(); }
   const U = CLIB.U;
   const FUSED = [
-    { id: 'N1', a: 'ID', b: 'MC', name: 'MONADONESIA', asp: 1.4, fact: ['281 MILLION PEOPLE', '281 млн жителей'],
+    { id: 'N1', a: 'ID', b: 'MC', name: 'MONADONESIA', asp: 1.4, fact: ['283 MILLION PEOPLE', '283 млн жителей'],
       flag(c, x, y, w, h, o = {}) { Hs(['#CE1126', '#FFFFFF'])(c, x, y, w, h); if (o.ball) crown(c, x + w * .28, y + h * .72, h * .26); else crown(c, x + w * .5, y + h * .5, h * .34); } },
-    { id: 'N2', a: 'TD', b: 'RO', name: 'CHADMANIA', asp: 1.5, fact: ['38 MILLION PEOPLE', '38 млн жителей'],
+    { id: 'N2', a: 'TD', b: 'RO', name: 'CHADMANIA', asp: 1.5, fact: ['39 MILLION PEOPLE', '39 млн жителей'],
       flag(c, x, y, w, h) { // the twins: each band is half Chad shade, half Romania shade, sewn along a diagonal (white stitches)
         const A = ['#002664', '#FECB00', '#C60C30'], B = ['#002B7F', '#FCD116', '#CE1126']; V(A)(c, x, y, w, h);
         c.save(); c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); c.clip(); V(B)(c, x, y, w, h); c.restore();
@@ -174,7 +174,7 @@ window.FUS = (() => {
     { id: 'N3', a: 'IE', b: 'CI', name: 'IVORLAND', asp: 1.5, fact: ['37 MILLION PEOPLE', '37 млн жителей'],
       flag(c, x, y, w, h) { c.save(); c.beginPath(); c.rect(x, y, w, h / 2); c.clip(); V(['#169B62', '#FFFFFF', '#FF883E'])(c, x, y, w, h); c.restore();
         c.save(); c.beginPath(); c.rect(x, y + h / 2, w, h / 2); c.clip(); V(['#F77F00', '#FFFFFF', '#009E60'])(c, x, y, w, h); c.restore(); } },
-    { id: 'N4', a: 'SI', b: 'SK', name: 'SLOVAKENIA', asp: 1.5, fact: ['7.5 MILLION PEOPLE', '7,5 млн жителей'],
+    { id: 'N4', a: 'SI', b: 'SK', name: 'SLOVAKENIA', asp: 1.5, fact: ['7.6 MILLION PEOPLE', '7,6 млн жителей'],
       flag(c, x, y, w, h, o = {}) { Hs(['#FFFFFF', '#0B4EA2', '#EE1C25'])(c, x, y, w, h); const s = h * (o.ball ? .46 : .5);
         if (o.ball) { U.siArms(c, x + w * .22, y + h * .6, h * .3); U.skArms(c, x + w * .78, y + h * .6, h * .32); return; }   // on the ball: one coat of arms on each cheek, the face stays clear
         U.siArms(c, x + w * .22, y + h * .45, s); U.skArms(c, x + w * .4, y + h * .47, s * 1.05); } },
@@ -194,7 +194,7 @@ window.FUS = (() => {
           else { c.fillStyle = '#FFFFFF'; starN(c, x + w * u, y + h * v, R * 1.1, 7, .45); c.fill(); } } } },
     { id: 'N8', a: 'NO', b: 'SE', name: 'NORWEDEN', asp: 1.5, fact: ['16 MILLION PEOPLE', '16 млн жителей'],
       flag(c, x, y, w, h) { U.nordic(c, x, y, w, h, [6, 1, 2, 1, 12], [6, 1, 2, 1, 6], ['#BA0C2F', '#FECC02', '#006AA7']); } },
-    { id: 'N9', a: 'DE', b: 'NL', name: 'NETHERMANY', asp: 1.6, fact: ['101 MILLION PEOPLE', '101 млн жителей'],
+    { id: 'N9', a: 'DE', b: 'NL', name: 'NETHERMANY', asp: 1.6, fact: ['103 MILLION PEOPLE', '103 млн жителей'],
       flag(c, x, y, w, h) { c.save(); c.beginPath(); c.rect(x, y, w / 2, h); c.clip(); Hs(['#000000', '#DD0000', '#FFCE00'])(c, x, y, w, h); c.restore();
         c.save(); c.beginPath(); c.rect(x + w / 2, y, w / 2, h); c.clip(); Hs(['#AE1C28', '#FFFFFF', '#21468B'])(c, x, y, w, h); c.restore();
         c.fillStyle = '#FF7F00'; c.fillRect(x + w / 2 - h * .03, y, h * .06, h); } },
@@ -204,13 +204,13 @@ window.FUS = (() => {
           chakra(c, x + w * .26, y + h * .74, h * .09); U.npEmblems(c, x + w * .2, y + h * .04, w * .66, h * .92); return; }
         const P = U.npShape(x, y, w, h), b = h * .045; c.fillStyle = '#003893'; c.fill(P); const Q = U.npShape(x + b, y + b * 1.6, w - b * 2.6, h - b * 2.9);
         c.save(); c.clip(Q); Hs(['#FF9933', '#FFFFFF', '#138808'])(c, x, y + b, w, h - b * 2); c.restore(); U.npEmblems(c, x + b, y + b, w - b * 2.6, h - b * 2.4); chakra(c, x + w * .36, y + h * .55, h * .075); } },
-    { id: 'N11', a: 'JP', b: 'FI', name: 'JAPLAND', asp: 1.6, fact: ['130 MILLION PEOPLE', '130 млн жителей'],
+    { id: 'N11', a: 'JP', b: 'FI', name: 'JAPLAND', asp: 1.6, fact: ['129 MILLION PEOPLE', '129 млн жителей'],
       flag(c, x, y, w, h, o = {}) { const hx = o.ball ? [3.4, 3, 11.6] : [5, 3, 10], ux = (hx[0] + 1.5) / 18, R = o.ball ? .15 : .22;   // on the ball the cross (and the sun) move to the hoist, off the left eye
         U.nordic(c, x, y, w, h, hx, [4, 3, 4], ['#FFFFFF', '#002F6C']); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(x + w * ux, y + h / 2, h * (R + .04), 0, TAU); c.fill();
         c.fillStyle = '#BC002D'; c.beginPath(); c.arc(x + w * ux, y + h / 2, h * R, 0, TAU); c.fill(); } },
     { id: 'N12', a: 'MX', b: 'IT', name: 'MEXITALY', asp: 1.6, fact: ['190 MILLION PEOPLE', '190 млн жителей'],
       flag(c, x, y, w, h, o = {}) { V(['#006847', '#FFFFFF', '#CE2B37'])(c, x, y, w, h); if (o.ball) pizza(c, x + w * .27, y + h * .72, h * .18); else pizza(c, x + w / 2, y + h / 2, h * .26); } },
-    { id: 'N13', a: 'TR', b: 'GR', name: 'GREEKEY', asp: 1.5, fact: ['96 MILLION PEOPLE', '96 млн жителей'],
+    { id: 'N13', a: 'TR', b: 'GR', name: 'GREEKEY', asp: 1.5, fact: ['97 MILLION PEOPLE', '97 млн жителей'],
       flag(c, x, y, w, h) { const n = 9, sh = h / n; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#0D5EAF'; c.fillRect(x, y + i * sh, w, sh + 1); }
         const cs = sh * 5; c.fillStyle = '#E30A17'; c.fillRect(x, y, cs, cs); const cx = x + cs * .44, cy = y + cs / 2, R = cs * .28;
         c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.fillStyle = '#E30A17'; c.beginPath(); c.arc(cx + R * .25, cy, R * .8, 0, TAU); c.fill();
@@ -223,7 +223,7 @@ window.FUS = (() => {
       flag(c, x, y, w, h, o = {}) { Hs(['#74ACDF', '#FFFFFF', '#74ACDF'])(c, x, y, w, h); const ex = o.ball ? .3 : .5, ey = o.ball ? .64 : .5, eR = o.ball ? .15 : .25;
         c.fillStyle = '#FEDF00'; c.beginPath(); c.moveTo(x + w * .14, y + h / 2); c.lineTo(x + w / 2, y + h * .08); c.lineTo(x + w * .86, y + h / 2); c.lineTo(x + w / 2, y + h * .92); c.closePath(); c.fill();
         c.fillStyle = '#002776'; c.beginPath(); c.arc(x + w * ex, y + h * ey, h * eR, 0, TAU); c.fill(); sunMay(c, x + w * ex, y + h * ey, h * eR * .4); } },
-    { id: 'N16', a: 'GB', b: 'FR', name: 'FRANGLAND', asp: 1.5, fact: ['138 MILLION PEOPLE', '138 млн жителей'],
+    { id: 'N16', a: 'GB', b: 'FR', name: 'FRANGLAND', asp: 1.5, fact: ['136 MILLION PEOPLE', '136 млн жителей'],
       flag(c, x, y, w, h) { V(['#002395', '#FFFFFF', '#ED2939'])(c, x, y, w, h);   // the blue band becomes a window onto an undistorted Union Jack
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h * .75, y, h * 1.5, h * .75); U.unionJack(c, x + w / 6 - h * .75, y + h * .25, h * 1.5, h * .75); c.restore();
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h, y, h * 2, h); c.restore(); } },
