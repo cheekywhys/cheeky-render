@@ -198,7 +198,7 @@ window.FSF = (() => {
         away.push(id);
         const o = { mouth: talkMouth(id, t, 'grinT'), look: [isA ? .7 : -.7, -.2] }; let x, y, r, cap = false, top = false;
         if (byA && isA && t >= Lb - .15 && t < pT + 1.05) {   // out of capsule A → hangs on the knob (base under it, arms up) → back in
-          const hang = k => { const [kx, ky] = knobAt(k); return [kx + 6, ky + 2.15 * R_CAP]; }, pk = t < pT ? 0 : ease.i(seg(t, pT, pT + .25));
+          const hang = k => { const [kx, ky] = knobAt(k); return [kx + .85 * R_CAP, ky + 1.95 * R_CAP]; } /* right of the knob: its left hand on it, the lever stays visible */, pk = t < pT ? 0 : ease.i(seg(t, pT, pT + .25));
           if (t < Lb + .4) { [x, y] = arc([CA.x, CA.floor - 2], hang(0), ease.io(seg(t, Lb - .15, Lb + .4)), 110); o.arms = 'cheer'; o.mouth = 'wheeP'; o.look = [.8, -.6]; }
           else if (t < pT + .45) { [x, y] = hang(pk); const sq = t >= pT && t < pT + .35 ? sin(PI * seg(t, pT, pT + .35)) : 0;
             o.arms = 'cheer'; o.look = [0, -.8]; o.brow = 'up'; o.mouth = 'clenchP'; o.b = { sy: 1 - .16 * sq, sx: 1 + .12 * sq, rot: t < pT ? .06 * sin(t * 20) : 0 }; }

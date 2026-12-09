@@ -221,7 +221,7 @@ window.FSCRIPT = (() => {
     R(15, 'TD', 'RO', 'N15', 'CHADMANIA', true, [
       ['both', [['EARTH', 'Chad and Romania!', 'Чад и Румыния!']]],
       ['jumpcaps', [['TD', 'Desert power!', 'Сила пустыни!'], ['RO', 'Dracula says hi!', 'Дракула передаёт привет!']]],
-      ['lever', []],
+      ['lever', [['EARTH', "Let's fuse!", 'Сливаем!']]],   // ready take: without the cut error phase this was 6.5 s without a voice
       ['flash', []],
       ['birth', [['N15', 'Chadmania! Hot days, spooky nights!', 'Чадмания! Жаркие дни, жуткие ночи!']]],
       ['fact', [['EARTH', '39 million!', '39 миллионов!', 'Thirty-nine million!']]],
