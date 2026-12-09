@@ -43,17 +43,25 @@ window.KEYS = (() => {
     for (const id of order) { if (away.has(id)) continue;
       const S = F.SEATS[SEAT_OF[id]], h = hash(SEAT_OF[id] * 3.7), ph = h * 10;
       const look = lookAt(S.x, S.y - S.r, focus[0], focus[1]);
-      let mouth, arm = null, b = {};
-      if (mood === 'gasp') { mouth = h < .5 ? 'ohP' : 'gaspP'; b = { wide: 1 }; arm = h < .15 ? 'cheer' : null; }
-      else if (mood === 'laugh') { mouth = h < .6 ? 'laughP' : 'wheeP'; arm = h < .35 ? 'clap' : null; b = { happy: 1 }; }
-      else if (mood === 'clap') { mouth = h < .5 ? 'grinT' : 'laughP'; arm = h < .5 ? 'clap' : null; }
-      else if (mood === 'cheer') { mouth = h < .5 ? 'wheeP' : 'laughP'; arm = h < .22 ? 'cheer' : h < .45 ? 'clap' : null; b = { happy: h < .7 ? 1 : 0 }; }
+      let mouth, arm = null, b = {}, brow;
+      // owner 09.12: the emotion is carried by the BROWS, the EYE shape and the BODY (a small mouth in the stands is barely seen)
+      if (mood === 'gasp') { mouth = h < .5 ? 'ohP' : 'gaspP'; b = { wide: 1 }; arm = h < .15 ? 'cheer' : null; brow = 'up'; }
+      else if (mood === 'hope') {   // the beam is choosing: worried-hopeful brows, eyes a bit wide, leaning forward and trembling, some «pick me!» hands
+        mouth = h < .5 ? 'pressP' : 'puffP'; brow = 'worried'; b = { wide: .35, browK: 1.25, sy: .96, sx: 1.03, rot: .035 * sin(t * 13 + ph * 5) }; arm = h < .28 ? 'cheer' : null; }
+      else if (mood === 'oh') {   // the flash: «oh!» — brows high, eyes wide open, the body stretches up
+        mouth = h < .5 ? 'ohP' : 'gaspP'; brow = 'up'; b = { wide: 1, browK: 1.5, sy: 1.08, sx: .94 }; arm = h < .35 ? 'cover' : null; }
+      else if (mood === 'shock') {   // an error / a failure: high brows, tiny pupils, the body jumps back and shakes
+        mouth = 'gaspP'; brow = 'up'; b = { wide: 1, dots: 1, browK: 1.7, sy: 1.1, sx: .92, rot: .05 * sin(t * 31 + ph * 3) }; arm = h < .3 ? 'cheer' : null; }
+      else if (mood === 'laugh') {   // «Ha-ha-ha»: closed happy eyes, the body shakes with laughter
+        mouth = h < .6 ? 'laughP' : 'wheeP'; arm = h < .35 ? 'clap' : null; brow = 'up'; b = { happy: 1, sy: 1 + .06 * abs(sin(t * 12 + ph)), sx: 1 - .04 * abs(sin(t * 12 + ph)), rot: .07 * sin(t * 6 + ph * 2) }; }
+      else if (mood === 'clap') { mouth = h < .5 ? 'grinT' : 'laughP'; arm = h < .6 ? 'clap' : null; brow = 'up'; b = { browK: .6 }; }
+      else if (mood === 'cheer') { mouth = h < .5 ? 'wheeP' : 'laughP'; arm = h < .55 ? 'cheer' : 'clap'; b = { happy: h < .7 ? 1 : 0, wide: h < .7 ? 0 : .6 }; brow = 'up'; }
       if (jump > 0) b = Object.assign({}, b, { air: jump * S.r * .55 * Math.max(0, sin(t * 9 + ph)) });
       // fix1: nobody freezes — breathing, blinking, small head turns; o.sway: the whole hall rocks in time (the 3-2-1 chant)
       const bp = 2.6 + 1.8 * h, bu = (t + ph * 3) % bp, lid = bu < .14 ? sin(bu / .14 * Math.PI) : 0;
       b = Object.assign({ sy: 1 + .03 * sin(t * 2.3 + ph), sx: 1 - .022 * sin(t * 2.3 + ph), lid, rot: sway ? sway * sin(t * Math.PI / .8) : 0 }, b);
       look[0] += .12 * sin(t * .9 + ph * 2); look[1] += .08 * cos(t * .7 + ph);
-      const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra, st: 1 });
+      const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow || brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra, st: 1 });
       // badge of the «child» on the seat beside the parent (fix2: the parents stay in the hall)
       const k = PAIRS.findIndex(p => p.includes(id)); if (k >= 0 && k < done) F.badge(c, S.x + S.r * (S.side ? -1.05 : 1.05), S.y - S.r * .25, S.r * .34, F.FUSED[k].id); }
   }

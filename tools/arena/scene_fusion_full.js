@@ -23,7 +23,7 @@ window.FSF = (() => {
   // CHANNEL_RULES §6 / stop-list p.10 (09.12): filled shapes only (no thin line), no teeth when silent; every frame spreads the kinds (a kind already
   // used in this frame is skipped while another one of the ball's own set is free → no kind on > 30 % of the faces); every ball's set turns every
   // 4–6.5 s (its own period and phase) → no emotion stays > 8 s. Sets by emotion; the gallery: calm, never teeth.
-  const HAPPY = ['smugP', 'smileT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'wavyP', 'pressP'];
+  const HAPPY = ['smugP', 'smileT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'pressP'];   // wavyP removed (owner 09.12: reads as a scribble)
   const GAL = ['smugP', 'smileT', 'tightT', 'noneP', 'hmP', 'pressP', 'chew'];
   const SHOUT = ['gaspP', 'wheeP', 'laughP', 'yellT', 'ohP', 'tongueP'];
   const K_OF = { o: .5, smugP: 1, smileT: 1, tightT: 1.1, pressP: .9, chew: 1, noneP: 1, puffP: .8, hmP: 1, wavyP: .8 };
@@ -36,14 +36,15 @@ window.FSF = (() => {
     if (onScreen) used[m] = (used[m] || 0) + 1; return m; };
   const calmOf = (id, kind, gal, t) => { const set = gal ? GAL : kind === 'gaspP' || kind === 'ohP' ? SURP : HAPPY, m = pick(id, set, t); return { mouth: m, mouthK: (K_OF[m] || 1) * (gal ? .8 : 1) }; };
   // small mouths the scene asks for (displeasure, nerves, effort) are kept, but in turn with the ball's set; teeth (clench) only while speaking
-  const KEEP = new Set(['flatP', 'puffP', 'pressP', 'hmP', 'wavyP', 'smugP', 'smileT', 'tightT', 'o', 'noneP', 'chew']);
+  const KEEP = new Set(['flatP', 'puffP', 'pressP', 'hmP', 'smugP', 'smileT', 'tightT', 'o', 'noneP', 'chew']);
   window.MOUTH_FILTER = (id, kind, t, o, c, x, y, r) => {
     if (c && x != null) { const m = c.getTransform(), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, R = r * Math.hypot(m.a, m.b);
       onScreen = X > -R && X < c.canvas.width + R && Y > -R && Y < c.canvas.height + R; } else onScreen = true;
+    if (kind === 'wavyP') kind = 'pressP';   // never the wavy band
     let l = lineAt(id, t), crowd = false;
     if (!l && o.st) { l = lineAt('CROWD', t); crowd = !!l; }   // a crowd chant: the hall shouts with the crowd's voice
     if (!l || (o.gal && !lineAt(id, t))) {
-      if (kind === 'clenchP') kind = 'pressP'; if (kind === 'dizzyP') kind = 'wavyP';
+      if (kind === 'clenchP') kind = 'pressP'; if (kind === 'dizzyP' || kind === 'wavyP') kind = 'pressP';
       if (!o.gal && KEEP.has(kind) && kind !== 'smugP' && kind !== 'smileT') { const h = hid(id), on = Math.floor((t + h % 11) / 5) % 2 === 0;   // keep it half the time
         if (on && !used[kind]) { if (onScreen) used[kind] = 1; return { mouth: kind, mouthK: K_OF[kind] || 1 }; } }
       return calmOf(id, kind, o.gal, t); }
@@ -125,25 +126,30 @@ window.FSF = (() => {
     let mood = 'calm', focus = [960, 600], jump = 0, sway = 0; const over = {}, away = [];
     const u = (t - ph.t0), ul = seg(t, ph.t0, ph.t1);
     const k = ph.k;
+    // owner 09.12: the hall's emotion follows EVENTS, not a timer — the beam choosing = hope, the flash = «oh!», the birth = applause + jumps + arms up,
+    // «Ha-ha-ha» = laughter, an error / a failure = shock; calm «different» faces only in the pauses (caps, glass, lever, the machine humming)
     if (k === 'hook') { mood = 'cheer'; jump = 1 - seg(t, 6, 8); focus = [637, 690]; }
-    else if (k === 'search' || k === 'searchB') focus = [k === 'search' ? 500 : 1500, 450];
-    else if (k === 'pickA' || k === 'pickB' || k === 'both') { mood = 'gasp'; const q = seatOf(k === 'pickB' ? S.b : S.a); focus = [q.x, q.y]; }
+    else if (k === 'search' || k === 'searchB') { mood = 'hope'; focus = [k === 'search' ? 500 : 1500, 450]; }
+    else if (k === 'pickA' || k === 'pickB' || k === 'both') { const q = seatOf(k === 'pickB' ? S.b : S.a); focus = [q.x, q.y];
+      mood = k === 'pickA' ? (u < .6 ? 'gasp' : 'hope') : k === 'both' ? (u < .9 ? 'hope' : u < 1.5 ? 'gasp' : 'clap') : u < .6 ? 'gasp' : 'clap'; }   // the gasp sounds at every pick   // A picked → «oh!», then hope for the 2nd seat; B picked → applause
     else if (k === 'jump' || k === 'stage') { mood = 'clap'; focus = [960, 760]; }
-    else if (k === 'caps' || k === 'glass' || k === 'swap' || k === 'refuse' || k === 'jumpcaps') { focus = [960, 480]; mood = k === 'swap' || k === 'refuse' ? 'laugh' : 'calm'; }
-    else if (k === 'lever') { mood = ph.o.jam && u > 1.6 ? 'laugh' : 'calm'; focus = [1000, 600]; }
+    else if (k === 'caps' || k === 'glass' || k === 'swap' || k === 'refuse' || k === 'jumpcaps') { focus = [960, 480]; mood = k === 'swap' ? (u < 1.6 ? 'shock' : 'laugh') : k === 'refuse' ? (u < 1.0 ? 'gasp' : 'laugh') : 'calm'; }
+    else if (k === 'lever') { mood = ph.o.jam && u > 2.0 ? (u < 3.6 ? 'shock' : 'hope') : 'calm'; focus = [1000, 600]; }
     else if (k === 'count') { mood = 'cheer'; focus = [960, 300]; sway = .14;
       const beat = (u % .8) / .8; for (const id of K.LIVE(ri)) over[id] = { mouth: beat < .45 ? 'yellT' : 'grinT', arms: hash(id.charCodeAt(1)) < .5 ? 'cheer' : 'clap' }; }
-    else if (k === 'error') { mood = 'laugh'; focus = [960, 420]; }
-    else if (k === 'flash') { if (u < 1.2) { mood = 'gasp'; focus = [960, 560];
-        for (const id of K.LIVE(ri)) { const hh = hash(id.charCodeAt(0) * 1.7 + id.charCodeAt(1)); over[id] = { mouth: 'ohP', arms: hh < .55 ? 'cover' : null, b: { lid: hh < .55 ? 0 : .75 }, look: [0, -.2] }; } }
-      else { mood = 'cheer'; jump = 1; focus = [960, 520]; } }   // the quiet 1–2 s after the fusion: the stands react
+    else if (k === 'error') { mood = 'shock'; focus = [960, 420]; }
+    else if (k === 'flash') { if (u < 1.2) { mood = 'oh'; focus = [960, 560];
+        for (const id of K.LIVE(ri)) { const hh = hash(id.charCodeAt(0) * 1.7 + id.charCodeAt(1)); if (hh < .3) over[id] = { arms: 'cover', look: [0, -.2] }; } }   // a few cover their eyes, the rest stare wide-eyed
+      else { mood = 'cheer'; jump = 1; focus = [960, 520]; } }   // 1.2 s after the boom (the cheer sound): a newcomer is made — applause, jumps, arms up
     else if (k === 'birth') { mood = 'cheer'; jump = 1 - seg(t, ph.t1 - 1, ph.t1); focus = [960, 700]; }
-    else if (k === 'fact') { mood = 'laugh'; focus = [900, 700];
+    else if (k === 'fact') { mood = 'clap'; focus = [900, 700];
       if (ph.o.rate) { const up = seg(t, ph.t0 + .6, ph.t0 + 1.0) * (1 - seg(t, ph.t1 - .5, ph.t1 - .1));
         for (const [id, n] of Object.entries(ph.o.rate)) over[id] = { arms: id === 'NP' ? 'cardL' : 'card', extra: up > 0 ? card(n, up, id === 'NP' ? -1 : 1) : null, mouth: 'grinT', look: [0, -.3] }; } }
     else if (k === 'back') { mood = 'clap'; focus = u < 1.8 ? [F.PED[ri].x, F.PED[ri].y] : [960, 300]; jump = u > 1.8 ? .5 : 0; }
     else if (k === 'bow' || k.startsWith('award')) { mood = 'cheer'; focus = [960, 720]; jump = .6; }
     else if (k === 'end') { mood = 'clap'; focus = [960, 600]; }
+    // «Ha-ha-ha» from the hall (CROWD line): the whole hall laughs exactly while it sounds (+0.4 s)
+    if ((BYWHO.CROWD || []).some(l => /ha-ha/i.test(l.text) && t >= l.a - .1 && t < l.b + .4)) mood = 'laugh';
     // country lines from the stands: mouths + arms
     for (const L of ph.lines) { const id = L.who; if (id === 'CROWD' || id === 'EARTH' || /^N\d+$/.test(id)) continue;
       if (rd && (id === S.a || id === S.b)) continue; if (t >= L.a - .1 && t < L.b + .1) over[id] = Object.assign({}, over[id], { mouth: talkMouth(id, t, 'grinT'), arms: (over[id] || {}).arms || 'cheer' }); }
@@ -163,7 +169,7 @@ window.FSF = (() => {
         let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = isA ? 0 : .2;
         const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + (fast ? 1.3 : 1.6)), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
         if (t < jP.t0 + dly) {   // in the seat; spotlit from its pick on
-          if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), b: { wide: 1, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : .4)   /* keeps hopping in its seat until the jump (stop-list p.5: the pick ended frozen 1.1 s) */, rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };
+          if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), brow: 'up', b: { wide: 1, browK: 1.3, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : .4)   /* keeps hopping in its seat until the jump (stop-list p.5: the pick ended frozen 1.1 s) */, rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };
             if (id === 'CH' && rf) { over[id].arms = 'fold'; over[id].mouth = talkMouth(id, t, 'flatP'); over[id].b.air = 0; } }
           continue; }
         if (backU >= 1) { over[id] = { mouth: talkMouth(id, t, isA ? 'smugP' : 'grinT'), arms: isA ? 'pose' : 'cheer', b: { sy: 1 + .04 * sin(t * 6), sx: 1 - .03 * sin(t * 6) } }; continue; }
@@ -186,8 +192,11 @@ window.FSF = (() => {
         if (cap) { const which = x < 960 ? 'A' : 'B'; inCap[which] = id;
           if (t < flT - 2.2 || (!P(S, 'count') && t < flT - .6)) { o.arms = talking(id, t) || ph.k === 'glass' ? 'press' : null; o.look = [which === 'A' ? 1 : -1, 0]; o.b = { sx: 1.05 }; o.mouth = talkMouth(id, t, which === 'A' ? 'tongueP' : 'smugP'); x += which === 'A' ? 8 : -8;
             if (S.silent) { o.arms = null; o.mouth = talkMouth(id, t, 'flatP'); o.look = [0, .2]; } }
-          else if (t < flT + 1.2) { o.mouth = isA ? 'gaspP' : 'ohP'; o.look = [isA ? .6 : -.6, -.6]; o.b = { wide: 1 }; }
-          else { o.mouth = 'ohP'; o.b = { wide: 1, dizzy: 1 }; o.look = [isA ? 1 : -1, .3]; } }
+          else if (t < flT + 1.2) { o.mouth = isA ? 'gaspP' : 'ohP'; o.look = [isA ? .6 : -.6, -.6]; o.b = { wide: 1, browK: 1.5, sy: 1.08, sx: .94 }; o.brow = 'up'; }   // the flash: «oh!»
+          else if (t < birth.t0 + .3) { o.mouth = 'ohP'; o.b = { wide: 1, dizzy: 1 }; o.look = [isA ? 1 : -1, .3]; }
+          else { o.mouth = 'smugP'; o.brow = 'up'; o.b = { happy: 1, sy: 1 + .05 * abs(sin(t * 8)), sx: 1 - .035 * abs(sin(t * 8)) }; o.look = [isA ? 1 : -1, -.2]; } }   // the newcomer is born: the parents beam
+        if (cap && er && t >= er.t0 && t < er.t1) { o.brow = 'up'; o.b = { wide: 1, dots: 1, browK: 1.7, sy: 1.08, sx: .93, rot: .05 * sin(t * 29) }; o.look = [0, -.6]; }   // ERROR: shock
+        if (sw && t >= sw.t0 && t < sw.t0 + 1.0) { o.brow = 'up'; o.b = Object.assign({}, o.b, { wide: 1, dots: 1, browK: 1.6 }); }   // wrong capsules: shock
         stageBalls.push({ id, x, y, r, o, cap, top }); }
     }
     H.stands(c, t, { done, away, mood, focus, jump, over, sway });

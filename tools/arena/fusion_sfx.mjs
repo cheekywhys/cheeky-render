@@ -28,10 +28,10 @@ for (const S of TM.segs) {
     const j = P(S, 'jump'); cues.push([j.t0, 'whoosh', -14], [j.t0 + .2, 'whoosh', -15], [j.t0 + .8, 'applause', -18, 2.5]); }
   else { const b = P(S, 'both'), jc = P(S, 'jumpcaps'); cues.push([b.t0 + .1, 'drum', -17, 1.5], [b.t0 + .9, 'gasp', -15], [jc.t0, 'whoosh', -14], [jc.t0 + .2, 'whoosh', -15]); }
   // lever slaps (the same times as the scene: s1 = t0 + 1.55, jam: t0 + 1.95 and t1 − 1.0)
-  const s1 = lv.t0 + (lv.o.jam ? 1.95 : 1.55); cues.push([s1, 'bonk', -12]); if (lv.o.jam) cues.push([s1 + .3, 'laugh', -18], [lv.t1 - 1.0, 'bonk', -11]);
+  const s1 = lv.t0 + (lv.o.jam ? 1.95 : 1.55); cues.push([s1, 'bonk', -12]); if (lv.o.jam) cues.push([s1 + .25, 'gasp', -17], [lv.t1 - 1.0, 'bonk', -11]);   // owner 09.12: a failure = shock (gasp), laughter only on «Ha-ha-ha»
   const h0 = cnt ? cnt.t0 - .3 : lv.t1 - 1.0; cues.push([h0, 'hum', -13, Math.max(1, fl.t0 - h0)]);
   if (big) cues.push([h0 + 2.6, 'hum', -12, Math.max(.5, fl.t0 - h0 - 2.6)], [fl.t0 - .2, 'slowmo', -12]);
-  if (S.error) { const er = P(S, 'error'); cues.push([er.t0 + .1, 'error', -12], [er.t0 + 1.0, 'bam', -14], [er.t0 + 1.7, 'bam', -15], [er.t0 + .6, 'laugh', -17]); }
+  if (S.error) { const er = P(S, 'error'); cues.push([er.t0 + .1, 'error', -12], [er.t0 + 1.0, 'bam', -14], [er.t0 + 1.7, 'bam', -15], [er.t0 + .2, 'gasp', -15]); }
   // the fusion: boom, then 1–2 s of the stands (gasp → cheer) with the machine settling — no words there
   cues.push([fl.t0, 'boom', -8], [fl.t0 + .15, 'gasp', -12], [fl.t0 + 1.1, 'cheer', -13, 2.2]);
   const bt = P(S, 'birth'); cues.push([bt.t0, 'spin', -13], [bt.t0 + 1.1, 'sparkle', -14]);
@@ -39,16 +39,17 @@ for (const S of TM.segs) {
   if (S.silent) for (const k of ['stage', 'glass']) { const p = P(S, k); if (p) cues.push([p.t0 + .2, 'crickets', -14, Math.min(3, p.t1 - p.t0)]); }
 }
 cues.sort((a, b) => a[0] - b[0]);
-const END = TM.end, tmp = join(OUT, '_sfx'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
-const parts = [];
-for (let g = 0; g < cues.length; g += 24) { const grp = cues.slice(g, g + 24), out = join(tmp, `g${g}.wav`);
-  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...grp.flatMap(c => ['-i', LIB[c[1]]]), '-filter_complex',
-    grp.map((c, k) => `[${k}]aformat=sample_rates=48000:channel_layouts=stereo,${c[3] ? `atrim=0:${c[3].toFixed(2)},afade=t=out:st=${Math.max(0, c[3] - .35).toFixed(2)}:d=0.35,` : ''}volume=${c[2]}dB,adelay=${Math.round(c[0] * 1000)}|${Math.round(c[0] * 1000)}[v${k}]`).join(';') + ';' +
-    grp.map((_, k) => `[v${k}]`).join('') + `amix=inputs=${grp.length}:normalize=0:duration=longest,apad,atrim=0:${END}[o]`, '-map', '[o]', '-t', String(END), '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', out], { encoding: 'utf8', windowsHide: true });
-  if (r.status) { console.log('ffmpeg', r.stderr); process.exit(1); } parts.push(out); }
-const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...parts.flatMap(p => ['-i', p]), '-filter_complex', `${parts.map((_, k) => `[${k}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest[o]`,
-  '-map', '[o]', '-t', String(END), '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', join(OUT, 'sfx.wav')], { encoding: 'utf8', windowsHide: true });
-if (r.status) { console.log('ffmpeg sum', r.stderr); process.exit(1); }
-rmSync(tmp, { recursive: true, force: true });
+// mix in Node (09.12: one big ffmpeg amix graph per 24 cues hung at random under low RAM): every sound decoded ONCE to 48 kHz stereo float,
+// then added into one buffer (gain, optional cut ≤ c[3] s with a 0.35 s fade-out), clipped to 16 bit like amix normalize=0 did
+const END = TM.end, SR = 48000, N = Math.ceil(END * SR), mix = new Float32Array(N * 2), dec = {};
+const load = k => dec[k] || (dec[k] = (() => { const r = spawnSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', LIB[k], '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-'], { windowsHide: true, maxBuffer: 1 << 30, timeout: 60000 });
+  if (r.status || r.error) { console.log('ffmpeg decode', k, r.error ? String(r.error) : String(r.stderr)); process.exit(1); }
+  return new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length)); })());
+for (const [t, k, db, cut] of cues) { const s = load(k), g = Math.pow(10, db / 20), n0 = Math.round(t * SR), len = Math.min(s.length / 2, cut ? Math.round(cut * SR) : Infinity), fs = cut ? Math.max(0, len - Math.round(.35 * SR)) : len;
+  for (let i = 0; i < len && n0 + i < N; i++) { if (n0 + i < 0) continue; const f = i < fs ? 1 : 1 - (i - fs) / (len - fs); mix[(n0 + i) * 2] += s[i * 2] * g * f; mix[(n0 + i) * 2 + 1] += s[i * 2 + 1] * g * f; } }
+const wav = Buffer.alloc(44 + N * 4); wav.write('RIFF', 0); wav.writeUInt32LE(36 + N * 4, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
+wav.writeUInt32LE(SR, 24); wav.writeUInt32LE(SR * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(N * 4, 40);
+for (let i = 0; i < N * 2; i++) wav.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(mix[i] * 32767))), 44 + i * 2);
+writeFileSync(join(OUT, 'sfx.wav'), wav);
 writeFileSync(join(OUT, 'sfx_cues.txt'), cues.map(c => `${c[0].toFixed(2)}\t${c[1]}\t${c[2]} dB${c[3] ? `\t≤${c[3].toFixed(1)} s` : ''}`).join('\n') + '\n');
 console.log(`sfx.wav ${END.toFixed(2)} s, ${cues.length} cues`);
