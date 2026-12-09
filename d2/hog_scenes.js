@@ -36,7 +36,8 @@ window.HOG = (() => {
   const RA = 120, RK = 168, RD = 140, RR = 126, RB = 52;
   const arC = air => AR0[1] - .2 * RA - air - RA, kC = air => K0[1] - .2 * RK - air - RK;
   const HITP = [AR0[0] + .55 * RA, arC(jump(tauHIT, 300)) - 1.92 * RA];      // the ball at the strike (above AR's head, a little right)
-  const NETX = 9.1, NETP = P(NETX, 4.3, 3.4), REST = [840, 1436], KS6 = P(7.2, 4.0);
+  // fix3 (owner 09.12): the ball flies UNDER the bar, past the line, deep into the goal and hits the back net low (X 9.4, Y 2.9)
+  const NZ = 6.3, NETX = 9.1, NETP = P(NETX, NZ, 2.6), REST = [840, 1436], KS6 = P(7.2, 4.0), LINEX = P(8.2, NZ)[0];   // NZ: the far half of the goal (the bar is higher on screen there → the ball passes the keeper, then under the bar)
 
   // ---------- the 1986 football: white, the Azteca triads around the 12 «pentagon» points ----------
   const PHI = (1 + Math.sqrt(5)) / 2, ICO = [];
@@ -205,12 +206,12 @@ window.HOG = (() => {
   function netHold(T) {
     const u = T - NET; if (u <= 0 || T >= SB[5]) return { a: 0, X: GB - .5, Y: 3.0 };
     const a = (.5 + .35 * exp(-u * 2.2) * cos(u * 9)) * Math.min(1, u / .06);
-    const Y = lerp(3.4, .55, ease.i(seg(u, .12, .62))) + .18 * sin(PI * seg(u, .62, .85));
-    return { a, X: Math.min(9.6, NETX + .55 * a), Y };
+    const Y = lerp(2.6, .55, ease.i(seg(u, .12, .62))) + .18 * sin(PI * seg(u, .62, .85));
+    return { a, X: Math.min(9.55, NETX + .9 * a), Y };
   }
   function goalBack(c, T) {
     const n = netHold(T), a = n.a, cy = Math.max(1.2, n.Y);
-    const pt = (Z, Y) => { const d2 = (Z - 4.3) ** 2 + (Y - cy) ** 2; return P(GB + a * exp(-d2 / 2.2), Z, Y); };
+    const pt = (Z, Y) => { const d2 = (Z - NZ) ** 2 + (Y - cy) ** 2; return P(GB + a * exp(-d2 / 2.2), Z, Y); };
     c.fillStyle = 'rgba(235,245,255,.08)'; c.beginPath(); [[GZ0, 0], [GZ1, 0], [GZ1, GHB], [GZ0, GHB]].forEach(([Z, Y], i) => { const [x, y] = pt(Z, Y); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(250,252,255,.62)'; c.lineWidth = 1.8;
     for (let i = 0; i <= 18; i++) { c.beginPath(); for (let j = 0; j <= 10; j++) { const [x, y] = pt(lerp(GZ0, GZ1, i / 18), GHB * j / 10); j ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
@@ -220,6 +221,17 @@ window.HOG = (() => {
     for (let j = 0; j <= 10; j++) { const [x0, y0] = P(GX, GZ1, GH * j / 10), [x1, y1] = P(GB, GZ1, GHB * j / 10); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
     for (let i = 0; i <= 5; i++) { const X = lerp(GX, GB, i / 5), [x0, y0] = P(X, GZ1, 0), [x1, y1] = P(X, GZ1, lerp(GH, GHB, i / 5)); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
     post(c, P(GX, GZ1, 0), P(GX, GZ1, GH), 15);
+  }
+  // fix3 (owner 09.12): past the goal line the NET is drawn OVER the ball — a dark mesh (white would vanish on the white ball) clipped to
+  // the ball, in the back net's own directions (vertical + along the depth), bowed around the ball while the net holds it
+  function netOver(c, T, bl) {
+    const { x: bx, y: by, r } = bl, n = netHold(T), w = .25 + .5 * cl(n.a / .6), h = 15;
+    const wrap = (px, py) => { const dx = px - bx, dy = py - by, q = cl(1 - (dx * dx + dy * dy) / (r * r)), k = 1 + w * q; return [bx + dx * k, by + dy * k]; };
+    const line = (p0, v) => { c.beginPath(); for (let i = 0; i <= 24; i++) { const s = -1.2 * r + 2.4 * r * i / 24, [x, y] = wrap(p0[0] + v[0] * s, p0[1] + v[1] * s); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+    c.save(); c.beginPath(); c.arc(bx, by, r + 1, 0, TAU); c.clip(); c.lineCap = 'round';
+    for (const [col, lw] of [['rgba(40,48,66,.68)', 2.4], ['rgba(255,255,255,.35)', 1]]) { c.strokeStyle = col; c.lineWidth = lw;
+      for (let k = -5; k <= 5; k++) { line([bx + k * h, by], [0, 1]); line([bx, by + k * h], [1, 0]); } }
+    c.restore();
   }
   function post(c, [x0, y0], [x1, y1], w) { c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = w + 7; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = '#F7F7F4'; c.lineWidth = w; c.stroke(); c.strokeStyle = 'rgba(130,140,170,.45)'; c.lineWidth = w * .35; c.beginPath(); c.moveTo(x0 + w * .22, y0); c.lineTo(x1 + w * .22, y1); c.stroke(); }
   function goalFront(c) {
@@ -512,10 +524,12 @@ window.HOG = (() => {
     else if (T < MISS) { const ax = P(lerp(.6, 1.6, seg(T, 1.7, MISS)), 3.6)[0]; x = ax + 1.12 * RA + 18 * sin(T * 10); y = 1440 - 26 * abs(sin(T * 10)); rot = T * 9; }
     else if (T < 3.95) { const u = seg(T, MISS, 3.95); x = lerp(344, 600, ease.i(u)); y = 548 + .5 * G1 * (3.95 - T) ** 2; rot = T * 6; }
     else if (T < HIT) { const τ = tau(T); x = 600 + 12 * seg(τ, 3.95, tauHIT); y = 548 + .5 * G2 * (τ - 3.95) ** 2; rot = 3.95 * 6 + (τ - 3.95) * 4; if (T > TOUCH - .15) layer = 'mid'; }
-    else if (T < NET) { const s = seg(T, HIT, NET), u = 1 - Math.pow(1 - s, 1.5), A = HITP, C = [800, 560], D = NETP;
-      x = (1 - u) ** 2 * A[0] + 2 * u * (1 - u) * C[0] + u * u * D[0]; y = (1 - u) ** 2 * A[1] + 2 * u * (1 - u) * C[1] + u * u * D[1]; rot = 3.95 * 6 + 2.1 * 4 + s * 9; layer = s > .82 ? 'goal' : T < HIT + .1 ? 'mid' : 'front'; }
+    else if (T < NET) { const s = seg(T, HIT, NET), u = 1 - Math.pow(1 - s, 1.5), A = HITP, C = [614, 667], D = NETP;
+      x = (1 - u) ** 2 * A[0] + 2 * u * (1 - u) * C[0] + u * u * D[0]; y = (1 - u) ** 2 * A[1] + 2 * u * (1 - u) * C[1] + u * u * D[1]; rot = 3.95 * 6 + 2.1 * 4 + s * 9;
+      // fix3: past the goal line (centre) the ball goes under the goal's front layers + the net over it
+      layer = x >= LINEX ? 'goal' : T < HIT + .1 ? 'mid' : 'front'; }
     else if (T < SB[5]) {   // fix1: the ball STAYS in the net (behind the line), pushing the back net, sliding down it
-      const n = netHold(T); [x, y] = P(n.X, 4.3, n.Y); rot = 30 + (T - NET) * 3; layer = 'goal'; }
+      const n = netHold(T); [x, y] = P(n.X, NZ, n.Y); rot = 30 + (T - NET) * 3; layer = 'goal'; }
     else if (T < 13.1) { x = REST[0]; y = REST[1]; rot = 33; }
     else if (T < 13.95) { const k = stK(T), r = k.r, cx = k.x, cy = k.y - .2 * r - k.air - r, hp = [cx + 1.25 * r, cy + .05 * r], u = ease.io(seg(T, 13.1, 13.45));
       x = lerp(REST[0], hp[0], u); y = lerp(REST[1], hp[1], u) + (T > 13.45 ? 2.5 * sin(T * 50) : 0); rot = 40 + 2 * sin(T * 30) * u; }
@@ -530,7 +544,7 @@ window.HOG = (() => {
     [SB[1], [480, 1170, 1.0]], [MISS, [520, 1150, 1.12]], [3.95, [590, 900, 1.13]], [SB[2] - .001, [600, 880, 1.14]],
     [SB[2], [640, 1110, 1.25]], [TAKE, [640, 1110, 1.25]], [5.6, [640, 1010, 1.3]], [SB[3] - .001, [630, 1000, 1.33]],
     [SB[3], [600, 1060, 1.5]], [SB[3] + .25, [600, 1060, 1.6], 'o'], [TOUCH, [600, 1040, 1.78]], [HIT, [600, 1040, 1.8]],
-    [HIT + .05, [600, 1040, 1.8]], [HIT + .43, [600, 1000, 1.12], 'o'], [NET, [600, 1000, 1.12]], [NET + .35, [620, 1000, 1.13], 'o'], [SB[5] - .001, [620, 1000, 1.13]],
+    [HIT + .05, [600, 1040, 1.8]], [HIT + .43, [600, 1000, 1.12], 'o'], [NET, [615, 1000, 1.12]], [NET + .35, [630, 1000, 1.10], 'o'], [SB[5] - .001, [630, 1000, 1.10]],   // fix3: a bit wider — the ball sits deeper
     [SB[5], [570, 1220, 1.45]], [PULL6, [570, 1210, 1.5]], [PULL6 + .3, [650, 1150, 1.12], 'o'], [PUNT, [650, 1150, 1.12]]];
   function camAt(T) {
     let [cx, cy, z] = K(T, CAM);
@@ -553,7 +567,7 @@ window.HOG = (() => {
     for (const dx of [0, 70]) { c.beginPath(); c.moveTo(150 + dx, 150); c.lineTo(80 + dx, 195); c.lineTo(150 + dx, 240); c.closePath(); c.fill(); c.stroke(); }
     c.restore();
   }
-  function flash(c, T, ks) { const a = .85 * pulse(T - HIT, .02, .09) + .45 * pulse(T - NET, .02, .1); if (a < .01) return; c.save(); c.setTransform(ks, 0, 0, ks, 0, 0); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,250,225,${a})`; c.fillRect(0, 0, 1080, 1920); c.restore(); }
+  function flash(c, T, ks) { const a = .3 * pulse(T - HIT, .02, .09) + .45 * pulse(T - NET, .02, .1); if (a < .01) return; c.save(); c.setTransform(ks, 0, 0, ks, 0, 0); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,250,225,${a})`; c.fillRect(0, 0, 1080, 1920); c.restore(); }
   function confetti(c, T, ks) { const u = T - NET; if (u < 0 || u > 2.2) return;
     c.save(); c.setTransform(ks, 0, 0, ks, 0, 0);
     const cols = ['#75AADB', '#FFFFFF', '#F6B40E', '#75AADB', '#FFFFFF'];
@@ -597,7 +611,7 @@ window.HOG = (() => {
     for (const ch of charOrder(far)) person(c, ch);
     goalBack(c, T);
     const drawBall = () => { shadow(c, bl.x, groundY(bl), bl.r * 1.2, .45 * cl(1 - (groundY(bl) - bl.y - bl.r) / 600)); fball(c, bl.x, bl.y, bl.r, bl.rot); };
-    if (bl.layer === 'goal') drawBall();
+    if (bl.layer === 'goal') { drawBall(); if (bl.x >= LINEX) netOver(c, T, bl); }
     goalFront(c);
     person(c, Kp);
     if (T < SB[5]) person(c, D);
@@ -608,7 +622,7 @@ window.HOG = (() => {
     if (bl.layer !== 'goal' && bl.layer !== 'mid') drawBall();
     return { R, A, Kp, D, bl };
   }
-  const groundY = bl => bl.layer === 'goal' ? 1447 : bl.x < 700 && bl.y < 1300 ? 1460 : Math.max(bl.y + bl.r, 1440);
+  const groundY = bl => bl.layer === 'goal' ? 1645 - 46 * NZ : bl.x < 700 && bl.y < 1300 ? 1460 : Math.max(bl.y + bl.r, 1440);
   function inset(c, T, ks, R) {   // S3: the referee close-up in a round inset — he is turned away, watching his watch
     const a = ease.back(seg(T, INS - .05, INS + .15)) * (1 - ease.i(seg(T, 6.85, SB[3] - .01))); if (a <= 0) return;
     const cx = 255, cy = 440, rad = 178 * a;
