@@ -12,8 +12,8 @@ window.FSR = (() => {
     ['EARTH', 0.3, 2.1, "Who's next? Spotlight… go!"], ['US', 2.2, 2.7, 'Pick me!'], ['NO', 3.8, 5.1, 'Me?! Ja!'], ['EARTH', 5.15, 5.8, 'Norway!'],
     ['IT', 5.9, 6.55, 'Not me…'], ['SE', 7.0, 8.0, 'Finally!'], ['EARTH', 8.05, 9.15, 'And… Sweden!'], ['NO', 9.2, 10.2, 'Wheee!'],
     ['NO', 10.6, 12.65, 'Hey, neighbour. Nice cross.'], ['SE', 12.7, 13.9, 'Mine is yellower!'], ['CROWD', 13.9, 15.2, 'Ooooh!'],
-    ['EARTH', 15.2, 16.3, 'Into the capsules!'], ['NO', 16.4, 18.3, 'Knock knock! Let me out!'], ['SE', 18.35, 19.05, "It's warm in here!"],
-    ['EARTH', 19.1, 20.5, 'Hold still, please!'], ['EARTH', 22.2, 23.75, 'Hnnngh… come ON!'], ['CROWD', 24.6, 27.0, 'Three! Two! One!'], ['CROWD', 27.3, 28.55, 'Ooooh!'],
+    ['EARTH', 15.2, 16.3, 'Into the capsules!'], ['NO', 16.4, 18.3, 'Knock knock! Let me out!'], ['SE', 18.35, 19.45, "It's warm in here!"],
+    ['EARTH', 19.5, 20.92, 'Hold still, please!'], ['EARTH', 22.2, 23.75, 'Hnnngh… come ON!'], ['CROWD', 24.6, 27.0, 'Three! Two! One!'], ['CROWD', 27.3, 28.55, 'Ooooh!'],
     ['N8', 28.6, 31.2, "I'm NORWEDEN! Look at my flag!"], ['EARTH', 31.25, 34.45, 'Norweden! Sixteen million people!'],
     ['GR', 34.5, 35.1, 'Ten!'], ['NP', 35.1, 35.6, 'Two?!'], ['GR', 35.6, 36.0, 'TEN!'], ['CROWD', 36.0, 37.0, 'Ha-ha-ha!'],
     ['NO', 37.05, 38.27, "That's my kid!"], ['SE', 38.3, 39.29, 'OUR kid!'], ['EARTH', 39.3, 40.0, "Who's next?"] ];  const CARDS = { MX: 10, US: 10, TR: 7, CA: 9, NP: 2, GR: 10 };   // RATE IT: who raises which score; NP and GR argue nose to nose
