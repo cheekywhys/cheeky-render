@@ -11,8 +11,8 @@ const OUT = process.argv[2] || 'notes/bg/bg_studio_ext.png';
 // left stand, 1920×1080 space. src = last seat box [x, y, w, h]; ell = feather ellipse inside the box [cx, cy, rx, ry] (box-local);
 // dst = new seats [cx, cy, scale, rotDeg] (cx, cy = where the box centre goes)
 const ROWS = [
-  { src: [36, 478, 80, 76], ell: [40, 38, 38, 36], dst: [[53, 624, .74, 6]] },   // fix1: only WHOLE seats that sit inside the lane, clear of the gold rails
-  { src: [104, 562, 90, 94], ell: [45, 47, 43, 45], dst: [[158, 728, .58, 10]] },
+  { src: [36, 478, 80, 76], ell: [40, 38, 38, 36], dst: [] },   // fix2 (owner): no extra seats at all — the narrow lower lanes stay as painted
+  { src: [104, 562, 90, 94], ell: [45, 47, 43, 45], dst: [] },
 ];
 const MIRROR = 1915;   // the right stand mirrors the left at x' = 1915 − x (measured for the seat rows)
 

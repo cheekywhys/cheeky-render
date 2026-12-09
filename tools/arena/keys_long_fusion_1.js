@@ -41,7 +41,6 @@ window.KEYS = (() => {
     const away = new Set(o.away || []), mood = o.mood || 'calm', focus = o.focus || [960, 600], done = o.done || 0, ov = o.over || {}, jump = o.jump || 0, sway = o.sway || 0;
     const order = Object.keys(SEAT_OF).sort((a, b) => F.SEATS[SEAT_OF[a]].row - F.SEATS[SEAT_OF[b]].row);
     for (const id of order) { if (away.has(id)) continue;
-      const kp = PAIRS.findIndex(p => p.includes(id)); if (kp >= 0 && kp < done) continue;   // fix1: the parents of every finished round are GONE (they became the new country) — empty seats count the rounds
       const S = F.SEATS[SEAT_OF[id]], h = hash(SEAT_OF[id] * 3.7), ph = h * 10;
       const look = lookAt(S.x, S.y - S.r, focus[0], focus[1]);
       let mouth, arm = null, b = {};
@@ -55,7 +54,8 @@ window.KEYS = (() => {
       b = Object.assign({ sy: 1 + .03 * sin(t * 2.3 + ph), sx: 1 - .022 * sin(t * 2.3 + ph), lid, rot: sway ? sway * sin(t * Math.PI / .8) : 0 }, b);
       look[0] += .12 * sin(t * .9 + ph * 2); look[1] += .08 * cos(t * .7 + ph);
       const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra });
-    }
+      // badge of the «child» on the seat beside the parent (fix2: the parents stay in the hall)
+      const k = PAIRS.findIndex(p => p.includes(id)); if (k >= 0 && k < done) F.badge(c, S.x + S.r * (S.side ? -1.05 : 1.05), S.y - S.r * .25, S.r * .34, F.FUSED[k].id); }
   }
   function gallery(c, t, n, o = {}) {   // pedestals 1…n filled with the new countries; o.hero = { i, arms, mouth, wink } (fix1: the newest one waves and winks)
     for (let i = 0; i < n; i++) { if (o.skip === i) continue; const P = F.PED[i], id = F.FUSED[i].id;
@@ -159,6 +159,6 @@ window.KEYS = (() => {
   };
   const size = n => n.startsWith('T') ? [1280, 720] : n === 'flags_sheet' ? [1920, 1600] : [1920, 1080];
   const draw = (c, n, s) => KF[n](c, s * 1920 / size(n)[0] * size(n)[0] / 1920);
-  return { KEYS, THUMBS: [...THUMBS, 'flags_sheet', 'balls_new', 'fused_balls'], size, draw, SEAT_OF, LIVE: n => PAIRS.slice(n + 1).flat(),   // LIVE(k): who is still in the stands during round k+1 (not counting its own pair)
+  return { KEYS, THUMBS: [...THUMBS, 'flags_sheet', 'balls_new', 'fused_balls'], size, draw, SEAT_OF, LIVE: n => PAIRS.filter((_, k) => k !== n).flat(),   // LIVE(k): who sits in the stands during round k+1 (everybody but its own pair)
     H: { camSet, screen, lookAt, arms, ball, stands, gallery, earthAtPodium, machineBalls } };
 })();

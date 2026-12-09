@@ -22,7 +22,7 @@ window.FUS = (() => {
     [[370, 355], [325, 362], [280, 377], [235, 392], [192, 410], [150, 430], [120, 452], [90, 475], [65, 510], [57, 630]],
     [[440, 422], [390, 435], [345, 452], [297, 470], [255, 490], [217, 512], [185, 537], [155, 565], [135, 600], [162, 734]],
     [[480, 495], [435, 512], [395, 530], [355, 550], [317, 575], [280, 600], [255, 630], [235, 670]]];
-  const PICK = [[0, 2, 4, 6, 8, 9], [0, 2, 4, 6, 8, 9], [1, 3, 5, 7]];   // fix1: 10 + 10 + 8 seats (only whole seats on the ramps), 6 + 6 + 4 = 16 per stand
+  const PICK = [[0, 2, 4, 6, 8, 9], [0, 2, 4, 6, 8, 9], [1, 3, 5, 7]];   // fix2: 9 + 9 + 8 painted seats; index 9 of rows 0 and 1 = a VIP STANDING on the lane (no chair); 6 + 6 + 4 = 16 per stand
   const SEATS = [];   // 0–15 left (back row first, inner end first), 16–31 right (mirror)
   for (const side of [0, 1]) ROWS_L.forEach((row, ri) => PICK[ri].forEach(k => { const [x, y] = row[k];
     const nb = row[k + 1] || row[k - 1], sp = Math.hypot(nb[0] - x, nb[1] - y), ramp = k >= (ri === 2 ? 8 : 9), r = ramp ? 36 : Math.max(32, Math.min(42, sp * .82));
@@ -210,7 +210,7 @@ window.FUS = (() => {
         c.fillStyle = '#BC002D'; c.beginPath(); c.arc(x + w * ux, y + h / 2, h * R, 0, TAU); c.fill(); } },
     { id: 'N12', a: 'MX', b: 'IT', name: 'MEXITALY', asp: 1.6, fact: ['190 MILLION PEOPLE', '190 млн жителей'],
       flag(c, x, y, w, h, o = {}) { V(['#006847', '#FFFFFF', '#CE2B37'])(c, x, y, w, h); if (o.ball) pizza(c, x + w * .27, y + h * .72, h * .18); else pizza(c, x + w / 2, y + h / 2, h * .26); } },
-    { id: 'N13', a: 'TR', b: 'GR', name: 'GREEKEY', asp: 1.5, fact: ['97 MILLION PEOPLE', '97 млн жителей'],
+    { id: 'N13', a: 'TR', b: 'GR', name: 'GREEKEY', asp: 1.5, fact: ['98 MILLION PEOPLE', '98 млн жителей'],
       flag(c, x, y, w, h) { const n = 9, sh = h / n; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#0D5EAF'; c.fillRect(x, y + i * sh, w, sh + 1); }
         const cs = sh * 5; c.fillStyle = '#E30A17'; c.fillRect(x, y, cs, cs); const cx = x + cs * .44, cy = y + cs / 2, R = cs * .28;
         c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.fillStyle = '#E30A17'; c.beginPath(); c.arc(cx + R * .25, cy, R * .8, 0, TAU); c.fill();

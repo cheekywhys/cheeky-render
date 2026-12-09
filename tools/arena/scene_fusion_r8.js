@@ -8,7 +8,7 @@ window.FSR = (() => {
   const END = 40, R8 = 7, A = 'NO', B = 'SE', N = 'N8';
   const seg = (t, a, b) => cl((t - a) / (b - a));
   // ---------------- who talks (seconds) ----------------
-  const LINES = [   // fix1: the parents are gone after the birth; the hall talks in every phase (LONG_RULES ГОЛОСА)
+  const LINES = [   // the hall talks in every phase (LONG_RULES ГОЛОСА); fix2: the parents come back to their seats with the badge
     ['EARTH', 0.3, 2.0, "Who's next? Spotlight… go!"], ['US', 2.2, 3.0, 'Pick me!'], ['NO', 3.8, 4.6, 'Me?! Ja!'], ['EARTH', 4.6, 5.3, 'Norway!'],
     ['IT', 5.6, 6.4, 'Not me…'], ['SE', 7.0, 7.7, 'Finally!'], ['EARTH', 7.6, 8.5, 'And… Sweden!'], ['NO', 8.9, 9.6, 'Wheee!'],
     ['NO', 10.6, 12.0, 'Hey, neighbour. Nice cross.'], ['SE', 12.1, 13.2, 'Mine is yellower!'], ['CROWD', 13.2, 13.9, 'Ooooh!'],
@@ -16,7 +16,7 @@ window.FSR = (() => {
     ['EARTH', 19.0, 19.9, 'Hold still, please!'], ['EARTH', 22.2, 23.7, 'Hnnngh… come ON!'], ['CROWD', 24.6, 26.9, 'Three! Two! One!'], ['CROWD', 27.3, 28.3, 'Ooooh!'],
     ['N8', 28.6, 30.2, "I'm NORWEDEN! Look at my flag!"], ['EARTH', 30.3, 32.0, 'Norweden! Sixteen million people!'],
     ['GR', 32.1, 32.6, 'Ten!'], ['NP', 32.6, 33.2, 'Two?!'], ['GR', 33.2, 33.8, 'TEN!'], ['CROWD', 33.8, 34.6, 'Ha-ha-ha!'],
-    ['MX', 35.9, 37.3, 'Hey! Where is MY fusion?!'], ['BR', 37.4, 38.1, 'WOOO!'], ['EARTH', 38.6, 39.5, "Who's next?"] ];
+    ['BR', 34.8, 35.4, 'WOOO!'], ['NO', 36.0, 36.9, "That's my kid!"], ['SE', 36.9, 37.6, 'OUR kid!'], ['MX', 37.7, 38.8, 'Hey! Where is MY fusion?!'], ['EARTH', 38.9, 39.7, "Who's next?"] ];
   const CARDS = { MX: 10, US: 10, TR: 7, CA: 9, NP: 2, GR: 10 };   // RATE IT: who raises which score; NP and GR argue nose to nose
   const MOUTHS = ['yellT', 'ohP', 'grinT', 'wheeP', 'laughP', 'ohP'];
   const talking = (who, t) => LINES.find(L => L[0] === who && t >= L[1] && t < L[2]);
@@ -48,7 +48,7 @@ window.FSR = (() => {
     const cx = cx0 + shake * sin(t * 70), cy = cy0 + shake * cos(t * 61);
     H.camSet(c, s, cx, cy, z); if (window.TL) TL.cam(Math.max(1, z));
     F.bg(c, t);
-    const done = R8, galN = t < 35.6 ? R8 : R8 + 1;
+    const done = t < 37.0 ? R8 : R8 + 1, galN = t < 35.6 ? R8 : R8 + 1;
     H.gallery(c, t, galN, t >= 35.6 ? { hero: { i: R8, arms: 'wave', wink: (t % 1.6) < .35, mouth: 'wheeP' } } : {});   // the newest one waves and winks
     // the counter sits on the gallery banner (world space: it zooms with the studio)
     if (z <= 1.02 && (t < 31.0 || t > 34.4)) F.counter(c, t < 35.6 ? R8 : R8 + 1);   // RATE IT takes the banner spot   // only in the wide shot (zoomed in it would sit in the top margin)
@@ -72,13 +72,15 @@ window.FSR = (() => {
       over.NP.b = { x: NP.x + lean * 12 * ux, y: NP.y + lean * 12 * uy, rot: lean * .2 }; over.NP.look = [ux, uy]; over.NP.brow = 'angry';
       over.GR.b = { x: GR.x - lean * 12 * ux, y: GR.y - lean * 12 * uy, rot: -lean * .2 }; over.GR.look = [-ux, -uy]; over.GR.brow = 'angry'; }
     else { mood = 'clap'; focus = t < 35.6 ? [PED.x, PED.y] : [960, 300]; jump = t > 35.6 ? .5 : 0; }
-    for (const id of ['US', 'IT', 'GR', 'NP', 'MX', 'BR']) if (talking(id, t)) over[id] = Object.assign({}, over[id], { mouth: talkMouth(id, t), arms: (over[id] || {}).arms || (id === 'IT' ? 'fold' : 'cheer') });
+    for (const id of ['US', 'IT', 'GR', 'NP', 'MX', 'BR']) if (talking(id, t) && !(id === A || id === B)) over[id] = Object.assign({}, over[id], { mouth: talkMouth(id, t), arms: (over[id] || {}).arms || (id === 'IT' ? 'fold' : 'cheer') });
     if (talking('IT', t)) over.IT.brow = 'worried';
     if (talking('MX', t)) { over.MX.arms = 'wave2'; over.MX.brow = 'angry'; over.MX.b = { air: 10 * abs(sin(t * 8)) }; }
     if (talking('CROWD', t) && !(t > 24.6 && t < 28.4)) for (const id of ['MX', 'BR', 'GB', 'IN', 'TR', 'CA', 'AR', 'FR']) over[id] = Object.assign({}, over[id], { mouth: talkMouth('CROWD', t + hash(id.charCodeAt(0))) });    // the pair: seated until 8.6, then on the move
     const away = [];
-    const nIn = seg(t, 8.6, 10.2), sIn = seg(t, 8.8, 10.4), backA = 0, backB = 0;   // fix1: no way back — after the flash the parents ARE the newcomer
-    if (t >= 8.6) away.push(A); if (t >= 8.8) away.push(B);
+    const nIn = seg(t, 8.6, 10.2), sIn = seg(t, 8.8, 10.4), backA = seg(t, 34.0, 36.0), backB = seg(t, 34.4, 36.6);   // fix2: the parents fly back to their seats (badge)
+    if (t >= 8.6 && backA < 1) away.push(A); if (t >= 8.8 && backB < 1) away.push(B);
+    if (t >= 36.0) over[A] = { mouth: talkMouth(A, t, 'smugP'), arms: 'pose', b: { sy: 1 + .04 * sin(t * 6), sx: 1 - .03 * sin(t * 6) } };
+    if (t >= 36.6) over[B] = { mouth: talkMouth(B, t, 'grinT'), arms: 'cheer' };
     if (t < 8.6) { // spotlit in the seat: the stand draws it, we override the face
       if (t >= 3.6) over[A] = { mouth: talkMouth(A, t, 'gaspP'), b: { wide: 1, air: t < 4.4 ? SA.r * .9 * sin(PI * seg(t, 3.6, 4.4)) : 0 }, arms: t < 5 ? 'cheer' : 'wave', look: [0, -.5] };
       if (t >= 7.0) over[B] = { mouth: talkMouth(B, t, 'wheeP'), b: { wide: 1, air: t < 7.8 ? SB.r * .9 * sin(PI * seg(t, 7.0, 7.8)) : 0 }, arms: 'wave2', look: [0, -.5] };
@@ -92,7 +94,7 @@ window.FSR = (() => {
     const hum = seg(t, 24.2, 24.8) * (1 - seg(t, 27.2, 27.4));
     F.machineGlow(c, hum, t, ['#BA0C2F', '#FECC02', '#006AA7', '#FFFFFF']); F.pipeFlow(c, seg(t, 24.2, 26.6) * (1 - seg(t, 27.2, 27.3)), ['#BA0C2F', '#FFFFFF', '#00205B'], ['#006AA7', '#FECC02'], t);
     // doors: A/B open until the pair is in (15.0–15.8), open again after the birth; C opens for the newcomer
-    const doorA = t < 15.0 ? 1 : 1 - seg(t, 15.0, 15.7), doorB = t < 15.2 ? 1 : 1 - seg(t, 15.2, 15.9);   // fix1: A and B stay shut and EMPTY after the flash
+    const doorA = t < 15.0 ? 1 : t < 27.9 ? 1 - seg(t, 15.0, 15.7) : seg(t, 28.4, 29.0), doorB = t < 15.2 ? 1 : t < 27.9 ? 1 - seg(t, 15.2, 15.9) : seg(t, 28.6, 29.2);
     const doorC = seg(t, 27.8, 28.3);
     // --- the pair on the stage / in the capsules ---
     const pairPos = (id) => { const isA = id === A, S = isA ? SA : SB, ST = isA ? STAGE_A : STAGE_B, C = isA ? CA : CB, inU = isA ? nIn : sIn, back = isA ? backA : backB;
@@ -100,7 +102,6 @@ window.FSR = (() => {
       if (t < 13.8 + (isA ? 0 : .3) && inU < 1) { const [x, y] = arc([S.x, S.y], ST, ease.io(inU), 220); return { x, y, r: lerp(S.r, R_ST, inU), air: 0, land: 0 }; }
       if (capIn <= 0) return { x: ST[0], y: ST[1], r: R_ST, land: seg(t, isA ? 10.2 : 10.4, isA ? 10.5 : 10.7) };
       if (capIn < 1) { const [x, y] = arc(ST, [C.x, C.floor - 2], ease.io(capIn), 150); return { x, y, r: lerp(R_ST, R_CAP, capIn), cap: false }; }
-      if (t >= 27.2) return null;   // the flash: both parents are gone (they became the newcomer)
       if (back <= 0) return { x: C.x, y: C.floor - 2, r: R_CAP, cap: true };
       const [x, y] = arc([C.x, C.floor - 2], [S.x, S.y], ease.io(back), 260); return { x, y, r: lerp(R_CAP, S.r, back), cap: false };
     };
