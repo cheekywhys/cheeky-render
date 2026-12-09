@@ -208,11 +208,12 @@ window.FUF = (() => {
     if (kind === 'grinT') { L = -.38 * r; Rr = .38 * r; ly = -.03 * r; ry = -.06 * r; depth = .3 * r * k; up = .07 * r; }
     else if (kind === 'smirkT') { L = -.26 * r; Rr = .4 * r; ly = .05 * r; ry = -.14 * r; depth = .22 * r * k; up = .06 * r; }
     else if (kind === 'yellT') { L = -.3 * r; Rr = .3 * r; ly = -.04 * r; ry = -.04 * r; depth = .42 * r * k; up = .02 * r; }
+    else if (kind === 'roarT') { L = -.25 * r; Rr = .25 * r; ly = .12 * r; ry = .12 * r; depth = .46 * r * k; up = -.12 * r; }   // outraged shout: lip arched UP, corners DOWN (never reads as a smile)
     else { L = -.24 * r; Rr = .24 * r; ly = -.02 * r; ry = -.02 * r; depth = .3 * r * k; up = 0; }   // biteT
     const P = new Path2D(); P.moveTo(L, ly); P.quadraticCurveTo(0, up, Rr, ry); P.quadraticCurveTo(Rr * .55, depth, (L + Rr) * .2, depth); P.quadraticCurveTo(L * .7, depth * .95, L, ly); P.closePath();
     c.fillStyle = '#3E0A16'; c.fill(P);
     c.save(); c.clip(P);
-    if (kind === 'yellT' || kind === 'biteT') { c.fillStyle = '#D9475E'; c.beginPath(); c.ellipse(0, depth * .95, (Rr - L) * .3, depth * .35, 0, 0, TAU); c.fill(); }
+    if (kind === 'yellT' || kind === 'roarT' || kind === 'biteT') { c.fillStyle = '#D9475E'; c.beginPath(); c.ellipse(0, depth * .95, (Rr - L) * .3, depth * .35, 0, 0, TAU); c.fill(); }
     // upper teeth row (follows the upper lip), lower row (open mouths / grin)
     const row = (yOff, hgt, n, lower) => {
       const P2 = new Path2D(); for (let i = 0; i <= 20; i++) { const u = i / 20, xx = lerp(L, Rr, u), yy = (1 - u) * (1 - u) * ly + 2 * u * (1 - u) * up + u * u * ry; i ? P2.lineTo(xx, yy + yOff) : P2.moveTo(xx, yy + yOff); }
@@ -229,7 +230,7 @@ window.FUF = (() => {
     else row(depth * .85, .07 * r, n - 2, true);
     c.restore();
     c.lineWidth = .048 * r; c.strokeStyle = INK; c.stroke(P);
-    folds(L, Rr, ly, ry);
+    if (kind !== 'roarT') folds(L, Rr, ly, ry);   // roarT: no smile folds
     c.lineWidth = .022 * r; c.beginPath(); c.arc((L + Rr) * .2, depth + .1 * r, .1 * r, 1.25, 1.9); c.stroke();   // chin line
     c.restore();
   }

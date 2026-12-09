@@ -33,7 +33,7 @@ window.TL = (() => {
     obj(c, id, x, y, r) { if (!on(c) || c.globalAlpha < .05) return; const [X, Y, s] = pt(c, x, y); fr.objects.push({ id, x: +X.toFixed(1), y: +Y.toFixed(1), r: +(r * s).toFixed(1), n: fr.n++ }); },
     // must_see registration (tools/must_see_check.mjs): the bbox of an object the viewer must see — local box (x0,y0)-(x1,y1)
     // in the current transform; call in draw order (a later box counts as covering an earlier one). id = the must_see id.
-    box(c, id, x0, y0, x1, y1) { if (on(c) && c.globalAlpha >= .05) fr.boxes.push([...box(c, x0, y0, x1, y1), String(id)]); },
+    box(c, id, x0, y0, x1, y1) { if (on(c) && c.globalAlpha >= .05) fr.boxes.push([...box(c, x0, y0, x1, y1), String(id), fr.n++]); },   // [5] = draw order (10.12: a board behind a ball no longer counts as covering it)
     // anything laid OVER the picture that is not ART.txt (badge, speech bubble, scoreboard, icon) — tools/overlay_check.mjs
     overlay(c, id, x0, y0, x1, y1) { if (on(c) && c.globalAlpha >= .05) fr.overlays.push([...box(c, x0, y0, x1, y1), String(id)]); },
     // a ball: call with the transform at the ball centre (local units = r); face = draw a face; key = everything that moves it
