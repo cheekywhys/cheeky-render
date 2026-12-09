@@ -64,13 +64,14 @@ window.KEYS = (() => {
   function dimLayer(c, k, a) { screen(c, k); c.fillStyle = `rgba(6,4,24,${a})`; c.fillRect(0, 0, 1920, 1080); }
   // ---------------- scoreboard for 32 (two columns, alphabetical) ----------------
   function board(c, k, out, o = {}) {
-    screen(c, k); const X = 1532, Wd = 372, top = 22, H = 1036;
+    // табло целиком внутри 5 % от краёв (LONG_RULES, checks_fix_1 08.12): справа до 1824, сверху/снизу 54..1026 (было X 1532, Wd 372, top 22)
+    screen(c, k); const X = 1534, Wd = 288, top = 56, H = 968, CW = 140;
     c.save(); c.fillStyle = 'rgba(8,8,32,.92)'; FRA.rrect(c, X, top, Wd, H, 24); c.fill(); c.strokeStyle = o.rim || 'rgba(46,242,224,.55)'; c.lineWidth = 3; FRA.rrect(c, X, top, Wd, H, 24); c.stroke();
     const left = ORDER.filter(id => !(id in out)).length;
-    c.save(); c.translate(X + Wd / 2, top + 54); const s = o.pop ? 1.15 : 1; c.scale(s, s); ARA.label(c, `LEFT: ${left}`, 0, 0, 56, { fill: o.pop ? '#FFD21A' : '#FFFFFF', glow: 'rgba(46,242,224,.35)' }); c.restore();
+    c.save(); c.translate(X + Wd / 2, top + 54); const s = o.pop ? 1.15 : 1; c.scale(s, s); ARA.label(c, `LEFT: ${left}`, 0, 0, 50, { fill: o.pop ? '#FFD21A' : '#FFFFFF', glow: 'rgba(46,242,224,.35)' }); c.restore();
     const y0 = top + 108, dy = (H - 118) / 16;
     ORDER.forEach((id, i) => {
-      const col = i < 16 ? 0 : 1, row = i % 16, x = X + 16 + col * 180, y = y0 + row * dy + dy / 2, fh = dy * .62, fw = fh * 1.5, u = id in out ? out[id] : 0;
+      const col = i < 16 ? 0 : 1, row = i % 16, x = X + 12 + col * CW, y = y0 + row * dy + dy / 2, fh = dy * .62, fw = fh * 1.5, u = id in out ? out[id] : 0;
       const hl = o.hl && o.hl.includes(id);
       c.save(); if (u > 0) c.globalAlpha *= 1 - .45 * u;
       if (o.glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, x + fw / 2, y, 0, fw, [[0, `rgba(255,230,120,${.35 * o.glow})`], [1, 'rgba(0,0,0,0)']]); c.fillRect(x - fw, y - fw, fw * 3, fw * 2); c.restore(); }
@@ -79,8 +80,8 @@ window.KEYS = (() => {
       if (u > 0) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${u})`; c.fillRect(x, y - fh / 2, fw, fh); c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(20,20,30,${.35 * u})`; c.fillRect(x, y - fh / 2, fw, fh); }
       c.restore(); c.strokeStyle = hl ? '#FFD21A' : 'rgba(255,255,255,.8)'; c.lineWidth = hl ? 4 : 2; FRA.rrect(c, x, y - fh / 2, fw, fh, 4); c.stroke();
       c.font = `900 ${Math.round(dy * .44)}px "Arial Black"`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = u > 0 ? 'rgb(150,150,160)' : hl ? '#FFD21A' : '#FFFFFF';
-      c.fillText(CLIB.CODE[id], x + fw + 12, y + 2); c.restore();
-      if (u > 0) { const x0 = x - 4, x1 = x + 162, h = dy * .36, s1 = ease.o(cl(u / .5)), s2 = ease.o(cl((u - .5) / .5));
+      c.fillText(CLIB.CODE[id], x + fw + 10, y + 2); c.restore();
+      if (u > 0) { const x0 = x - 4, x1 = x + CW - 8, h = dy * .36, s1 = ease.o(cl(u / .5)), s2 = ease.o(cl((u - .5) / .5));
         const old = u >= 1; c.save(); c.lineCap = 'round'; c.strokeStyle = old ? 'rgba(255,42,42,.55)' : '#FF2A2A'; c.lineWidth = old ? 3.5 : 6; if (!old) { c.shadowColor = 'rgba(255,0,0,.6)'; c.shadowBlur = 8; }
         c.beginPath(); c.moveTo(x0, y - h); c.lineTo(lerp(x0, x1, s1), lerp(y - h, y + h, s1)); c.stroke(); if (s2 > 0) { c.beginPath(); c.moveTo(x0, y + h); c.lineTo(lerp(x0, x1, s2), lerp(y + h, y - h, s2)); c.stroke(); } c.restore(); }
     });

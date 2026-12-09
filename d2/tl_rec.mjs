@@ -36,8 +36,16 @@ export function tlRecorder(fps) {
         texts: fr.map(f => f.texts), faces: heroes.map(hs => hs.map(h => [...h.face, h.id])),
         cameraScale: fr.map(f => f.cam), heroMotion,
         // objects[i]: the hero balls (hero: 1) + the action objects the scene reported with TL.obj — centre and radius, 1080×1920
-        objects: fr.map((f, i) => [...heroes[i].map(h => ({ id: h.id, x: h.c[0], y: h.c[1], r: h.r, hero: 1 })), ...(f.objects || [])]),
+        // (09.12) records carry n = draw order (d2/timeline.js): sorted by it, so a prop drawn UNDER a ball no longer counts as covering it
+        objects: fr.map((f, i) => { const a = [...heroes[i].map(h => ({ id: h.id, x: h.c[0], y: h.c[1], r: h.r, hero: 1, ...(h.n != null ? { n: h.n } : {}) })), ...(f.objects || [])];
+          return a.every(o => o.n != null) ? a.sort((p, q) => p.n - q.n) : a; }),
       };
+      // must_see / overlay registration (TL.box, TL.overlay, meta.mustSee) — written only when the scene uses them
+      if (fr.some(f => f.boxes && f.boxes.length)) out.boxes = fr.map(f => f.boxes || []);
+      if (fr.some(f => f.overlays && f.overlays.length)) out.overlays = fr.map(f => f.overlays || []);
+      if (meta.mustSee) out.mustSee = meta.mustSee;
+      // all balls with a face that are NOT heroes of the frame (small keeper behind a big kicker…) — must_see needs them too
+      out.balls = fr.map((f, i) => f.balls.filter(b => b.face && !heroes[i].includes(b)).map(b => ({ id: b.id, x: b.c[0], y: b.c[1], r: b.r, face: b.face })));
       writeFileSync(path, JSON.stringify(out));
       return out;
     },

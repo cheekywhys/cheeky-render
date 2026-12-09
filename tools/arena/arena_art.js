@@ -119,23 +119,24 @@ window.ARA = (() => {
   }
   // scoreboard: order = ids, out[id] = time eliminated (or undefined), t = now, left = number shown, pop = 0..1 bump
   function scoreboard(c, ids, out, t, o = {}) {
-    const X = 1548, Wd = 356, top = 28;
+    // целиком внутри 5 % от краёв (LONG_RULES, checks_fix_1 08.12): x ≤ 1824, y 54..1026 (было X 1548, Wd 356, top 28, H 1024)
+    const X = 1534, Wd = 290, top = 56, HB = 968;
     c.save(); c.globalAlpha = o.alpha ?? 1;
-    c.fillStyle = 'rgba(8,8,32,.72)'; FRA.rrect(c, X, top, Wd, 1024, 26); c.fill(); c.strokeStyle = 'rgba(46,242,224,.55)'; c.lineWidth = 3; FRA.rrect(c, X, top, Wd, 1024, 26); c.stroke();
+    c.fillStyle = 'rgba(8,8,32,.72)'; FRA.rrect(c, X, top, Wd, HB, 26); c.fill(); c.strokeStyle = 'rgba(46,242,224,.55)'; c.lineWidth = 3; FRA.rrect(c, X, top, Wd, HB, 26); c.stroke();
     const left = ids.filter(id => !(out[id] != null && t >= out[id])).length, lastOut = Math.max(-1, ...ids.map(id => out[id] != null && t >= out[id] ? out[id] : -1));
     const pop = lastOut > 0 ? Math.max(0, 1 - (t - lastOut) / .5) : 0;
     c.save(); c.translate(X + Wd / 2, top + 66); c.scale(1 + .22 * ease.o(pop) * (pop > .7 ? (1 - pop) / .3 : 1), 1 + .22 * ease.o(pop) * (pop > .7 ? (1 - pop) / .3 : 1));
-    label(c, `LEFT: ${left}`, 0, 0, 62, { fill: pop > .3 ? '#FFD21A' : '#FFFFFF', glow: 'rgba(46,242,224,.35)' }); c.restore();
-    const y0 = top + 136, dy = (1024 - 150) / ids.length;
+    label(c, `LEFT: ${left}`, 0, 0, 48, { fill: pop > .3 ? '#FFD21A' : '#FFFFFF', glow: 'rgba(46,242,224,.35)' }); c.restore();
+    const y0 = top + 120, dy = (HB - 134) / ids.length;
     ids.forEach((id, i) => {
-      const y = y0 + i * dy + dy / 2, te = out[id], u = te != null ? cl((t - te) / .8) : 0, fh = dy * .62, fw = fh * 1.5, fx = X + 22;
+      const y = y0 + i * dy + dy / 2, te = out[id], u = te != null ? cl((t - te) / .8) : 0, fh = dy * .62, fw = fh * 1.5, fx = X + 18;
       c.save(); if (u > 0) c.globalAlpha *= 1 - .45 * u;
       c.save(); FRA.rrect(c, fx, y - fh / 2, fw, fh, 5); c.clip(); const aw = fh * FUA.ASP[id];
       FUA.FLAG[id](c, fx + fw / 2 - Math.max(aw, fw) / 2, y - fh / 2, Math.max(aw, fw), fh, {});
       if (u > 0) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${u})`; c.fillRect(fx, y - fh / 2, fw, fh); c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(20,20,30,${.35 * u})`; c.fillRect(fx, y - fh / 2, fw, fh); }
       c.restore(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; FRA.rrect(c, fx, y - fh / 2, fw, fh, 5); c.stroke();
       c.font = `900 ${Math.round(dy * .42)}px "Arial Black"`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = u > 0 ? `rgb(${lerp(255, 150, u)},${lerp(255, 150, u)},${lerp(255, 160, u)})` : '#FFFFFF';
-      c.fillText(NAME[id], fx + fw + 16, y + 2); if (window.TL) TL.text(c, NAME[id], fx + fw + 16, y - dy * .25, fx + fw + 16 + c.measureText(NAME[id]).width, y + dy * .25);
+      c.fillText(NAME[id], fx + fw + 12, y + 2); if (window.TL) TL.text(c, NAME[id], fx + fw + 12, y - dy * .25, fx + fw + 12 + c.measureText(NAME[id]).width, y + dy * .25);
       c.restore();
       if (u > 0) {   // the red X draws itself: first stroke .0–.4, second .4–.8 (of 0.8 s), over flag + name
         const x0 = fx - 6, x1 = X + Wd - 26, h = dy * .42, s1 = ease.o(cl(u / .5)), s2 = ease.o(cl((u - .5) / .5));

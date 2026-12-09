@@ -599,19 +599,19 @@ window.LRS = (() => {
     c.save(); c.globalAlpha = 1 - v; c.translate(x, y); const s2 = ease.back ? ease.back(u) * (1 + .025 * sin(t * 5)) : 1; c.scale(s2, s2); ARA.label(c, s, 0, 0, size, o); c.restore();
   }
   function captions(c, t) {
-    if (t < 3.05) { const u = seg(t, 2.55, 3.05); c.save(); c.globalAlpha = 1 - u; c.translate(768, 70); const p = (1 + .03 * sin(t * 5)) * (1 - .2 * ease.i(u)); c.scale(p, p);
+    if (t < 3.05) { const u = seg(t, 2.55, 3.05); c.save(); c.globalAlpha = 1 - u; c.translate(768, 100); const p = (1 + .03 * sin(t * 5)) * (1 - .2 * ease.i(u)); c.scale(p, p);
       ARA.label(c, '32 COUNTRIES. 1 SURVIVOR.', 0, 0, 72, { fill: '#FFFFFF', glow: 'rgba(46,242,224,.45)' }); c.restore(); }
     if (t > 4.5 && t < 9) { const u = seg(t, 4.5, 4.85), v = seg(t, 8.6, 9); c.save(); c.globalAlpha = 1 - v; c.translate(1040, 110); const s = ease.back(u); c.scale(s, s);
       ARA.label(c, 'PICK YOUR COUNTRY!', 0, 0, 72, { fill: '#FFD21A', glow: 'rgba(255,210,30,.45)' });
       c.strokeStyle = '#FFD21A'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(300, 46); c.quadraticCurveTo(400, 86, 430, 160); c.stroke(); c.fillStyle = '#FFD21A'; c.beginPath(); c.moveTo(410, 175); c.lineTo(452, 190); c.lineTo(450, 140); c.closePath(); c.fill(); c.restore(); }
-    cap(c, 'ROUND 2: 2 GAPS!', 768, 110, 92, { fill: '#FFB040', glow: 'rgba(255,138,30,.55)' }, t, 207.2, 212.2);
-    cap(c, 'AFTER YOU!', 768, 96, 70, { fill: '#FFFFFF', glow: 'rgba(255,138,30,.4)' }, t, 321.9, 323.4, .25);
-    cap(c, 'ROUND 3: SPIKES!', 768, 110, 92, { fill: '#FF6FA8', glow: 'rgba(255,60,122,.55)' }, t, 332.0, 337.8);
-    cap(c, 'SEMI-FINAL:', 768, 92, 72, { fill: '#FFB040', glow: 'rgba(255,138,30,.5)' }, t, 429.0, 434.6);
-    cap(c, 'THE FLOOR FALLS!', 768, 172, 86, { fill: '#FFFFFF', glow: 'rgba(255,138,30,.45)' }, t, 429.3, 434.6);
-    cap(c, 'FINAL', 768, 92, 92, { fill: '#FFD21A', glow: 'rgba(255,210,30,.55)' }, t, 493.4, 499.4);
-    cap(c, 'JAPAN vs VATICAN', 768, 186, 74, { fill: '#FFFFFF', glow: 'rgba(255,210,30,.4)' }, t, 493.8, 499.4);
-    cap(c, 'VATICAN WINS!', 768, 110, 110, { fill: '#FFD21A', glow: 'rgba(255,210,30,.55)' }, t, 523.2, 529.4, .5);
+    cap(c, 'ROUND 2: 2 GAPS!', 768, 115, 92, { fill: '#FFB040', glow: 'rgba(255,138,30,.55)' }, t, 207.2, 212.2);
+    cap(c, 'AFTER YOU!', 768, 102, 70, { fill: '#FFFFFF', glow: 'rgba(255,138,30,.4)' }, t, 321.9, 323.4, .25);
+    cap(c, 'ROUND 3: SPIKES!', 768, 115, 92, { fill: '#FF6FA8', glow: 'rgba(255,60,122,.55)' }, t, 332.0, 337.8);
+    cap(c, 'SEMI-FINAL:', 768, 101, 72, { fill: '#FFB040', glow: 'rgba(255,138,30,.5)' }, t, 429.0, 434.6);
+    cap(c, 'THE FLOOR FALLS!', 768, 181, 86, { fill: '#FFFFFF', glow: 'rgba(255,138,30,.45)' }, t, 429.3, 434.6);
+    cap(c, 'FINAL', 768, 112, 92, { fill: '#FFD21A', glow: 'rgba(255,210,30,.55)' }, t, 493.4, 499.4);
+    cap(c, 'JAPAN vs VATICAN', 768, 206, 74, { fill: '#FFFFFF', glow: 'rgba(255,210,30,.4)' }, t, 493.8, 499.4);
+    cap(c, 'VATICAN WINS!', 768, 124, 110, { fill: '#FFD21A', glow: 'rgba(255,210,30,.55)' }, t, 523.2, 529.4, .5);
   }
   function meta() {
     const stages = [['sumo', SUMO], ['hang', HANG], ['swiss', SWISS], ['queue', QUEUE], ['pray', PRAY], ['final', F]].map(([name, S]) => ({ name, t0: S.t0, t1: Math.min(S.t1, cfg.dur) }));
@@ -624,7 +624,8 @@ window.LRS = (() => {
   // camera check (tools/arena/camera_check.mjs): the camera, the shot in charge, the on-screen box of the balls still in play
   function camDbg(t) { const c = cam(t); let tag = 'hook'; for (const s of SHOTS) { if (s.t > t) break; tag = s.tag; }
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0; for (const id of P.ids) { const s = bs(id, t); if (!s || s[6] === 2) continue; const r = rad(id) * s[2]; n++; x0 = Math.min(x0, s[0] - r); x1 = Math.max(x1, s[0] + r); y0 = Math.min(y0, s[1] - r); y1 = Math.max(y1, s[1] + r); }
-    return { t, z: c.z, tag, n, h: n ? (y1 - y0) * c.z / 1080 : 0, w: n ? (x1 - x0) * c.z / 1536 : 0 }; }
+    const X = x => 768 + (x - c.x) * c.z + (c.sx || 0), Y = y => 540 + (y - c.y) * c.z + (c.sy || 0);   // screen 1920×1080 (as in draw)
+    return { t, z: c.z, tag, n, h: n ? (y1 - y0) * c.z / 1080 : 0, w: n ? (x1 - x0) * c.z / 1536 : 0, box: n ? [X(x0), Y(y0), X(x1), Y(y1)].map(v => Math.round(v)) : null }; }
   return { setData, draw, cam, camDbg, bs, meta, ORDER, shots: () => SHOTS, groups: () => GROUPS, clashes: () => CLASH, nearMiss: () => NM, peeks: () => PEEK };
 })();
 window.SCENE = window.LRS;
