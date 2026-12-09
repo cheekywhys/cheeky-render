@@ -81,8 +81,8 @@ window.FSR = (() => {
     if (t >= 36.0) over[A] = { mouth: talkMouth(A, t, 'smugP'), arms: 'pose', b: { sy: 1 + .04 * sin(t * 6), sx: 1 - .03 * sin(t * 6) } };
     if (t >= 36.6) over[B] = { mouth: talkMouth(B, t, 'grinT'), arms: 'cheer' };
     if (t < 8.6) { // spotlit in the seat: the stand draws it, we override the face
-      if (t >= 3.6) over[A] = { mouth: talkMouth(A, t, 'gaspP'), b: { wide: 1, air: t < 4.4 ? SA.r * .9 * sin(PI * seg(t, 3.6, 4.4)) : 0 }, arms: t < 5 ? 'cheer' : 'wave', look: [0, -.5] };
-      if (t >= 7.0) over[B] = { mouth: talkMouth(B, t, 'wheeP'), b: { wide: 1, air: t < 7.8 ? SB.r * .9 * sin(PI * seg(t, 7.0, 7.8)) : 0 }, arms: 'wave2', look: [0, -.5] };
+      if (t >= 3.6) over[A] = { mouth: talkMouth(A, t, 'gaspP'), b: { wide: 1, air: t < 4.4 ? SA.r * .9 * sin(PI * seg(t, 3.6, 4.4)) : t < 5.3 ? SA.r * .35 * abs(sin((t - 4.4) * 7)) : 0, rot: t > 4.4 && t < 5.3 ? .12 * sin(t * 9) : 0 }, arms: t < 5 ? 'cheer' : 'wave', look: [0, -.5] };
+      if (t >= 7.0) over[B] = { mouth: talkMouth(B, t, 'wheeP'), b: { wide: 1, air: t < 7.8 ? SB.r * .9 * sin(PI * seg(t, 7.0, 7.8)) : t < 8.6 ? SB.r * .35 * abs(sin((t - 7.8) * 7)) : 0, rot: t > 7.8 ? .12 * sin(t * 9) : 0 }, arms: 'wave2', look: [0, -.5] };
     }
     H.stands(c, t, { done, away, mood, focus, jump, over, sway });
     // --- the machine ---
