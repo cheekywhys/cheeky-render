@@ -25,7 +25,7 @@ if (await p.evaluate('window.ready') === 'fail') { console.log('page failed'); p
 const END = await p.evaluate('SCENE.END'), MAXS = +process.env.MAX_SECONDS || 0;   // MAX_SECONDS: test runs render only the first N s
 const N = Math.round((MAXS > 0 ? Math.min(MAXS, END) : END) * FPS), DUR = N / FPS;
 console.log(`page ready in ${Date.now() - t0} ms; ${N} frames, ${DUR.toFixed(3)} s (end ${END})`);
-const tl = tlRecorder(FPS);
+const tl = tlRecorder(FPS, { w: 1920, h: 1080 });
 if (TLO) {
   for (let i = 0; i < N; i++) { await tl.begin(p, 480 / 1920); await p.evaluate(T => window.frame(T, 480), i / FPS); await tl.take(p); }
   tl.write(`${outDir}/timeline.json`, await p.evaluate('TL.meta()'));

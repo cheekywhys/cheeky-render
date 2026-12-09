@@ -28,6 +28,11 @@ function join_(outDir, dirs) {   // chunk dirs (draft_silent.mp4 + timeline.json
     if (r.status) throw new Error('concat failed'); }
   const T = dirs.map(d => JSON.parse(readFileSync(join(d, 'timeline.json'), 'utf8'))), cat = k => T.flatMap(x => x[k] || []);
   const m = { ...T[0], frames: T.reduce((s, x) => s + x.frames, 0), texts: cat('texts'), faces: cat('faces'), cameraScale: cat('cameraScale'), heroMotion: cat('heroMotion'), objects: cat('objects') };
+  for (const k of ['balls', 'boxes', 'overlays']) if (T.some(x => x[k])) m[k] = T.flatMap(x => x[k] || Array(x.frames).fill([]));
+  if (T.some(x => x.faceLog)) {   // stop-list p.10: shift every chunk's runs by its first frame, join a run cut by the chunk border
+    const log = {}; let off = 0; for (const x of T) { for (const [id, runs] of Object.entries(x.faceLog || {})) { const L = log[id] = log[id] || [];
+      for (const r of runs) { const q = [r[0] + off, r[1] + off, r[2], r[3], r[4]], p = L.at(-1); if (p && p[1] === q[0] && p[2] === q[2] && p[3] === q[3]) { p[1] = q[1]; p[4] = Math.max(p[4], q[4]); } else L.push(q); } }
+      off += x.frames; } m.faceLog = log; m.faceSize = T.find(x => x.faceSize).faceSize; }
   writeFileSync(join(outDir, 'timeline.json'), JSON.stringify(m));
   if (!DRY) sheet(outDir); return m;
 }

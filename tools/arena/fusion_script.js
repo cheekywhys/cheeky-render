@@ -78,7 +78,7 @@ window.FSCRIPT = (() => {
 
     R(5, 'MY', 'LR', 'N5', 'MALIBERIA', true, [
       ['both', [['EARTH', 'Malaysia and Liberia… stripes everywhere!', 'Малайзия и Либерия… одни полоски!']]],
-      ['jumpcaps', [['MY', 'Fourteen stripes!', 'Четырнадцать полос!'], ['LR', 'Eleven! And a star!', 'Одиннадцать! И звезда!']]],
+      ['jumpcaps', [['MY', 'We have fourteen stripes!', 'У нас четырнадцать полос!'], ['LR', 'Eleven! And a star!', 'Одиннадцать! И звезда!']]],
       ['lever', [['EARTH', "Let's fuse!", 'Сливаем!']]],
       ['flash', []],
       ['birth', [['N5', 'Stripes AND a moon!', 'Полоски И луна!']]],
@@ -118,7 +118,7 @@ window.FSCRIPT = (() => {
 
     R(8, 'NO', 'SE', 'N8', 'NORWEDEN', false, [   // = the probe (tools/arena/scene_fusion_r8.js), the same lines
       ['search', [['EARTH', "Who's next? Spotlight… go!", 'Кто следующий? Прожектор… давай!'], ['US', 'Pick me!', 'Выбери меня!']]],
-      ['pickA', [['NO', 'Me?! Ja!', 'Я?! Да!'], ['EARTH', 'Norway!', 'Норвегия!'], ['IT', 'Not me…', 'Не я…']]],
+      ['pickA', [['NO', 'Who, me?! Ja!', 'Кто, я?! Да!'], ['EARTH', 'Norway!', 'Норвегия!'], ['IT', 'Not me…', 'Не я…']]],
       ['searchB', []],
       ['pickB', [['SE', 'Finally!', 'Наконец-то!'], ['EARTH', 'And… Sweden!', 'И… Швеция!']]],
       ['jump', [['NO', 'Wheee!', 'Уи-и-и!']]],
@@ -164,7 +164,7 @@ window.FSCRIPT = (() => {
       ['jump', [['EARTH', 'Say hello!', 'Поздоровайтесь!']]],
       ['stage', [['CROWD', 'Say something!', 'Скажите что-нибудь!']], { quiet: true }],
       ['caps', [['EARTH', 'Any last words?', 'Последние слова?']]],
-      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', '…Joo.', '…Ага.'], ['IT', 'Finally, a word!', 'Наконец-то слово!']], { quiet: true }],
+      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', 'Joo joo!', 'Ага-ага!'], ['IT', 'Finally, a word!', 'Наконец-то слово!']], { quiet: true }],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],
       ['count', []],
       ['flash', []],
@@ -216,7 +216,7 @@ window.FSCRIPT = (() => {
       ['pickA', [['BR', 'Olé olé!', 'Оле-оле!', 'Oh-lay, oh-lay!'], ['EARTH', 'Brazil!', 'Бразилия!']]],
       ['searchB', []],
       ['pickB', [['AR', 'Vamos!', 'Вамос!'], ['EARTH', 'Argentina!', 'Аргентина!']]],
-      ['jump', [['CROWD', 'GOOOAL!', 'ГО-О-ОЛ!']]],
+      ['jump', [['CROWD', 'GOAL! GOAL!', 'ГОЛ! ГОЛ!']]],
       ['stage', [['BR', 'My ball!', 'Мой мяч!'], ['AR', 'My goal!', 'Мой гол!']]],
       ['caps', []],
       ['glass', [['EARTH', 'No football inside!', 'В машине без футбола!'], ['BR', 'Just one kick!', 'Один удар!']]],
@@ -233,7 +233,7 @@ window.FSCRIPT = (() => {
       ['searchB', []],
       ['pickB', [['FR', 'Oh là là!', 'О-ля-ля!', 'Oh la la!'], ['EARTH', 'France!', 'Франция!']]],
       ['jump', []],
-      ['stage', [['GB', 'Tea?', 'Чаю?'], ['FR', 'Non! Croissant!', 'Нон! Круассан!'], ['GB', 'Your food is too fancy.', 'У тебя еда слишком модная.'], ['FR', 'Your food is… beige.', 'А у тебя… бежевая.'], ['CROWD', 'Ooooh!', 'У-у-у!']]],
+      ['stage', [['GB', 'Tea, anyone?', 'Кому чаю?'], ['FR', 'Non! Croissant!', 'Нон! Круассан!'], ['GB', 'Your food is too fancy.', 'У тебя еда слишком модная.'], ['FR', 'Your food is… beige.', 'А у тебя… бежевая.'], ['CROWD', 'Ooooh!', 'У-у-у!']]],
       ['caps', []],
       ['glass', [['GB', '…Not bad.', '…Неплохо.'], ['FR', '…Pas mal.', '…Неплохо.', 'Pah mal.']]],
       ['lever', [['EARTH', 'Maximum power!', 'Максимальная мощность!']]],
@@ -241,7 +241,7 @@ window.FSCRIPT = (() => {
       ['flash', [], { big: true }],
       ['birth', [['N16', 'Frangland! Tea AND croissants!', 'Франгландия! Чай И круассаны!']]],
       ['fact', [['EARTH', 'Frangland! 136 million people!', 'Франгландия! 136 миллионов!', 'Frangland! One hundred thirty-six million people!']]],
-      ['back', [['EARTH', 'Sixteen new countries!', 'Шестнадцать новых стран!'], ['GB', 'Our kid!', 'Наш ребёнок!'], ['FR', 'Notre enfant!', 'Наш ребёнок!', 'Notre enfant!']]]]),
+      ['back', [['EARTH', 'Sixteen new countries!', 'Шестнадцать новых стран!'], ['GB', "That's our kid!", 'Это наш ребёнок!'], ['FR', 'Notre enfant!', 'Наш ребёнок!', 'Notre enfant!']]]]),
 
     { kind: 'bow', phases: [
       ['bow', [['EARTH', 'Give them a hand!', 'Аплодисменты!'], ['CROWD', 'Bravo! Bravo!', 'Браво! Браво!'], ['N1', 'Hello!', 'Привет!'], ['N7', "G'day!", 'Здорово!'],

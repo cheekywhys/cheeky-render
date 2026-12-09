@@ -9,7 +9,10 @@
 // null = no hero in the frame). Hero = the balls with a face whose radius is ≥ 0.6 × the biggest one in the frame.
 import { writeFileSync } from 'node:fs';
 
-export function tlRecorder(fps) {
+// faceLog (09.12, stop-list p.10 ЛИЦА): { <ball id>: [[first frame, end frame (excl.), mouth, eyes, max radius], …] } — runs of frames where the ball
+// is on screen (centre inside the reference frame ± r) with the same mouth and eye state; only balls whose drawing reports a mouth (FUF / FRA).
+// size = the reference frame of the boxes: 1080×1920 (vertical, default) or { w: 1920, h: 1080 } (16:9 renderers).
+export function tlRecorder(fps, size = { w: 1080, h: 1920 }) {
   const fr = [];
   return {
     begin: (page, ks) => page.evaluate(k => window.TL && TL.begin(k), ks),
@@ -44,8 +47,18 @@ export function tlRecorder(fps) {
       if (fr.some(f => f.boxes && f.boxes.length)) out.boxes = fr.map(f => f.boxes || []);
       if (fr.some(f => f.overlays && f.overlays.length)) out.overlays = fr.map(f => f.overlays || []);
       if (meta.mustSee) out.mustSee = meta.mustSee;
+      if (meta.speech) out.speech = meta.speech;   // [{who, start, end}] voice lines — stop-list p.10 (an open mouth only while speaking)
       // all balls with a face that are NOT heroes of the frame (small keeper behind a big kicker…) — must_see needs them too
       out.balls = fr.map((f, i) => f.balls.filter(b => b.face && !heroes[i].includes(b)).map(b => ({ id: b.id, x: b.c[0], y: b.c[1], r: b.r, face: b.face })));
+      if (fr.some(f => f.balls.some(b => b.m != null))) {
+        const log = {}, open = {};
+        fr.forEach((f, i) => { const seen = new Set();
+          for (const b of f.balls) { if (!b.face || b.m == null || seen.has(b.id)) continue;
+            if (b.c[0] < -b.r || b.c[0] > size.w + b.r || b.c[1] < -b.r || b.c[1] > size.h + b.r) continue; seen.add(b.id);
+            const L = log[b.id] = log[b.id] || [], s = open[b.id];
+            if (s && s[1] === i && s[2] === b.m && s[3] === (b.e || '')) { s[1] = i + 1; s[4] = Math.max(s[4], Math.round(b.r)); }
+            else { const n = [i, i + 1, b.m, b.e || '', Math.round(b.r)]; L.push(n); open[b.id] = n; } } });
+        out.faceLog = log; out.faceSize = size; }
       writeFileSync(path, JSON.stringify(out));
       return out;
     },

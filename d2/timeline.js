@@ -2,7 +2,8 @@
 // Any scene page loads it right after art.js and calls TL.setCanvas(<the output canvas>) (drawing on other canvases — measuring
 // copies, offscreen layers — is then not recorded). Shared drawing code reports into it on its own:
 //   ART.txt                        → TL.text (bbox of every caption / header name, skipped when globalAlpha < .05)
-//   ART.ball, FUF.ball, FRA.ball, LIFE.ball → TL.ball (screen centre, radius, face bbox, a state key for «is the hero moving»)
+//   ART.ball, FUF.ball, FRA.ball, LIFE.ball → TL.ball (screen centre, radius, face bbox, a state key for «is the hero moving»;
+//     FUF / FRA also the kind of mouth and the eye state (brow + wide / happy / dizzy / squint, blinks not counted) → stop-list p.10 ЛИЦА)
 // The scene itself: TL.cam(scale) once per frame (camera zoom, must stay ≥ 1.00); TL.obj(c, id, x, y, r) for every object of an
 // action the viewer must make out (flying symbols, props: centre + radius in the current transform — stop-list p.4 speed / visibility);
 // TL.setMeta({ end, cuts:[s], actions:[{start,end,name}], effects:[{start,end,name}], firstEvent, title:{present,required},
@@ -38,7 +39,8 @@ window.TL = (() => {
     // a ball: call with the transform at the ball centre (local units = r); face = draw a face; key = everything that moves it
     ball(c, o) {
       if (!on(c)) return; const [cx, cy, s] = pt(c, 0, 0);
-      fr.balls.push({ id: o.id, c: [+cx.toFixed(2), +cy.toFixed(2)], r: +(o.r * s).toFixed(2), face: o.face ? box(c, -.58 * o.r, -.46 * o.r, .58 * o.r, .66 * o.r) : null, key: o.key, n: fr.n++ });
+      fr.balls.push({ id: o.id, c: [+cx.toFixed(2), +cy.toFixed(2)], r: +(o.r * s).toFixed(2), face: o.face ? box(c, -.58 * o.r, -.46 * o.r, .58 * o.r, .66 * o.r) : null, key: o.key, n: fr.n++,
+        ...(o.mouth != null ? { m: String(o.mouth) } : {}), ...(o.eyes != null ? { e: String(o.eyes) } : {}) });   // stop-list p.10 ЛИЦА (09.12): kind of mouth + eye state
     },
   };
 })();

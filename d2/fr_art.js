@@ -436,7 +436,7 @@ window.FRA = (() => {
     if (b.shadow !== 0) { c.save(); c.globalAlpha = b.shadow ?? 1; const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * .95); g.addColorStop(0, 'rgba(10,10,40,.45)'); g.addColorStop(1, 'rgba(10,10,40,0)'); c.fillStyle = g; c.save(); c.translate(b.x, b.y); c.scale(1, .2); c.translate(-b.x, -b.y); c.beginPath(); c.arc(b.x, b.y, r * .95, 0, TAU); c.fill(); c.restore(); c.restore(); }
     c.save(); c.translate(b.x, b.y - (b.air || 0)); c.rotate(rot); c.scale(sx, sy); c.translate(0, -r);
     if (window.TL) TL.ball(c, { id: b.id, r, face: true, key: [b.x, b.y - (b.air || 0), r, sx, sy, rot, look[0], look[1], ...(b.jit || [0, 0]), b.lid || 0, b.eye || 1, b.mouthK ?? 1,
-      /lick|chew|wobble|bite/.test(b.mouth || '') ? b.t : 0, b.tear || 0, b.fear || 0, b.pale || 0].map(v => +(+v || 0).toFixed(4)).join(',') + (b.mouth || '') });
+      /lick|chew|wobble|bite/.test(b.mouth || '') ? b.t : 0, b.tear || 0, b.fear || 0, b.pale || 0].map(v => +(+v || 0).toFixed(4)).join(',') + (b.mouth || ''), mouth: b.mouth || '', eyes: [b.brow || '', (b.eye || 1) > 1.05 ? 'wide' : '', b.fear ? 'fear' : '', b.tear ? 'tear' : ''].join('|') });
     if (window.FR_GEO) {   // safe-zone check: the ball's screen bbox + face points (canvas px; the check divides by the draw scale)
       const m = c.getTransform(), P = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
       const ring = Array.from({ length: 16 }, (_, i) => P(Math.cos(i / 16 * TAU) * r, Math.sin(i / 16 * TAU) * r)), xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);

@@ -33,7 +33,7 @@ window.KEYS = (() => {
   const abs = Math.abs;
   function ball(c, id, x, y, r, t, o = {}) {
     const f = CLIB.outfit(id, t), props = [...(f.props || [])]; if (o.arms) props.push(arms(o.arms, t + (o.ph || 0), o));
-    FUF.ball(c, Object.assign({ id, x, y, r, t: t + (o.ph || 0), look: o.look || [0, 0], mouth: o.mouth || f.mouth, brow: o.brow || f.brow, mouthY: f.mouthY || 0,
+    FUF.ball(c, Object.assign({ id, x, y, r, t: t + (o.ph || 0), look: o.look || [0, 0], mouth: o.mouth || f.mouth, ...(window.MOUTH_FILTER ? window.MOUTH_FILTER(id, o.mouth || f.mouth, t, o, c, x, y - (o.b && o.b.air || 0) - r, r) : {}), brow: o.brow || f.brow, mouthY: f.mouthY || 0,
       under: f.under || [], over: o.noHat ? [] : (f.over || []), props, shadow: o.shadow ?? .7 }, o.b || {}));
   }
   // the stands: every seated country (except `away`), looking at `focus`, with a crowd mood: calm | gasp | laugh | clap | cheer
@@ -53,15 +53,15 @@ window.KEYS = (() => {
       const bp = 2.6 + 1.8 * h, bu = (t + ph * 3) % bp, lid = bu < .14 ? sin(bu / .14 * Math.PI) : 0;
       b = Object.assign({ sy: 1 + .03 * sin(t * 2.3 + ph), sx: 1 - .022 * sin(t * 2.3 + ph), lid, rot: sway ? sway * sin(t * Math.PI / .8) : 0 }, b);
       look[0] += .12 * sin(t * .9 + ph * 2); look[1] += .08 * cos(t * .7 + ph);
-      const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra });
+      const q = ov[id] || {}; ball(c, id, S.x, S.y, S.r, t, { ph, look: q.look || look, mouth: q.mouth || mouth, arms: q.arms !== undefined ? q.arms : arm, brow: q.brow, b: Object.assign({}, b, q.b || {}), shadow: .5, extra: q.extra, st: 1 });
       // badge of the «child» on the seat beside the parent (fix2: the parents stay in the hall)
       const k = PAIRS.findIndex(p => p.includes(id)); if (k >= 0 && k < done) F.badge(c, S.x + S.r * (S.side ? -1.05 : 1.05), S.y - S.r * .25, S.r * .34, F.FUSED[k].id); }
   }
   function gallery(c, t, n, o = {}) {   // pedestals 1…n filled with the new countries; o.hero = { i, arms, mouth, wink } (fix1: the newest one waves and winks)
     for (let i = 0; i < n; i++) { if (o.skip === i) continue; const P = F.PED[i], id = F.FUSED[i].id;
-      if (o.hero && o.hero.i === i) { const hh = o.hero; ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .3], mouth: hh.mouth || 'wheeP', arms: hh.arms || 'wave', shadow: 0, b: { lidR: hh.wink ? 1 : 0, sy: 1 + .05 * sin(t * 5), sx: 1 - .04 * sin(t * 5) } }); continue; }
+      if (o.hero && o.hero.i === i) { const hh = o.hero; ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .3], mouth: hh.mouth || 'wheeP', arms: hh.arms || 'wave', shadow: 0, gal: 1, b: { lidR: hh.wink ? 1 : 0, sy: 1 + .05 * sin(t * 5), sx: 1 - .04 * sin(t * 5) } }); continue; }
       c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, P.x, P.y, 0, 50, [[0, 'rgba(255,200,255,.5)'], [1, 'rgba(255,200,255,0)']]); c.beginPath(); c.ellipse(P.x, P.y, 50, 16, 0, 0, TAU); c.fill(); c.restore();
-      ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .4], mouth: i % 3 ? 'grinT' : 'smugP', shadow: 0 }); }
+      ball(c, id, P.x, P.y + 4, 29, t, { ph: i * 1.3, look: [0, .4], mouth: i % 3 ? 'grinT' : 'smugP', shadow: 0, gal: 1 }); }
   }
   function earthAtPodium(c, t, o = {}) { const x = F.PODIUM.x, y = 768, r = 72;
     F.earth(c, Object.assign({ x, y, r, t, look: [.6, -.2] }, o));

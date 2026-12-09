@@ -15,7 +15,8 @@ window.FUF = (() => {
     if (window.FU_KEY && b.measure && !b.keyMode) measure(b);
     if (b.shadow !== 0 && !b.keyMode) { c.save(); c.globalAlpha = (b.shadow ?? 1) * cl(1 - (b.air || 0) / (r * 3)); const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * .95); g.addColorStop(0, 'rgba(5,0,15,.5)'); g.addColorStop(1, 'rgba(5,0,15,0)'); c.fillStyle = g; c.translate(b.x, b.y); c.scale(1, .2); c.beginPath(); c.arc(0, 0, r * .95, 0, TAU); c.fill(); c.restore(); }
     c.save(); c.translate(b.x, b.y - (b.air || 0)); c.rotate(rot); c.scale(sx, sy); c.translate(0, -r);
-    if (window.TL && !b.keyMode) TL.ball(c, { id: b.id, r, face: !b.noFace, key: [b.x, b.y - (b.air || 0), r, sx, sy, rot, look[0], look[1], ...(b.jit || [0, 0]), b.lid || 0, b.lidL ?? -1, b.lidR ?? -1, b.mouthK ?? 1, b.mt ?? 0].map(v => +(+v || 0).toFixed(4)).join(',') + (b.mouth || '') });
+    if (window.TL && !b.keyMode) TL.ball(c, { id: b.id, r, face: !b.noFace, key: [b.x, b.y - (b.air || 0), r, sx, sy, rot, look[0], look[1], ...(b.jit || [0, 0]), b.lid || 0, b.lidL ?? -1, b.lidR ?? -1, b.mouthK ?? 1, b.mt ?? 0].map(v => +(+v || 0).toFixed(4)).join(',') + (b.mouth || ''),
+      mouth: b.noFace ? null : b.mouth || '', eyes: b.noFace ? null : [b.brow || '', b.wide ? 'wide' : '', b.happy ? 'happy' : '', b.dizzy ? 'dizzy' : '', (b.squint || 0) > .3 ? 'squint' : ''].join('|') });
     if (window.FU_GEO && !b.keyMode) { const m = c.getTransform(), P = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
       window.FU_GEO.push({ id: b.id, c: P(0, 0), r: r * Math.hypot(m.a, m.b), face: b.noFace ? [] : [P(-.3 * r, -.12 * r), P(.3 * r, -.12 * r), P(0, .45 * r)] }); }
     for (const pr of b.under || []) pr(c, r, b);

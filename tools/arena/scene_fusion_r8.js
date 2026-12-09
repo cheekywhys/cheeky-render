@@ -185,7 +185,8 @@ window.FSR = (() => {
         act(13.8, 15.9, 'into the capsules'), act(16.0, 19.0, 'knock + glass faces'), act(19.8, 22.0, 'Earth to the lever'), act(22.2, 24.5, 'lever stuck, Earth hangs'),
         act(24.2, 27.2, 'hum + 3-2-1'), act(27.2, 29.2, 'flash + birth'), act(28.6, 31.5, 'crowd jumps'), act(31.2, 36.0, 'fact + rate it + argument'), act(33.8, 35.6, 'fly to the gallery'), act(34.0, 37.2, 'parents back + badges')],
       effects: [{ start: 27.2, end: 28.2, name: 'flash' }, { start: 27.3, end: 29.8, name: 'smoke' }, { start: .3, end: 8.6, name: 'dim + spotlights' }],
-      mustSee: [{ id: 'NO', from: 3.6, to: 15.8 }, { id: 'SE', from: 7.0, to: 15.8 }, { id: 'EARTH', from: 19.8, to: 24.5 }, { id: 'lever', from: 22.2, to: 24.0, key: true }, { id: 'N8', from: 28.4, to: 35.6 }] };
+      mustSee: [{ id: 'NO', from: 3.6, to: 15.8 }, { id: 'SE', from: 7.0, to: 15.8 }, { id: 'EARTH', from: 19.8, to: 24.5 }, { id: 'lever', from: 22.2, to: 24.0, key: true }, { id: 'N8', from: 28.4, to: 35.6 }],
+      speech: LINES.map(L => ({ who: L[0], start: L[1], end: L[2] })) };   // stop-list p.10: who speaks when (CROWD = the whole hall)
   }
   return { draw, END, tlMeta, LINES };
 })();

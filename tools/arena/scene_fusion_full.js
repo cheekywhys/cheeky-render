@@ -10,9 +10,50 @@ window.FSF = (() => {
   const TM = window.FTIMING, END = TM.end, SEGS = TM.segs;
   const seg = (t, a, b) => cl((t - a) / (b - a));
   const LINES = SEGS.flatMap(s => s.phases.flatMap(p => p.lines.map(l => [l.who, l.a, l.b, l.text])));
-  const MOUTHS = ['yellT', 'ohP', 'grinT', 'wheeP', 'laughP', 'ohP'];
   const talking = (who, t) => LINES.find(L => L[0] === who && t >= L[1] && t < L[2]);
-  const talkMouth = (who, t, base) => talking(who, t) ? MOUTHS[Math.floor(t * 11 + who.length * 3) % MOUTHS.length] : base;
+  const talkMouth = (who, t, base) => base;   // the mouth filter below decides: open only while the voice sounds
+  // ---------------- MOUTHS (owner 09.12): no identical toothy grin. An open mouth only while the ball speaks / shouts, opening with the loudness
+  // of its own voice line (FENV, 30 per second); otherwise a small mouth of the emotion, different per ball (smile, smirk, «o», lips, some none).
+  // The gallery of new countries: small calm mouths, never teeth. Applied to every ball (KEYS.H.ball) and Earth (FUS.earth) via window.MOUTH_FILTER.
+  const ENV = window.FENV || {}, BYWHO = {}; for (const S of SEGS) for (const p of S.phases) for (const l of p.lines) (BYWHO[l.who] = BYWHO[l.who] || []).push(l);
+  const lineAt = (who, t) => (BYWHO[who] || []).find(l => t >= l.a && t < l.b + .05);
+  const envAt = (l, t) => { const e = ENV[l.id]; if (!e) return .6 + .4 * sin(t * 19); const i = Math.floor((t - l.a) * 30); return i < 0 || i >= e.length ? 0 : (e.charCodeAt(i) - 107) / 9; };
+  const hid = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+  const OPEN = new Set(['yellT', 'grinT', 'laughP', 'wheeP', 'gaspP', 'ohP', 'tongueP', 'lickP', 'smirkT', 'biteT', 'gulpT', 'clenchP', 'dizzyP', 'smileF', 'smirkF', 'laugh', 'grin', 'roar']);
+  // CHANNEL_RULES §6 / stop-list p.10 (09.12): filled shapes only (no thin line), no teeth when silent; every frame spreads the kinds (a kind already
+  // used in this frame is skipped while another one of the ball's own set is free → no kind on > 30 % of the faces); every ball's set turns every
+  // 4–6.5 s (its own period and phase) → no emotion stays > 8 s. Sets by emotion; the gallery: calm, never teeth.
+  const HAPPY = ['smugP', 'smileT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'wavyP', 'pressP'];
+  const GAL = ['smugP', 'smileT', 'tightT', 'noneP', 'hmP', 'pressP', 'chew'];
+  const SHOUT = ['gaspP', 'wheeP', 'laughP', 'yellT', 'ohP', 'tongueP'];
+  const K_OF = { o: .5, smugP: 1, smileT: 1, tightT: 1.1, pressP: .9, chew: 1, noneP: 1, puffP: .8, hmP: 1, wavyP: .8 };
+  let regT = null, used = {};
+  let onScreen = true;   // set per call by MOUTH_FILTER: balls off screen take a mouth without using up the frame's kinds
+  const pick = (id, set, t) => {
+    const h = hid(id), per = 4 + (h % 25) / 10, turn = Math.floor((t + (h % 97) / 13) / per), off = (h + turn * 3) % set.length;
+    const pref = set.map((_, i) => set[(off + i) % set.length]);
+    const m = pref.find(k => !used[k]) || pref.reduce((a, b) => (used[a] || 0) <= (used[b] || 0) ? a : b);
+    if (onScreen) used[m] = (used[m] || 0) + 1; return m; };
+  const calmOf = (id, kind, gal, t) => { const set = gal ? GAL : kind === 'gaspP' || kind === 'ohP' ? SURP : HAPPY, m = pick(id, set, t); return { mouth: m, mouthK: (K_OF[m] || 1) * (gal ? .8 : 1) }; };
+  // small mouths the scene asks for (displeasure, nerves, effort) are kept, but in turn with the ball's set; teeth (clench) only while speaking
+  const KEEP = new Set(['flatP', 'puffP', 'pressP', 'hmP', 'wavyP', 'smugP', 'smileT', 'tightT', 'o', 'noneP', 'chew']);
+  window.MOUTH_FILTER = (id, kind, t, o, c, x, y, r) => {
+    if (c && x != null) { const m = c.getTransform(), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, R = r * Math.hypot(m.a, m.b);
+      onScreen = X > -R && X < c.canvas.width + R && Y > -R && Y < c.canvas.height + R; } else onScreen = true;
+    let l = lineAt(id, t), crowd = false;
+    if (!l && o.st) { l = lineAt('CROWD', t); crowd = !!l; }   // a crowd chant: the hall shouts with the crowd's voice
+    if (!l || (o.gal && !lineAt(id, t))) {
+      if (kind === 'clenchP') kind = 'pressP'; if (kind === 'dizzyP') kind = 'wavyP';
+      if (!o.gal && KEEP.has(kind) && kind !== 'smugP' && kind !== 'smileT') { const h = hid(id), on = Math.floor((t + h % 11) / 5) % 2 === 0;   // keep it half the time
+        if (on && !used[kind]) { if (onScreen) used[kind] = 1; return { mouth: kind, mouthK: K_OF[kind] || 1 }; } }
+      return calmOf(id, kind, o.gal, t); }
+    const e = envAt(l, t - (crowd ? (hid(id) % 7) * .012 : 0));
+    if (e < .14) return calmOf(id, kind === 'gaspP' || kind === 'ohP' ? kind : 'grinT', false, t);
+    if (crowd) { const m = pick(id, SHOUT, t); return { mouth: m, mouthK: .45 + .6 * e }; }
+    if (e < .4) return { mouth: 'ohP', mouthK: .45 + e };
+    const sh = kind === 'yellT' || kind === 'gaspP' || kind === 'wheeP' || kind === 'laughP' ? kind : ['laughP', 'wheeP', 'gaspP'][hid(id) % 3];
+    return { mouth: sh, mouthK: .5 + .55 * e };
+  };
   const arc = (p0, p1, u, h) => [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) - sin(PI * u) * h];
   // ---------------- newcomer outfits: N8 is drawn (fusion_art.js); the others wear a mix of the parents (A's hat + B's scarf / under layer) ----------------
   for (const f of F.FUSED) if (f.id !== 'N8') CLIB.wear(f.id, 'national', t => { const a = CLIB.outfit(f.a, t), b = CLIB.outfit(f.b, t);
@@ -66,7 +107,7 @@ window.FSF = (() => {
     for (let i = 0; i < 26; i++) { const u = ((t * 1.7 + hash(i)) % 1), a = hash(i * 2.3) * TAU, d = 40 + u * 220; c.fillStyle = `rgba(255,${200 + 55 * hash(i)},120,${k * (1 - u)})`;
       starN(c, CC.x + cos(a) * d, 430 + sin(a) * d * .6, 9 * (1 - u) + 2, 4, .3); c.fill(); } c.restore(); }
   // ---------------- the frame ----------------
-  function draw(c, t, s) {
+  function draw(c, t, s) { used = {}; regT = t;   // a new frame: the mouth registry starts empty
     const S = segAt(t), ph = phAt(S, t), rd = S.kind === 'round';
     const [cx0, cy0, z] = cam(t), fl = rd ? P(S, 'flash') : null, flT = fl ? fl.t0 : -99, big = fl && fl.o.big;
     const shake = fl && t > flT && t < flT + .7 ? (1 - seg(t, flT, flT + .7)) * 14 : 0;
@@ -122,7 +163,7 @@ window.FSF = (() => {
         let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = isA ? 0 : .2;
         const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + (fast ? 1.3 : 1.6)), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
         if (t < jP.t0 + dly) {   // in the seat; spotlit from its pick on
-          if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), b: { wide: 1, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : 0), rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };
+          if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), b: { wide: 1, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : .4)   /* keeps hopping in its seat until the jump (stop-list p.5: the pick ended frozen 1.1 s) */, rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };
             if (id === 'CH' && rf) { over[id].arms = 'fold'; over[id].mouth = talkMouth(id, t, 'flatP'); over[id].b.air = 0; } }
           continue; }
         if (backU >= 1) { over[id] = { mouth: talkMouth(id, t, isA ? 'smugP' : 'grinT'), arms: isA ? 'pose' : 'cheer', b: { sy: 1 + .04 * sin(t * 6), sx: 1 - .03 * sin(t * 6) } }; continue; }
@@ -278,7 +319,8 @@ window.FSF = (() => {
       effects.push({ start: fl.t0, end: fl.t0 + 1.2, name: 'flash' }, { start: fl.t0 + .1, end: fl.t0 + 2.8, name: 'smoke' }, { start: S.t0, end: j.t0, name: 'dim + spotlights' });
       mustSee.push({ id: S.a, from: P(S, S.fast ? 'both' : 'pickA').t0 + .2, to: j.t0 + 1.0 }, { id: S.b, from: P(S, S.fast ? 'both' : 'pickB').t0 + .2, to: j.t0 + 1.0 },
         { id: 'lever', from: lv.t1 - 1.1, to: lv.t1 - .7, key: true }, { id: S.N, from: b.t0 + 1.3, to: f.t1 - .2 }); }
-    return { end: END, cuts, firstEvent: .3, title: { present: true, required: true }, actions, effects, mustSee };
+    return { end: END, cuts, firstEvent: .3, title: { present: true, required: true }, actions, effects, mustSee,
+      speech: LINES.map(L => ({ who: L[0], start: L[1], end: L[2] })) };   // stop-list p.10: who speaks when (CROWD = the whole hall)
   }
   return { draw, END, tlMeta, LINES };
 })();

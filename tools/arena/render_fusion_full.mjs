@@ -32,7 +32,7 @@ if (SHOTS) {   // stills at given times (seconds or m:ss.s)
 const START = +process.env.START_SECONDS || 0, MAXS = +process.env.MAX_SECONDS || 0;
 const F0 = Math.round(START * FPS), F1 = Math.round((MAXS > 0 ? Math.min(START + MAXS, END) : END) * FPS), N = F1 - F0;
 console.log(`page ready in ${Date.now() - t0} ms; frames ${F0}…${F1 - 1} (${N}), end ${END}`);
-const tl = tlRecorder(FPS);
+const tl = tlRecorder(FPS, { w: 1920, h: 1080 });
 if (TLO) { for (let i = F0; i < F1; i++) { await tl.begin(p, 480 / 1920); await p.evaluate(T => window.frame(T, 480), i / FPS); await tl.take(p); }
   tl.write(join(outDir, 'timeline.json'), await p.evaluate('TL.meta()')); await b.close(); console.log(`timeline.json ${N} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
 const silent = join(outDir, 'draft_silent.mp4');

@@ -62,5 +62,6 @@ if (!NOA) {   // voice.wav: groups of 24 lines placed with adelay, then the grou
     '-map', '[o]', '-t', String(END), '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', join(V, 'voice.wav')], { encoding: 'utf8', windowsHide: true });
   if (r.status) { console.log('ffmpeg sum', r.stderr); process.exit(1); }
   rmSync(tmp, { recursive: true, force: true }); msg += `\nvoice.wav ${END.toFixed(2)} s (${have.length} lines)`;
+  const en = spawnSync(process.execPath, ['tools/arena/fusion_env.mjs'], { encoding: 'utf8', windowsHide: true }); msg += `\n${(en.stdout || en.stderr).trim()}`;   // mouths in time with the voice
 }
 console.log(msg);
