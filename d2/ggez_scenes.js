@@ -293,7 +293,7 @@ window.GGE = (() => {
   const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
   const mixC = (a, b, u) => { const A = hx(a), Bc = hx(b); return '#' + A.map((v, i) => Math.round(lerp(v, Bc[i], u)).toString(16).padStart(2, '0')).join(''); };
   const COL = { IN: ['#FFB04A', '#E0700E'], GB: ['#3157D8', '#0B1660'], INg: ['#2FD06A', '#0B6A2A'], BR: ['#FFE03A', '#13A048'], IT: ['#2EBD5B', '#D4213D'], FR: ['#2E6BFF', '#E63946'],
-    SOLO: ['#FFA53A', '#D9480F'] };
+    SOLO: ['#FFA53A', '#D9480F'], JP: ['#FFFFFF', '#D7263D'] };
 
   // ================= shots (cuts on beats) =================
   // S1 1947 UK · S2 1991 sack · S3 crash B/W · S4 «HEY!» · S5 merge · S6 morph + Brazil · S7 Italy · S8 France · S9 IMF ride-in + hit · S10 «GG?» + drop
@@ -330,20 +330,21 @@ window.GGE = (() => {
   // background state per shot: hero half colours A, rival layers [{cols, h, grey}], single-colour k, Taj k, dark stage k
   function bgState(T, si) {
     const sw = (t0) => 2000 * (1 - ease.o(seg(T, t0, t0 + .3)));   // a rival half sweeps in over 0.3 s
-    if (si === 0) { const h = T < B[2] ? 160 * (1 - ease.io(seg(T, 0, B[2]))) : 420 * ease.o(seg(T, B[2] + .1, SB[1])); return { A: COL.IN, L: [{ cols: COL.GB, h, grey: sm(T, B[2], B[2] + .25) }] }; }
-    if (si === 1) return { A: COL.IN, gA: sm(T, B[6], B[6] + .25), L: [{ cols: COL.INg, h: -412, grey: 0 }] };
-    if (si === 2) return { A: COL.IN, gA: 1, L: [{ cols: COL.INg, h: -412, grey: .4 }] };
+    // owner 10.12: India stands ON the seam; part 1 she is the loser → HER half greys (1947 partly, 1991 fully)
+    if (si === 0) return { A: COL.IN, gA: .55 * sm(T, B[2], B[2] + .25), L: [{ cols: COL.GB, h: H47, grey: 0 }] };
+    if (si === 1) return { A: COL.IN, gA: sm(T, B[6], B[6] + .25), L: [{ cols: COL.JP, h: H91 + sw(SB[1]), grey: 0 }] };
+    if (si === 2) return { A: COL.IN, gA: 1, L: [{ cols: COL.JP, h: H91, grey: 0 }] };
     if (si === 3) return { A: COL.IN, gA: .85, L: [{ cols: COL.INg, h: 0, grey: 0 }] };
     if (si === 4) return { A: COL.IN, gA: .85 * (1 - sm(T, B[16], B[17])), L: [{ cols: COL.INg, h: 0, grey: 0 }], single: sm(T, B[16] + .2, B[17]) };
     // parade: the reveal (B17–B18) on one colour + the Taj, then each rival's half sweeps in over the previous (grey) one
     if (si >= 5 && si <= 7) {
       const P = PAR[si - 5], L = [];
-      if (si > 5) L.push({ cols: COL[PAR[si - 6].id], h: 0, grey: 1 });
-      L.push({ cols: COL[P.id], h: sw(P.t0), grey: sm(T, P.hit, P.hit + .25) });
+      if (si > 5) L.push({ cols: COL[PAR[si - 6].id], h: HPA, grey: 1 });
+      L.push({ cols: COL[P.id], h: HPA + sw(P.t0), grey: sm(T, P.hit, P.hit + .25) });
       const single = si === 5 ? 1 - seg(T, B[18], B[18] + .3) : 0;
       return { A: COL.IN, L, single, taj: si === 5 ? lerp(1, .45, seg(T, B[18], B[18] + .4)) : .45 };
     }
-    return { A: COL.IN, L: [{ cols: COL.FR, h: 0, grey: 1 }], dark: si === 8 ? sm(T, SB[8], SB[8] + .25) : 1 };
+    return { A: COL.IN, L: [{ cols: COL.FR, h: HPA, grey: 1 }], dark: si === 8 ? sm(T, SB[8], SB[8] + .25) : 1 };
   }
   function bg(c, T, si) {
     const S = bgState(T, si);
@@ -376,7 +377,7 @@ window.GGE = (() => {
 
   // ================= lightning along the seam (2 frames to cross, branches, glow) =================
   function bolt(c, T, H, h, seed) {
-    const u = T - H.t; if (u < 0 || u > .32) return; const grow = seg(u, 0, .066), a = u < .1 ? 1 : 1 - (u - .1) / .22, P = H.p;
+    const u = T - H.t; if (u < 0 || u > .32) return; const grow = 1, a = u < .1 ? 1 : 1 - (u - .1) / .22, P = H.p;
     const n = 16, pts = []; for (let i = 0; i <= n; i++) { const k = i / n, y = lerp(-80, 2000, k) , j = (i === 0 || i === n) ? 0 : (hash(seed * 31 + i + Math.floor(u * 30) * 7) - .5) * 120; pts.push([seamX(y, h) + j * .7, y - j * .5]); }
     const m = Math.max(1, Math.round(n * grow));
     c.save(); c.globalAlpha = a; c.lineJoin = 'miter'; c.lineCap = 'round';
@@ -460,46 +461,88 @@ window.GGE = (() => {
   // ================= the shots =================
   // positions: hero lower-left (contact HX, HY), rival upper-right (RX, RY)
   const HX = 330, HY = 1735, HR = 290, RX = 790, RY = 1060, RR = 235;
-  function S1(c, T) {   // 1947: the UK charges in with «GG?» from frame 0 → bolt along the seam (b2) → hat flies, monocle pops, its half greys, it rolls off; India «EZ!»
-    const H = B[2], hit = T >= H, u = T - H, ch = seg(T, 0, H), off = seg(T, H + .1, SB[1]);
-    const gx = hit ? lerp(730, 1420, ease.i(off)) - 40 * pulse(u, .02, .1) : lerp(860, 730, ch * ch), gy = hit ? lerp(1070, 760, ease.o(off)) - 300 * sin(PI * off) * .3 : lerp(900, 1070, ch * ch);
-    const gb = GBB(c, T, { xe: hit && u > .3 ? 1 : 0, x: gx, y: gy, r: 250, rot: hit ? .3 * pulse(u, .02, .1) + 7 * ease.i(off) : -.22 * ch - .06 * sin(T * 14), sqx: hit ? 1 - .1 * pulse(u, .02, .12) : 1 + .05 * ch, sqy: hit ? 1 + .1 * pulse(u, .02, .12) : 1 - .05 * ch,
-      look: hit ? [-.3, .2] : [-.8, .7], brow: hit ? 'worried' : 'sly', lid: hit ? 0 : .3, wide: hit ? .9 * exp(-u / .5) : 0, happy: !hit && T < .9 ? 1 : 0,
-      mouth: hit ? (u < .4 ? 'gaspP' : 'wavyP') : T < .9 ? 'laughP' : 'smugP', monoOff: hit ? ease.o(seg(u, 0, .6)) : 0,
-      props: [monocle], over: [bowTie, ...(hit ? [] : [topHat]), sweat(.62, -.45, hit ? 1 : 0), xEyes(hit && u > .3 ? 1 : 0), tears(hit ? seg(u, .25, .45) : 0, T), hand(-1, -1.02, .1, -.4, 'grip', { bend: -15 }),
-        (c2, r) => { c2.save(); c2.translate(-1.08 * r, .05 * r); teacup(c2, .0042 * r, hit ? .8 : .15 + .1 * sin(T * 12), T, hit ? .6 : 0); c2.restore(); }, hand(1, 1.05, .2, .4, 'fist')] });
-    if (hit) { const hu = seg(u, 0, .9); c.save(); c.translate(gx - 60 + 420 * hu, gy - 2 * 250 - 380 * sin(PI * hu * .9) + 300 * hu * hu); c.rotate(-.3 - 5 * hu); topHat(c, 250, {}); c.restore(); }
-    tint(c, gb, COL.IN[1], tintK(T, H));
-    const brace = sm(T, 0, H - .1), ez = hit && u < .45;
-    const b = IN(c, T, { x: HX + 3 * sin(T * 60) * (1 - (hit ? 1 : 0)), y: HY, r: 265, sqx: 1 + .1 * pulse(u, .03, .12) - .03 * brace, sqy: 1 - .12 * pulse(u, .03, .12) + .04 * brace, rot: hit ? .05 : -.05 * brace,
-      look: hit ? [.7, -.4] : [.7, -.7], brow: hit ? 'sly' : T < .45 ? 'worried' : 'angry', wide: T < .45 ? .4 : 0, lid: hit ? .2 : blink(T, 1), happy: hit && u > .5 ? 1 : 0,
-      mouth: ez ? 'yellT' : hit ? 'smileT' : 'pressP', inside: [angerTop(hit ? 0 : brace * .7)],
-      over: [inWrap, sweat(.6, -.45, hit ? 0 : 1), hand(-1, lerp(-1.05, -.75, brace), lerp(.42, -.05, brace), -.4, brace > .3 ? 'fist' : 'open'),
-        hit ? hand(1, 1.2, -.55, 1.0, 'fist', { bend: 20 }) : hand(1, lerp(1.05, .78, brace), lerp(.42, -.1, brace), .4, brace > .3 ? 'fist' : 'open'), shakeLines(hit ? 0 : .6, T)] });
-    pop(c, 'GG?', 290, 560, T, 0, H + .05, { fill: '#FF9F1C', rot: -.12, size: 130 });
-    pop(c, 'EZ!', 800, 1330, T, H, SB[1], { fill: '#3DFF6E', rot: .1, size: 140 });
-    return { bolts: [[H, bgState(T, 0).L[0].h]] };
+  // owner 10.12 (hit mechanics): India ALWAYS stands ON the diagonal, poking a little over into the rival's half (the seam crosses her at 0.5 r from her centre).
+  // ONE event in ONE frame on a beat: bolt along the seam + the contact of the rival / its item with India + crack or bounce/break. Wind-up one beat before, reaction after.
+  const NX = 1480 / 2037.3, NY = -1400 / 2037.3;                     // unit normal of the seam pointing into the rival's half (upper right)
+  const hOn = (cx, cy, r) => { const px = cx + NX * .62 * r, py = cy + NY * .62 * r; return px + 200 - (py - 300) * SLOPE; };
+  const onN = (p, d) => [p[0] + NX * d, p[1] + NY * d];             // move along the normal (into the rival half if d > 0)
+  // India's centre and her contact point (her surface facing the rival) per part
+  const C47 = [330, 1470], R47 = 265, H47 = hOn(330, 1470, 265), K47 = onN(C47, R47);
+  const C91 = [330, 1530], R91 = 245, H91 = hOn(330, 1530, 245), K91 = onN(C91, R91);
+  const CPA = [330, 1735 - 290], HPA = hOn(330, 1445, 290), KPA = onN(CPA, 290);
+  // a strike curve: rest → wind-up (one beat before the hit) → strike (last 0.12 s, accelerating) → contact exactly at H (held 1 frame) → reaction
+  const strikeK = (T, H) => T >= H ? 1 : ease.i(seg(T, H - .12, H));
+  const windK = (T, H) => sm(T, H - .4644, H - .14) * (T < H - .12 ? 1 : 1 - ease.i(seg(T, H - .12, H)));
+  function S1(c, T) {   // 1947: the UK slides in with «GG?» from frame 0, winds up (b1), PUNCHES India on b2 = bolt + crack in the same frame;
+    // India hurts, rocks back on the spot and comes back to the line; her half greys; the UK gloats «EZ!»
+    const H = B[2], hit = T >= H, u = T - H, w = windK(T, H), s = strikeK(T, H);
+    const UH = onN(K47, 1.35 * 225);                                   // the UK's centre at the moment of contact (its fist touches K47)
+    const app = ease.o(seg(T, 0, B[1]));
+    let uc = onN(UH, lerp(80, 30, app) + 50 * w - 30 * s);            // slides in, leans back on the wind-up, lunges on the strike
+    if (hit) uc = onN(UH, 40 * ease.o(seg(u, .034, .35)));             // holds the contact a frame, then steps back a little
+    const fist = hit ? (u < .2 ? [-.86, .91] : [lerp(-.86, -1.05, seg(u, .2, .5)), lerp(.91, .3, seg(u, .2, .5))]) : [lerp(lerp(-1.0, -.5, w), -.86, s), lerp(lerp(.3, -.55, w), .91, s)];
+    const gb = GBB(c, T, { x: uc[0], y: uc[1] + 225, r: 225, rot: -.1 * w + .18 * s * (hit ? exp(-u / .3) : 1) - .04 * sin(T * 10) * (1 - w),
+      look: [-.8, .7], brow: hit ? 'sly' : w > .2 ? 'angry' : 'sly', lid: hit ? .2 : .3, happy: (!hit && T < .9) || (hit && u < .45) ? 1 : 0,
+      mouth: (!hit && T < .9) || (hit && u < .45) ? 'laughP' : 'smugP', props: [monocle],
+      over: [bowTie, topHat, hand(-1, fist[0], fist[1], 2.3, 'fist', { bend: -10, k: 1.25 }), hand(1, .78, .62, .3, 'grip', { bend: 20 }),
+        (c2, r) => { c2.save(); c2.translate(.62 * r, .42 * r); teacup(c2, .005 * r, .15 + .1 * sin(T * 12), T, 0); c2.restore(); }] });
+    // India: braces (fists, sweat) → hit: crack, pain, rocks back along the normal and returns to the line by b3+
+    const rock = hit ? 55 * sin(PI * seg(u, 0, .75)) : 0, ic = onN(C47, -rock), brace = sm(T, 0, H - .1), pain = hit && u < .9;
+    const b = IN(c, T, { x: ic[0] + (hit ? 0 : 3 * sin(T * 60)), y: ic[1] + R47, r: R47, sqx: 1 - .12 * pulse(u, .0, .12) - .03 * brace, sqy: 1 + .1 * pulse(u, .0, .12) + .04 * brace, rot: hit ? -.12 * sin(PI * seg(u, 0, .75)) : -.05 * brace,
+      look: hit ? [.6, -.4] : [.7, -.7], brow: hit ? 'worried' : T < .45 ? 'worried' : 'angry', wide: T < .45 ? .4 : 0, lid: pain ? .7 : hit ? .2 : blink(T, 1),
+      mouth: hit ? (u < .4 ? 'gaspP' : 'hmP') : 'pressP', inside: [angerTop(hit ? 0 : brace * .7)],
+      over: [inWrap, cracks(hit ? .45 : 0), sweat(.6, -.45, 1), tears(hit && u > .15 ? .7 : 0, T), hand(-1, lerp(-1.05, -.75, brace), lerp(.42, -.05, brace), -.4, brace > .3 ? 'fist' : 'open'),
+        hand(1, hit ? 1.1 : lerp(1.05, .78, brace), hit ? .1 : lerp(.42, -.1, brace), .4, hit ? 'open' : brace > .3 ? 'fist' : 'open'), shakeLines(hit ? exp(-u / .5) : .6, T)] });
+    tint(c, b, COL.GB[0], tintK(T, H));
+    pop(c, 'GG?', 290, 560, T, 0, H, { fill: '#FF9F1C', rot: -.12, size: 130 });
+    pop(c, 'EZ!', 290, 560, T, H, SB[1], { fill: '#3DFF6E', rot: .1, size: 140 });
+    return { bolts: [[H, H47]] };
   }
-  function S2(c, T) {   // 1991: India swells with pride next to her money sack, «EZ?» — the bolt hits her own sack (crisis): coins fly, X eyes, her half greys
-    const H = B[6], hit = T >= H, u = T - H, puff = sm(T, SB[1] + .05, B[5] + .2) * (hit ? 1 - .7 * sm(T, H, H + .5) : 1);
-    sack(c, 735, 1560, 1, T, hit ? seg(u, 0, .9) : 0);
-    if (hit) coins(c, 735, 1500, seg(u, 0, 1.1) * 1.1);
-    const ez = T >= B[5] && T < B[5] + .45;
-    const b = IN(c, T, { x: 330 + (hit ? 6 * sin(T * 70) * exp(-u / .4) : 0), y: 1775, r: 245, sqx: (1 + .14 * puff) * (1 + .1 * pulse(u, .03, .12)), sqy: (1 + .1 * puff) * (1 - .14 * pulse(u, .03, .12)), rot: hit ? -.08 : -.08 * puff,
-      look: hit ? [0, 0] : [.6, -.3], brow: hit ? 'worried' : 'up', lid: hit ? 0 : .2, happy: !hit && T > SB[1] + .3 && !ez ? 1 : 0, xe: hit ? 1 : 0,
-      mouth: hit ? 'dizzyP' : ez ? 'yellT' : T < SB[1] + .3 ? 'hmP' : 'smileT',
-      over: [inKurta, xEyes(hit ? ease.back(seg(u, .02, .2)) : 0), cracks(hit ? seg(u, 0, .3) : 0), hand(-1, -1.15, .3 - .2 * puff, -.6, 'fist', { bend: -10 }),
-        hand(1, 1.15, lerp(.3, .1, puff), .9, hit ? 'open' : 'palmUp', { bend: 15 }), shakeLines(hit ? exp(-u / .5) : 0, T), sweat(-.6, -.4, hit ? 1 : 0)] });
-    pop(c, 'EZ?', 470, 1080, T, B[5], SB[2] - .02, { fill: '#FFE14D', rot: -.1, size: 130 });
-    return { bolts: [[H, -412]] };
+  // Japan's money sack (¥) — swung on an arc around Japan
+  function yen(c, s) { c.save(); c.scale(s, s); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#7A4A00'; c.lineWidth = 9;
+    c.beginPath(); c.moveTo(-26, -36); c.lineTo(0, -4); c.lineTo(26, -36); c.moveTo(0, -4); c.lineTo(0, 40); c.moveTo(-22, 8); c.lineTo(22, 8); c.moveTo(-22, 24); c.lineTo(22, 24); c.stroke(); c.restore(); }
+  function jpSack(c, x, y, rot, T) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(.72, .72); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 6;
+    const g = c.createLinearGradient(-120, -100, 120, 140); g.addColorStop(0, '#E9D3A8'); g.addColorStop(1, '#9C7A44'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(-40, -110); c.quadraticCurveTo(-150, -40, -130, 60); c.quadraticCurveTo(-110, 150, 0, 150); c.quadraticCurveTo(110, 150, 130, 60); c.quadraticCurveTo(150, -40, 40, -110); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#D8BC86'; c.beginPath(); c.moveTo(-40, -110); c.lineTo(-60, -160); c.quadraticCurveTo(0, -140, 60, -160); c.lineTo(40, -110); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#BC002D'; c.lineWidth = 12; c.beginPath(); c.moveTo(-46, -112); c.quadraticCurveTo(0, -98, 46, -112); c.stroke(); c.strokeStyle = INK; c.lineWidth = 6;
+    c.fillStyle = '#FFD23F'; c.beginPath(); c.arc(0, 30, 62, 0, TAU); c.fill(); c.stroke(); c.save(); c.translate(0, 30); yen(c, 1.1); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(-70, -10, 16, 44, .3, 0, TAU); c.fill();
+    if (window.TL) { TL.box(c, 'sack', -150, -170, 150, 150); TL.obj(c, 'sack', 0, 0, 150); }
+    c.restore(); }
+  function S2(c, T) {   // 1991: Japan rides in with its half and «GG?», winds the money sack back (b5), SMASHES it into India on b6 = bolt + more cracks in the same frame;
+    // India is knocked back off the line and does not come back (X eyes), her half greys; Japan «EZ!»
+    const H = B[6], hit = T >= H, u = T - H, w = windK(T, H), s = strikeK(T, H);
+    const SD = 1.15 * 210, SH = onN(K91, 105), JH = onN(SH, SD);                  // the sack's centre at contact, Japan's centre
+    const inK = ease.o(seg(T, SB[1], SB[1] + .32));
+    const jc = onN(JH, lerp(480, 0, inK) + 40 * w - 30 * s + (hit ? 30 * ease.o(seg(u, .034, .3)) : 0));
+    const aHit = Math.atan2(-NY, -NX) - TAU;                            // direction from Japan to India (down-left), unwrapped for an overhead swing
+    const aRest = -1.75, aWind = -1.2;
+    const ang = hit ? lerp(aHit, aHit + .5, ease.o(seg(u, .034, .5))) : T < H - .12 ? lerp(aRest, aWind, w) : lerp(aWind, aHit, s);
+    const sx = jc[0] + cos(ang) * SD, sy = jc[1] + sin(ang) * SD;
+    const jp = JPB(c, T, { x: jc[0], y: jc[1] + 210, r: 210, rot: -.12 * w + .15 * s * (hit ? exp(-u / .3) : 1), look: [-.8, .7], brow: w > .2 && !hit ? 'angry' : 'up', lid: .25,
+      happy: (T >= SB[1] + .05 && T < SB[1] + .55) || (hit && u < .45) ? 1 : 0, mouth: (T >= SB[1] + .05 && T < SB[1] + .55) || (hit && u < .45) ? 'wheeP' : w > .2 && !hit ? 'tightT' : 'flatP',
+      props: [jpHair], over: [jpSuit, hand(1, 1.05, .3, .4, 'fist'), hand(-1, cos(ang) * 1.0, sin(ang) * 1.0, ang + PI / 2, 'grip', { k: 1.15 })] });
+    jpSack(c, sx, sy, ang - PI / 2, T);
+    if (hit) coins(c, K91[0] + 40, K91[1] - 40, seg(u, 0, 1.1) * 1.1, 10);
+    // India: frightened → hit: more cracks, X eyes, knocked back off the line and stays there, sagging
+    const knock = hit ? 95 * ease.o(seg(u, 0, .35)) : 0, ic = onN(C91, -knock);
+    const b = IN(c, T, { x: ic[0] + (hit ? 6 * sin(T * 70) * exp(-u / .4) : 3 * sin(T * 50)), y: ic[1] + R91, r: R91, sqx: (1 - .14 * pulse(u, 0, .12)) * (hit ? 1.03 : 1), sqy: (1 + .12 * pulse(u, 0, .12)) * (hit ? .93 : 1),
+      rot: hit ? -.16 * ease.o(seg(u, 0, .35)) : 0, look: hit ? [0, 0] : [.7, -.6], brow: 'worried', wide: hit ? 0 : .45, lid: 0, xe: hit ? 1 : 0,
+      mouth: hit ? (u < .4 ? 'ohP' : 'hmP') : 'pressP',
+      over: [inKurta, cracks(hit ? 1 : .45), xEyes(hit ? ease.back(seg(u, 0, .15)) : 0), sweat(-.6, -.4, 1), sweat(.6, -.45, hit ? 0 : 1),
+        hand(-1, -1.1, hit ? .5 : -.2, -.6, 'open', { bend: -10 }), hand(1, 1.1, hit ? .5 : -.2, .9, 'open', { bend: 15 }), shakeLines(hit ? exp(-u / .5) : .5, T)] });
+    tint(c, b, '#D7263D', tintK(T, H));
+    pop(c, 'GG?', 290, 560, T, SB[1] + .05, H, { fill: '#FF9F1C', rot: -.12, size: 130 });
+    pop(c, 'EZ!', 290, 560, T, H, SB[2] - .02, { fill: '#3DFF6E', rot: .1, size: 140 });
+    return { bolts: [[H, H91]] };
   }
   function S3(c, T) {   // crash gag, the whole frame black-and-white and slowly darker: «GDP: #10» → «#500» → «#999» (on beats, the label cracks), the ball dims
-    sack(c, 735, 1560, 1, T, 1);
-    const sad = T >= B[9], ch9 = T - B[9], ch10 = T - B[10];
+    const ic = onN(C91, -95), sad = T >= B[9], ch9 = T - B[9], ch10 = T - B[10];
     const o = (ch10 >= 0 && ch10 < .4) || (ch9 >= 0 && ch9 < .4);
-    const b = IN(c, T, { x: 330 + 4 * pulse(ch9, .02, .1) * sin(T * 80) + 4 * pulse(ch10, .02, .1) * sin(T * 80), y: 1790, r: 245, sqx: 1.04 + .06 * pulse(ch10, .03, .12), sqy: .9 - .06 * pulse(ch10, .03, .12), rot: -.12 + .03 * sin(T * 2),
+    const b = IN(c, T, { x: ic[0] + 4 * pulse(ch9, .02, .1) * sin(T * 80) + 4 * pulse(ch10, .02, .1) * sin(T * 80), y: ic[1] + R91 + 10, r: R91, sqx: 1.04 + .06 * pulse(ch10, .03, .12), sqy: .9 - .06 * pulse(ch10, .03, .12), rot: -.16 + .03 * sin(T * 2),
       look: sad ? [.2, -.9] : [0, .2], brow: 'worried', lid: sad ? .45 : 0, wide: o ? .5 : 0, xe: sad ? 0 : 1,
-      mouth: o ? 'ohP' : sad ? 'hmP' : 'dizzyP', over: [inKurta, xEyes(sad ? 0 : 1), cracks(1), plaster(), tears(sad ? 1 : 0, T), hand(-1, -1.1, .5, -.3, 'open'), hand(1, 1.1, .5, .3, 'open')] });
+      mouth: o ? 'ohP' : 'hmP', over: [inKurta, xEyes(sad ? 0 : 1), cracks(1), plaster(), tears(sad ? 1 : 0, T), hand(-1, -1.1, .5, -.3, 'open'), hand(1, 1.1, .5, .3, 'open')] });
     const steps = [[0, 'GDP: #10'], [B[9], 'GDP: #500'], [B[10], 'GDP: #999']];
     rank(c, 440, 1205, T, steps, '#FFFFFF', 82, { jerk: Math.max(jerkAt(T, B[9]), jerkAt(T, B[10])) });
     // cracks across the label, growing on each step
@@ -512,7 +555,7 @@ window.GGE = (() => {
     const hey = T - B[11], dont = T - B[12], rly = T - B[13] - .2;
     const old = IN(c, T, { id: 'IN0', x: HX + 40 * drift, y: HY + 10, r: 265, sqx: 1 + .03 * sin(T * 5), sqy: .95, rot: -.1 + .12 * drift,
       look: T < B[12] ? [.5, -.6] : T < B[14] ? [0, .4] : [.7, -.7], brow: T < B[14] ? 'worried' : 'up', lid: T < B[14] ? .4 : 0, wide: rly >= 0 ? .6 : 0,
-      mouth: dont >= 0 && dont < .45 ? 'yellT' : rly >= 0 && rly < .45 ? 'gaspP' : T < B[12] ? 'hmP' : rly >= 0 ? 'ohP' : 'dizzyP',
+      mouth: dont >= 0 && dont < .45 ? 'yellT' : rly >= 0 && rly < .45 ? 'gaspP' : 'hmP',
       over: [inKurta, cracks(1), plaster(), tears(T < B[14] ? 1 : 1 - seg(rly, 0, .3), T),
         T >= B[12] && T < B[14] ? hand(-1, -1.02, -.15, -1.3, 'open', { bend: -20 }) : hand(-1, -1.1, .4, -.4, 'open'),
         T >= B[12] && T < B[14] ? hand(1, 1.02, -.15, 1.3, 'open', { bend: 20 }) : hand(1, 1.15, .1 - .3 * drift, .8, 'open', { bend: 15 })] });
@@ -530,7 +573,7 @@ window.GGE = (() => {
     const sl = sm(T, B[15], B[16] - .05), ov = seg(T, B[16] - .2, B[16] + .05), wh = seg(T, B[16] + .25, B[16] + .37);
     const CX = 545, CY = 1640, R = lerp(265, 285, sl);
     c.save(); c.globalAlpha = 1 - .4 * ov;
-    const old = IN(c, T, { id: 'IN0', x: lerp(HX + 40, CX - 10, sl), y: lerp(HY + 10, CY, sl), r: R, rot: lerp(.02, 0, sl), sqy: .95, look: [.8, -.5], brow: 'up', lid: 0, wide: .4, mouth: 'ohP',
+    const old = IN(c, T, { id: 'IN0', x: lerp(HX + 40, CX - 10, sl), y: lerp(HY + 10, CY, sl), r: R, rot: lerp(.02, 0, sl), sqy: .95, look: [.8, -.5], brow: 'up', lid: 0, wide: .4, mouth: 'hmP',
       over: [inKurta, cracks(1), plaster(), hand(1, 1.15, -.2, .8, 'open', { bend: 15 })] });
     greyBall(c, old, .85 * (1 - sl));
     IN(c, T, { x: lerp(RX - 50, CX + 10, sl), y: lerp(RY + 20, CY, sl), r: R, rot: lerp(-.1, 0, sl), look: [-.6, .3], brow: 'sly', lid: .1, mouth: 'smileT', over: [inJacket, shades(), hand(-1, -1.15, .1, -.9, 'open')] });
@@ -588,48 +631,58 @@ window.GGE = (() => {
       const icon = P.id === 'BR' ? icBall : P.id === 'IT' ? icPizza : icBag, txt = P.id === 'BR' ? '#10' : P.id === 'IT' ? '#8' : '#7';
       rivalTag(c, rx + 20, ry - 2 * RR - 70, T, txt, icon, H, inK * (1 - seg(fly, 0, .22)));
     }
-    return { bolts: [[H, 0]] };
+    return { bolts: [[H, HPA]] };
   }
+  // the burst football: leather patches fly apart from the contact point + a white «pop» star (1st frames)
+  function burstBall(c, Q, R, u) { if (u > 1.1) return; c.save(); c.translate(Q[0], Q[1]); c.lineJoin = 'round';
+    if (u < .1) { c.save(); c.globalAlpha = 1 - u / .1; c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, d = (i % 2 ? .6 : 1.5) * R * (1 + 2 * u); c.lineTo(cos(a) * d, sin(a) * d); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    for (let i = 0; i < 6; i++) { const a = -PI / 2 + (i - 2.5) * .55 + NX * .3, d = R * .4 + 520 * u, px = cos(a) * d + NX * 260 * u, py = sin(a) * d + NY * 120 * u + 1300 * u * u;
+      c.save(); c.translate(px, py); c.rotate(i + 9 * u); c.fillStyle = i % 2 ? '#FFFFFF' : '#1A1A22'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(-28, -18); c.lineTo(26, -24); c.lineTo(30, 14); c.lineTo(-8, 26); c.lineTo(-30, 10); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    c.restore(); }
+  // the shattered pizza: 6 slices fly apart from the contact point, bouncing back into the rival half
+  function shatterPizza(c, Q, u, T) { if (u > 1.2) return;
+    for (let i = 0; i < 6; i++) { const a0 = i * TAU / 6, am = a0 + TAU / 12, d = 30 + 420 * ease.o(cl(u * 1.6)), px = Q[0] + cos(am) * d + NX * 300 * u, py = Q[1] + sin(am) * d * .6 + NY * 300 * u + 1500 * u * u;
+      c.save(); c.translate(px, py); c.rotate((i % 2 ? 1 : -1) * 6 * u); c.translate(-cos(am) * 30, -sin(am) * 30); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 112, a0, a0 + TAU / 6); c.closePath(); c.clip(); FUA.pizza(c, 0, 0, 95, { t: T, squash: 1 }); c.restore(); } }
+  const FRL = [-10, 110];   // France's lunge at contact (along the seam normal, towards India)
   function brazil(c, T, P, rx, ry, rrot, hit, u, fly) {   // keepy-uppy with the ball on its head → heads it at India (b19.5) → the bolt zaps the ball back into its face
     const kick = B[19] + .23, kk = seg(T, kick, P.hit), bounce = abs(sin((T - P.t0) * PI / .4644));
     let fx, fy, fR = 62, frot = T * 8;
     if (T < kick) { fx = rx - 20; fy = ry - 2 * RR - 40 - 170 * bounce; }
-    else if (!hit) { fx = lerp(rx - 20, 470, kk); fy = lerp(ry - 2 * RR - 40, 1010, kk) - 120 * sin(PI * kk); }
-    else { const k = seg(u, 0, .22); fx = lerp(470, rx - 120, k) + (u > .22 ? 500 * (u - .22) : 0); fy = lerp(1010, ry - RR, k) + (u > .22 ? -300 * (u - .22) + 900 * (u - .22) ** 2 : 0); }
+    else if (!hit) { const k = ease.i(kk), Q = onN(KPA, fR); fx = lerp(rx - 20, Q[0], k); fy = lerp(ry - 2 * RR - 40, Q[1], k) - 160 * sin(PI * kk); }
     const b = BRB(c, T, { xe: hit && u > .3 ? 1 : 0, x: rx, y: ry, r: RR, rot: rrot + (hit ? 0 : .05 * sin(T * 9)), sqx: 1 + (hit ? 0 : .05 * bounce), sqy: 1 - (hit ? 0 : .06 * bounce),
       look: hit ? [-.2, .3] : T < kick ? [0, -1] : [-.8, .6], brow: hit ? 'worried' : 'up', lid: hit ? 0 : .1, wide: hit ? .9 : 0, happy: !hit && T >= kick ? 1 : 0,
-      mouth: hit ? (u < .4 ? 'ohP' : 'clenchP') : T < P.t0 + .5 ? 'grinT' : 'tongueP', props: [brBand],
+      mouth: hit ? (u < .4 ? 'ohP' : 'wavyP') : T < P.t0 + .5 ? 'grinT' : 'puffP', props: [brBand],
       over: [brJersey, xEyes(hit && u > .3 ? 1 : 0), tears(hit ? seg(u, .2, .4) : 0, T), hand(-1, -1.1, .2, -.5, 'open'), hand(1, 1.1, .2, .5, hit ? 'open' : 'fist')] });
-    if (!(hit && u > .9)) football(c, fx, fy, fR, frot);
+    if (!hit) football(c, fx, fy, fR, frot); else burstBall(c, onN(KPA, fR), fR, u);
     return b;
   }
   function italy(c, T, P, rx, ry, rrot, hit, u, fly) {   // spins the pizza on a finger → frisbee-throws it at India (b23) → the bolt sends it back onto the chef's hat
     const thr = B[23], tk = seg(T, thr, P.hit);
     const b = ITB(c, T, { xe: hit && u > .3 ? 1 : 0, x: rx, y: ry, r: RR, rot: rrot + (hit ? 0 : T < thr ? .04 * sin(T * 6) : -.15 * ease.o(tk)),
       look: hit ? [-.2, .3] : T < thr ? [.5, -.8] : [-.8, .6], brow: hit ? 'worried' : 'sly', lid: hit ? 0 : .35, wide: hit ? .9 : 0,
-      mouth: hit ? (u < .4 ? 'gaspP' : 'wavyP') : T < P.t0 + .5 ? 'smirkT' : 'lickP',
+      mouth: hit ? (u < .4 ? 'gaspP' : 'wavyP') : T < P.t0 + .5 ? 'smirkT' : 'smugP',
       over: [FUA.handlebar(T), FUA.chefHat(T), xEyes(hit && u > .3 ? 1 : 0), tears(hit ? seg(u, .2, .4) : 0, T), T < thr ? hand(-1, -1.05, -.55, -.3, 'pinch', { bend: -10 }) : hand(-1, -1.2, -.2, -1.2, 'open', { bend: -25 }), hand(1, 1.15, .1, .9, 'open', { bend: 25 })] });
     let px, py, pr = 0;
     if (T < thr) { px = rx - 1.1 * RR; py = ry - 1.75 * RR; pr = 0; }
-    else if (!hit) { px = lerp(rx - 1.1 * RR, 520, tk) - 120 * sin(PI * tk); py = lerp(ry - 1.75 * RR, 1000, tk); }
-    else { const k = ease.o(seg(u, 0, .25)), v = Math.max(0, u - .25); px = lerp(520, RX - 60, k) + 260 * v; py = lerp(1000, RY - 1.6 * RR, k) - 250 * v + 1800 * v * v; pr = 7 * v; }
-    c.save(); c.translate(px, py); c.rotate(pr); FUA.pizza(c, 0, 0, 95, { t: T, squash: T < thr ? .9 : 1 });
-    if (window.TL) { TL.box(c, 'pizza', -95, -50, 95, 50); TL.obj(c, 'pizza', 0, 0, 95); } c.restore();
+    else if (!hit) { const k = ease.i(tk), Q = onN(KPA, 55); px = lerp(rx - 1.1 * RR, Q[0], k) - 120 * sin(PI * tk); py = lerp(ry - 1.75 * RR, Q[1], k); pr = 3 * tk; }
+    if (!hit) { c.save(); c.translate(px, py); c.rotate(pr); FUA.pizza(c, 0, 0, 95, { t: T, squash: T < thr ? .9 : 1 });
+      if (window.TL) { TL.box(c, 'pizza', -95, -50, 95, 50); TL.obj(c, 'pizza', 0, 0, 95); } c.restore(); }
+    else shatterPizza(c, onN(KPA, 55), u, T);
     return b;
   }
   function france(c, T, P, rx, ry, rrot, hit, u, fly) {   // «GG?» chewing → raises the baguette like a sword (b27) → lunges → India parries, bolt (b28): the baguette snaps in two
-    const up = sm(T, B[27] - .1, B[27] + .2), lunge = sm(T, B[27] + .2, P.hit);
-    const b = FRB(c, T, { xe: hit && u > .3 ? 1 : 0, x: rx - 60 * lunge, y: ry + 40 * lunge, r: RR, rot: rrot + (hit ? 0 : -.2 * lunge + .08 * up),
+    const up = hit ? 1 : sm(T, B[27] - .1, B[27] + .2), lunge = hit ? 1 - .6 * ease.o(seg(u, .034, .3)) : .15 * sm(T, B[27] + .2, P.hit - .12) + .85 * strikeK(T, P.hit);
+    const b = FRB(c, T, { xe: hit && u > .3 ? 1 : 0, x: rx + FRL[0] * lunge, y: ry + FRL[1] * lunge, r: RR, rot: rrot + (hit ? 0 : -.2 * lunge + .08 * up),
       look: hit ? [-.2, .3] : [-.8, .6], brow: hit ? 'worried' : up > 0 ? 'angry' : 'sly', lid: hit ? 0 : .3, wide: hit ? .9 : 0,
       mouth: hit ? 'puffP' : T < P.t0 + .5 ? 'sideTongueP' : 'chewT',
       over: [breton, beret, xEyes(hit && u > .3 ? 1 : 0), tears(hit ? seg(u, .2, .4) : 0, T), hand(1, 1.1, .3, .5, 'open'), hand(-1, lerp(-1.1, -.9, up), lerp(.1, -.7, up) + .6 * lunge, lerp(-.6, -1.6, up), 'grip', { bend: -20 }),
-        (c2, r) => { if (hit) return; c2.save(); c2.translate(lerp(-1.1, -.9, up) * r, (lerp(.1, -.7, up) + .6 * lunge) * r); c2.rotate(lerp(1.15, -.6, up) + lerp(0, -1.4, lunge)); c2.translate(-.55 * r, 0); baguette(c2, .0046 * r, false); c2.restore(); }] });
-    if (hit) { const k = seg(u, 0, 1.0); for (const sd of [-1, 1]) { c.save(); c.translate(lerp(600, sd < 0 ? 380 : 900, k), lerp(980, 900, k) - 500 * sin(PI * k * .8) + 900 * k * k); c.rotate(sd * 8 * k + .4); c.save(); c.beginPath(); sd < 0 ? c.rect(-200, -60, 200, 120) : c.rect(0, -60, 200, 120); c.clip(); baguette(c, 1, false); c.restore(); c.restore(); } }
+        (c2, r) => { if (hit) return; c2.save(); c2.translate(lerp(-1.1, -.9, up) * r, (lerp(.1, -.7, up) + .6 * lunge) * r); c2.rotate(lerp(1.15, -.6, up) + lerp(0, -.2, lunge)); c2.translate(-.55 * r, 0); baguette(c2, .0046 * r, false); c2.restore(); }] });
+    if (hit) { const k = seg(u, 0, 1.0), Q = onN(KPA, 40); for (const sd of [-1, 1]) { c.save(); c.translate(Q[0] + sd * 70 + (sd < 0 ? -150 : 380) * k, Q[1] - (sd < 0 ? 200 : 520) * sin(PI * k * .8) + 900 * k * k); c.rotate(sd * 8 * k + .4); c.save(); c.beginPath(); sd < 0 ? c.rect(-200, -60, 200, 120) : c.rect(0, -60, 200, 120); c.clip(); baguette(c, 1, false); c.restore(); c.restore(); } }
     return b;
   }
   function S9(c, T) {   // the final: dark red stage. «IMF 2026: recalculating…»; the UK and Japan ride in close from both sides; double hit on b31 (impact frame) → hoop flies off,
     // India #4 → #5 (b32) → #6 (b33); labels «UK #5 $4.26T», «JAPAN #4 $4.38T» green, «INDIA #6 $4.15T» red; tears, embers
-    const ride = ease.o(seg(T, SB[8] + .02, B[31])), hit = T >= B[31], u = T - B[31], sq = hit ? lerp(.86, .9, seg(u, 0, .6)) : 1;
+    const ride = ease.o(seg(T, SB[8], SB[8] + .22)), st = strikeK(T, B[31]), hit = T >= B[31], u = T - B[31], sq = hit ? lerp(.86, .9, seg(u, 0, .6)) : 1;
     const lb = seg(T, SB[8] + .05, B[33]);
     c.save(); c.translate(540, 600); if (window.TL) TL.box(c, 'loadbar', -400, -70, 400, 100); c.fillStyle = 'rgba(10,6,12,.8)'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 5; c.beginPath(); c.roundRect(-400, -70, 800, 170, 28); c.fill(); c.stroke();
     ART.txt(c, 'IMF 2026: recalculating' + '...'.slice(0, 1 + Math.floor(T * 4) % 3), -370, -10, { size: 46, stroke: 9, fill: '#FFFFFF', align: 'left', shadow: false });
@@ -638,13 +691,13 @@ window.GGE = (() => {
     const ib = finalIndia(c, T, { x: 540, y: 1590, r: 215, sqx: sq, sqy: 1 / sq, look: hit ? [sin(T * 3) * .5, -.4] : [0, -.2], brow: hit ? 'worried' : 'up', wide: hit ? .6 * exp(-u / .6) : 0, lid: hit ? 0 : .1,
       mouth: hit ? (u < .42 ? 'ohP' : 'hmP') : 'smileT', tearsK, tilt: hit ? -.25 : 0, hoopGone: hit });
     if (hit) { const k = seg(u, 0, .9); c.save(); c.translate(540 + 260 * k, 1590 - 2 * 215 - 80 - 700 * k + 600 * k * k); c.rotate(5 * k); hoop(c, 215, T); c.restore(); }
-    const gbx = lerp(-260, 235, ride) - (hit ? 20 * pulse(u, .02, .1) : 0), jpx = lerp(1340, 845, ride) + (hit ? 20 * pulse(u, .02, .1) : 0);
-    const gb = GBB(c, T, { x: gbx, y: 1560, r: 205, rot: lerp(.4, -.05, ride), sqx: hit ? 1 - .1 * pulse(u, .02, .12) : 1, look: [.8, .3], brow: hit ? 'sly' : 'angry', lid: .3, happy: hit && u > .6 ? 1 : 0,
+    const gbx = hit ? 235 - 30 * ease.o(seg(u, .034, .3)) : lerp(lerp(-260, 95, ride), 125, st), jpx = hit ? 845 + 30 * ease.o(seg(u, .034, .3)) : lerp(lerp(1340, 985, ride), 955, st);
+    const gb = GBB(c, T, { x: gbx, y: 1560, r: 205, rot: hit ? -.05 : lerp(lerp(.4, .15, ride), -.12, st), sqx: hit ? 1 - .1 * pulse(u, 0, .12) : 1, look: [.8, .3], brow: hit ? 'sly' : 'angry', lid: .3, happy: hit && u > .6 ? 1 : 0,
       mouth: hit ? 'smugP' : 'wavyP', props: [monocle], over: [bowTie, topHat, hand(-1, -1.05, .3, -.4, 'grip', { bend: -15 }), (c2, r) => { c2.save(); c2.translate(-1.08 * r, .05 * r); teacup(c2, .0042 * r, .1, T, 0); c2.restore(); }, hand(1, 1.0, .0, .7, 'fist')] });
-    const jp = JPB(c, T, { x: jpx, y: 1560, r: 205, rot: lerp(-.4, .05, ride), sqx: hit ? 1 - .1 * pulse(u, .02, .12) : 1, look: [-.8, .3], brow: hit ? 'up' : 'angry', lid: .25,
+    const jp = JPB(c, T, { x: jpx, y: 1560, r: 205, rot: hit ? .05 : lerp(lerp(-.4, -.15, ride), .12, st), sqx: hit ? 1 - .1 * pulse(u, 0, .12) : 1, look: [-.8, .3], brow: hit ? 'up' : 'angry', lid: .25,
       mouth: hit ? 'tightT' : 'flatP', props: [jpHair], over: [jpSuit, hand(-1, -1.0, .0, -.7, 'fist'), (c2, r) => { c2.save(); c2.translate(.98 * r, .5 * r); c2.rotate(-.15); calc(c2, .0042 * r, T, false); c2.restore(); }, hand(1, 1.0, .45, .4, 'pinch')] });
     labels(c, T, ib);
-    return { gb, jp };
+    return { gb, jp, bolts: [[B[31], 540 + 200 - 1075 * SLOPE]] };
   }
   function finalIndia(c, T, p) {
     return IN(c, T, Object.assign({ over: [inRoyal, shades(p.tilt, p.tilt ? .06 : 0), tears(p.tearsK, T), sweat(.62, -.42, p.tearsK), hand(-1, -1.1, .45, -.4, 'open'), hand(1, 1.1, .45, .4, 'open'),
@@ -660,7 +713,7 @@ window.GGE = (() => {
   function S10(c, T) {   // close: both «GG?» (b35) — India sobs; the last 0.3 s she shrinks and drops out → white flash → loop to 1947
     const gg = T - B[35], laugh = gg >= 0 && gg < .5, fall = seg(T, END - .3, END), sh = lerp(1, .6, ease.i(fall));
     const ib = finalIndia(c, T, { x: 540 + 30 * fall, y: 1590 + 800 * fall * fall, r: 215 * sh, sqx: .9 * (1 - .05 * fall), sqy: 1.1, rot: -.6 * fall, look: [sin(T * 3) * .5, -.4], brow: 'worried', wide: fall > 0 ? .8 : .2, lid: 0,
-      mouth: fall > 0 ? 'ohP' : T < B[36] ? 'hmP' : 'dizzyP', tearsK: 1, tilt: -.25, hoopGone: true });
+      mouth: fall > 0 ? 'ohP' : 'hmP', tearsK: 1, tilt: -.25, hoopGone: true });
     const gb = GBB(c, T, { x: 235 + (laugh ? 6 * sin(gg * 40) : 0), y: 1560, r: 205, rot: -.05 + (laugh ? .08 * sin(gg * 14) : 0), look: [.7, .4], brow: 'sly', lid: laugh ? 0 : .35, happy: laugh ? 1 : 0,
       mouth: laugh ? 'laughP' : 'smugP', props: [monocle], over: [bowTie, topHat, hand(-1, -1.05, .3, -.4, 'grip', { bend: -15 }), (c2, r) => { c2.save(); c2.translate(-1.08 * r, .05 * r - .15 * r * (laugh ? abs(sin(gg * 14)) : 0)); teacup(c2, .0042 * r, .1, T, 0); c2.restore(); }, hand(1, 1.15, -.4, 1.0, 'open', { bend: 20 })] });
     const jp = JPB(c, T, { x: 845 + (laugh ? 6 * sin(gg * 40 + 1) : 0), y: 1560, r: 205, rot: .05 + (laugh ? .08 * sin(gg * 14 + 1) : 0), look: [-.7, .4], brow: 'up', lid: laugh ? 0 : .3, happy: laugh ? 1 : 0,
@@ -698,13 +751,13 @@ window.GGE = (() => {
   function speedLines(c, T) { c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = i * TAU / 40 + hash(i) * .1, r0 = 520 + 200 * hash(i * 3); c.lineWidth = 6 + 10 * hash(i * 5);
     c.beginPath(); c.moveTo(540 + cos(a) * r0, 1150 + sin(a) * r0); c.lineTo(540 + cos(a) * 1500, 1150 + sin(a) * 1500); c.stroke(); } c.restore(); }
 
-  const SPEECH = [{ who: 'GB', start: 0, end: .9 }, { who: 'IN', start: B[2], end: B[2] + .45 }, { who: 'IN', start: B[5], end: B[5] + .45 },
+  const SPEECH = [{ who: 'GB', start: 0, end: .9 }, { who: 'GB', start: B[2], end: B[2] + .45 }, { who: 'JP', start: SB[1] + .05, end: SB[1] + .55 }, { who: 'JP', start: B[6], end: B[6] + .45 },
     { who: 'IN', start: B[11], end: B[11] + .45 }, { who: 'IN0', start: B[12], end: B[12] + .45 }, { who: 'IN0', start: B[13] + .2, end: B[13] + .65 },
     { who: 'BR', start: B[18], end: B[18] + .5 }, { who: 'IN', start: B[20], end: B[20] + .45 }, { who: 'IT', start: B[22], end: B[22] + .5 }, { who: 'IN', start: B[24], end: B[24] + .45 },
     { who: 'FR', start: B[26], end: B[26] + .5 }, { who: 'IN', start: B[28], end: B[28] + .45 }, { who: 'GB', start: B[35], end: B[35] + .5 }, { who: 'JP', start: B[35], end: B[35] + .5 }];
   const tlMeta = () => ({ end: END, cuts: SB.slice(1, -1), firstEvent: B[0], title: { present: true, required: true }, speech: SPEECH,
-    actions: [{ start: 0, end: B[2], name: 'uk_charges_gg' }, { start: B[2], end: SB[1], name: 'uk_knocked_rolls_off' }, { start: SB[1], end: B[6], name: 'india_swells_ez' },
-      { start: B[6], end: SB[2], name: 'sack_bursts_x_eyes' }, { start: SB[2], end: SB[3], name: 'rank_crash_bw' }, { start: SB[3], end: B[14], name: 'hey_dont_say' },
+    actions: [{ start: 0, end: B[2], name: 'uk_charges_gg' }, { start: B[2], end: SB[1], name: 'india_cracks_rocks_back' }, { start: SB[1], end: B[6], name: 'jp_rides_in_swings_sack' },
+      { start: B[6], end: SB[2], name: 'india_knocked_off_line' }, { start: SB[2], end: SB[3], name: 'rank_crash_bw' }, { start: SB[3], end: B[14], name: 'hey_dont_say' },
       { start: B[14], end: SB[5], name: 'merge_white' }, { start: SB[5], end: B[18] + .35, name: 'reveal_to_corner' },
       { start: B[18], end: B[20], name: 'br_keepy_header' }, { start: B[20], end: SB[6], name: 'br_knocked_off' }, { start: B[22], end: B[24], name: 'it_pizza_throw' }, { start: B[24], end: SB[7], name: 'it_knocked_off' },
       { start: B[26], end: B[28], name: 'fr_baguette_lunge' }, { start: B[28], end: SB[8], name: 'fr_parried_off' }, { start: SB[8], end: B[32], name: 'ride_in_double_hit' }, { start: B[31], end: B[34], name: 'rank_drop_4_5_6' },
