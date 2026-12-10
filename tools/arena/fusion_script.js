@@ -98,7 +98,7 @@ window.FSCRIPT = (() => {
       ['pickA', [['EG', 'My camel is faster!', 'Мой верблюд быстрее!'], ['EARTH', 'Egypt!', 'Египет!']]],
       ['searchB', []],
       ['pickB', [['MN', 'My horse is faster!', 'Моя лошадь быстрее!'], ['EARTH', 'Mongolia!', 'Монголия!']]],
-      ['jump', [['EARTH', 'Photo finish!', 'Фотофиниш!'], ['CROWD', 'Ooooh!', 'У-у-у!']]],
+      ['jump', [['EARTH', 'Photo finish!', 'Фотофиниш!'], ['CROWD', 'Ooooh!', 'У-у-у!']], { lead: 2.5 }],   // the race (2.2 s) → the photo-finish flash → Earth
       ['caps', []],
       ['lever', [['EARTH', "Let's fuse!", 'Сливаем!']]],
       ['count', [['CROWD', 'Three! Two! One!', 'Три! Два! Один!']]],
@@ -114,7 +114,7 @@ window.FSCRIPT = (() => {
       ['searchB', []],
       ['pickB', [['EARTH', 'Jamaica!', 'Ямайка!']]],
       ['jump', []],
-      ['stage', [['JM', 'No problem, mon…', 'Без проблем…'], ['CROWD', 'Woooo!', 'У-у-у!']]],   // KR dances first (the hall claps in time), JM copies it — better
+      ['stage', [['JM', 'No problem, mon…', 'Без проблем…'], ['CROWD', 'Woooo!', 'У-у-у!']], { lead: 2.2 }],   // KR dances first (2 s), JM repeats it lazily — better
       ['caps', []],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],
       ['count', [['CROWD', 'Three! Two! One!', 'Три! Два! Один!']]],
@@ -147,7 +147,7 @@ window.FSCRIPT = (() => {
       ['searchB', []],
       ['pickB', [['EARTH', 'South Africa!', 'ЮАР!']]],
       ['jump', []],
-      ['stage', [['EARTH', 'Not in the studio!', 'Только не в студии!'], ['ZA', 'Sorry, sorry!', 'Простите-простите!']], { vuvu: true }],   // ZA blows the vuvuzela first (SFX), Earth covers its ears
+      ['stage', [['EARTH', 'Not in the studio!', 'Только не в студии!'], ['ZA', 'Sorry, sorry!', 'Простите-простите!']], { vuvu: true, lead: 1.5 }],   // ZA blows the vuvuzela first (SFX), Earth covers its ears
       ['caps', []],
       ['lever', [['EARTH', "Let's fuse!", 'Сливаем!']]],
       ['count', [['CROWD', 'Three! Two! One!', 'Три! Два! Один!']]],
@@ -159,7 +159,7 @@ window.FSCRIPT = (() => {
     // 10 (M) NO+SE — as it was (the last version of the lines)
     R(10, 'NO', 'SE', 'N10', 'NORWEDEN', false, [
       ['search', [['EARTH', "Who's next? Spotlight… go!", 'Кто следующий? Прожектор… давай!']]],
-      ['pickA', [['NO', 'Who, me?! Ja!', 'Кто, я?! Да!'], ['EARTH', 'Norway!', 'Норвегия!']]],   // v2: IT «Not me…» cut (Italy is out)
+      ['pickA', [['NO', 'Who, me?! Ja!', 'Кто, я?! Да!', 'Who, me?! Yah! Yah!'], ['EARTH', 'Norway!', 'Норвегия!']]],   // v2: IT «Not me…» cut (Italy is out)
       ['searchB', []],
       ['pickB', [['SE', 'Hej hej!', 'Хей-хей!', 'Hey hey!'], ['EARTH', 'And… Sweden!', 'И… Швеция!']]],
       ['jump', [['NO', 'Wheee!', 'Уи-и-и!']]],
@@ -204,7 +204,7 @@ window.FSCRIPT = (() => {
       ['search', [['EARTH', 'Next!', 'Дальше!']]],
       ['pickA', [['CY', 'Hello from the island!', 'Привет с острова!']]],
       ['searchB', []],
-      ['pickB', [['EARTH', 'Cyprus… and Peru! Cy-PERU!', 'Кипр… и Перу! Ки-ПЕРУ!'], ['PE', 'Cy-pe-ru!', 'Ки-пе-ру!'], ['CROWD', 'Ha-ha!', 'Ха-ха!']]],
+      ['pickB', [['EARTH', 'Cyprus… and Peru! Cy-PERU!', 'Кипр… и Перу! Ки-ПЕРУ!'], ['PE', 'Cy-pe-ru!', 'Ки-пе-ру!', 'Sigh... peh... roo!'], ['CROWD', 'Ha-ha!', 'Ха-ха!']]],
       ['jump', []],
       ['caps', []],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],

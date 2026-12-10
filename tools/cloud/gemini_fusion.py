@@ -120,8 +120,18 @@ def hear(a, sr):
     return {'text': ' '.join(w['w'] for w in ws), 'words': ws}
 
 INTERJ = re.compile(r'^(o+h*|wo+h*|w+o+|ha+|hah?|h+m+|u+h+|a+h+|bo+h*|bu+|ye+a+h*|ya+y*|e+h*|whe+|u+)$')
+ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+TENS = 'x x twenty thirty forty fifty sixty seventy eighty ninety'.split()
+def num_words(n):   # 10.12: Whisper writes numbers as digits — compare them as words
+    n = int(n)
+    if n < 20: return ONES[n]
+    if n < 100: return TENS[n // 10] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
+    if n < 1000: return ONES[n // 100] + ' hundred' + ('' if n % 100 == 0 else ' and ' + num_words(n % 100))
+    return ' '.join(num_words(x) for x in str(n))
 def norm(s):
     s = s.lower().replace('’', "'").replace('-', ' ')
+    s = re.sub(r'(\d+)\s*\.\s*(\d+)', lambda m: num_words(m.group(1)) + ' point ' + ' '.join(ONES[int(c)] for c in m.group(2)), s)
+    s = re.sub(r'\d+', lambda m: ' ' + num_words(m.group(0)) + ' ', s)
     return [re.sub(r'(.)\1+', r'\1', w) for w in re.findall(r"[a-z0-9']+", s)]
 
 def judge(p, heard):

@@ -66,7 +66,7 @@ window.FSF = (() => {
   const arc = (p0, p1, u, h) => [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) - sin(PI * u) * h];
   // ---------------- newcomer outfits: N8 is drawn (fusion_art.js); the others wear a mix of the parents (A's hat + B's scarf / under layer) ----------------
   // order 09.12: the newcomers are renumbered by the new round order — the award winners by name
-  const JPL = F.IDOF.JAPLAND, NWD = F.IDOF.NORWEDEN, MXT = F.IDOF.MEXITALY;
+  const JPL = F.IDOF.JAPLAND, NWD = F.IDOF.NORWEDEN, JMK = F.IDOF.JAMAIKOREA;   // v2 award (task): 1 JAMAIKOREA, 2 JAPLAND, 3 NORWEDEN
   // the lever's pull: Earth's slap (t0 + 1.55, jam 1.95) or, with o.by (R12 USA), 0.75 s after the phase's last line (the ball hops out and hangs on it)
   const pullAt = lv => lv.o.by && lv.lines.length ? lv.lines[lv.lines.length - 1].b + .75 : lv.t0 + (lv.o.jam ? 1.95 : 1.55);
   const knobAt = k => { const L = F.LEVER, a = lerp(L.up, L.down, ease.io(cl(k))); return [L.px + sin(a) * L.len, L.py - cos(a) * L.len]; };
@@ -78,7 +78,47 @@ window.FSF = (() => {
     CH: ['#D52B1E', '#FFFFFF'], DK: ['#C8102E', '#FFFFFF'], AU: ['#012169', '#FFFFFF', '#E4002B'], NZ: ['#012169', '#C8102E', '#FFFFFF'], NO: ['#BA0C2F', '#FFFFFF', '#00205B'], SE: ['#006AA7', '#FECC02'],
     DE: ['#000000', '#DD0000', '#FFCE00'], NL: ['#AE1C28', '#FFFFFF', '#21468B'], IN: ['#FF9933', '#FFFFFF', '#138808'], NP: ['#DC143C', '#003893'], JP: ['#FFFFFF', '#BC002D'], FI: ['#FFFFFF', '#002F6C'],
     MX: ['#006847', '#FFFFFF', '#CE1126'], IT: ['#009246', '#FFFFFF', '#CE2B37'], TR: ['#E30A17', '#FFFFFF'], GR: ['#0D5EAF', '#FFFFFF'], US: ['#B22234', '#FFFFFF', '#3C3B6E'], CA: ['#FF0000', '#FFFFFF'],
-    BR: ['#009C3B', '#FFDF00', '#002776'], AR: ['#74ACDF', '#FFFFFF', '#F6B40E'], GB: ['#012169', '#FFFFFF', '#C8102E'], FR: ['#002395', '#FFFFFF', '#ED2939'] };
+    BR: ['#009C3B', '#FFDF00', '#002776'], AR: ['#74ACDF', '#FFFFFF', '#F6B40E'], GB: ['#012169', '#FFFFFF', '#C8102E'], FR: ['#002395', '#FFFFFF', '#ED2939'],
+    // v2 (10.12): the 12 new countries
+    BT: ['#FFD520', '#FF4E12', '#FFFFFF'], KE: ['#000000', '#BB0000', '#006600'], PT: ['#046A38', '#DA291C', '#FFD700'], LK: ['#FFBE29', '#8D153A', '#00534E'],
+    EG: ['#CE1126', '#FFFFFF', '#000000'], MN: ['#DA2032', '#015197', '#FFD900'], KR: ['#FFFFFF', '#CD2E3A', '#0047A0'], JM: ['#009B3A', '#FED100', '#000000'],
+    LB: ['#ED1C24', '#FFFFFF', '#00A651'], ZA: ['#007749', '#FFB81C', '#DE3831', '#002395'], CY: ['#FFFFFF', '#D57800', '#4E5B31'], PE: ['#D91023', '#FFFFFF'] };
+  // ---------------- fix1 10.12: the scenes of the new rounds ----------------
+  const MTR = SEGS.find(s => s.meter), SURF = SEGS.find(s => s.surf), RACE = SEGS.find(s => s.race);
+  const METER = CLIB.U.METER, meterBurstT = MTR ? MTR.phases.find(p => p.k === 'birth').t0 + .7 : 1e9;
+  const surfDur = 2.0, raceDur = 2.5, RACE_F0 = { A: [540, 690], B: [1380, 690] };   /* the animals wait at the back of the stage (the camel passes BEHIND the host podium, the rider stays seen over it) */
+  const raceFinish = RACE ? RACE.phases.find(p => p.k === 'jump').t0 - .3 + raceDur : 1e9;
+  // R2: the meter bursts into confetti (a burst from Bhutan's hand in capsule A, falling)
+  function meterBurst(c, t, t0, x, y) { const u = t - t0; if (u < 0 || u > 2.8) return; c.save();
+    if (u < .3) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, x, y, 0, 160 * u / .3 + 20, [[0, `rgba(255,255,230,${.9 * (1 - u / .3)})`], [1, 'rgba(255,255,230,0)']]); c.beginPath(); c.arc(x, y, 180, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    for (let i = 0; i < 70; i++) { const a = -PI / 2 + (hash(i * 1.3) - .5) * 2.6, v = 260 + 520 * hash(i * 2.9), px = x + cos(a) * v * u * .8, py = y + sin(a) * v * u * .8 + 420 * u * u;
+      c.globalAlpha = 1 - seg(u, 1.8, 2.8); c.fillStyle = ['#FFE14A', '#FF5AC8', '#4AD8FF', '#7CFF6A', '#FF8C1A', '#FFFFFF'][i % 6]; c.save(); c.translate(px, py); c.rotate(t * 6 + i); c.fillRect(-6, -3.5, 12, 7); c.restore(); }
+    c.restore(); }
+  // R5: the wave under Portugal (ground x, y; u = 0…1 of the ride) + the board; spray towards the front row while the crest passes it
+  function surfWave(c, x, y, r, u, t) { const k = (1 - seg(u, .82, 1)) * (.65 + .35 * seg(u, 0, .2)); if (k <= 0) return; c.save(); c.translate(x, y); c.scale(k, k);
+    const P = new Path2D(); P.moveTo(-3.4 * r, .4 * r); P.quadraticCurveTo(-2.4 * r, .1 * r, -1.6 * r, -.9 * r); P.quadraticCurveTo(-1.0 * r, -1.7 * r, -.2 * r, -1.25 * r);
+    P.quadraticCurveTo(-.7 * r, -1.25 * r, -.75 * r, -.75 * r); P.quadraticCurveTo(-.3 * r, -.1 * r, 1.4 * r, .35 * r); P.lineTo(1.4 * r, .5 * r); P.lineTo(-3.4 * r, .5 * r); P.closePath();
+    c.fillStyle = FUF.grad(c, 0, -1.6 * r, 0, .5 * r, [[0, '#7FD3FF'], [.45, '#1E88E5'], [1, '#0B3D91']]); c.fill(P); c.strokeStyle = ART.INK; c.lineWidth = .05 * r; c.lineJoin = 'round'; c.stroke(P);
+    c.fillStyle = '#FFFFFF'; for (let i = 0; i < 9; i++) { const q = i / 8, fx = lerp(-1.7, -.25, q) * r, fy = (-.95 - .55 * sin(PI * q * .9)) * r + .05 * r * sin(t * 9 + i); c.beginPath(); c.arc(fx, fy, (.12 + .06 * hash(i)) * r, 0, TAU); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = .05 * r; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo((-2.6 + i * .7) * r, (.05 - i * .05) * r); c.quadraticCurveTo((-2.2 + i * .7) * r, (-.15 - i * .05) * r, (-1.9 + i * .7) * r, (.0 - i * .05) * r); c.stroke(); }
+    for (let i = 0; i < 16; i++) { const a = PI + .3 + hash(i * 3.3) * 1.4, d = ((t * 1.8 + hash(i)) % 1) * 1.4 * r; c.fillStyle = `rgba(190,235,255,${.9 * (1 - d / (1.4 * r))})`; c.beginPath(); c.arc(-1.2 * r + cos(a) * d, -1.4 * r + sin(a) * d * .7, .06 * r, 0, TAU); c.fill(); }
+    // the board (Portugal's green | red with the gold stripe), the ball stands on it
+    c.save(); c.translate(0, .02 * r); c.rotate(-.1 + .05 * sin(t * 6)); const B = new Path2D(); B.ellipse(0, 0, 1.0 * r, .14 * r, 0, 0, TAU);
+    c.save(); c.clip(B); c.fillStyle = '#046A38'; c.fillRect(-r, -.2 * r, r * .8, .4 * r); c.fillStyle = '#DA291C'; c.fillRect(-.2 * r, -.2 * r, 1.2 * r, .4 * r); c.fillStyle = '#FFD700'; c.fillRect(-r, -.02 * r, 2 * r, .04 * r); c.restore();
+    c.lineWidth = .04 * r; c.strokeStyle = ART.INK; c.stroke(B); c.restore(); c.restore(); }
+  function splash(c, t, t0, x0, y0, x1, y1) { const u = t - t0; if (u < 0 || u > 1.0) return; c.save();
+    for (let i = 0; i < 40; i++) { const q = cl(u / .6 + (hash(i) - .5) * .3), px = lerp(x0, x1 + (hash(i * 2.1) - .5) * 140, q), py = lerp(y0, y1 + (hash(i * 3.7) - .5) * 60, q) - sin(PI * q) * 120 + 200 * Math.max(0, u - .6) ** 2;
+      c.globalAlpha = 1 - seg(u, .7, 1.0); c.fillStyle = i % 3 ? '#8FDBFF' : '#FFFFFF'; c.beginPath(); c.ellipse(px, py, 7, 10, .5, 0, TAU); c.fill(); }
+    c.restore(); }
+  const drips = (t, t0) => (c, r) => { const u = t - t0; if (u < 0 || u > 3.2) return; c.save(); c.globalAlpha = 1 - seg(u, 2.4, 3.2);
+    c.fillStyle = 'rgba(90,190,255,.35)'; c.beginPath(); c.arc(0, 0, r * .98, -PI * .95, -PI * .05); c.fill();   // wet shine on the top
+    for (let i = 0; i < 6; i++) { const ph = ((u * 1.3 + hash(i * 5.1)) % 1), dx = (hash(i * 1.9) - .5) * 1.6 * r, dy = -.6 * r + ph * 1.6 * r;
+      c.fillStyle = '#7FD3FF'; c.strokeStyle = ART.INK; c.lineWidth = .025 * r; c.beginPath(); c.moveTo(dx, dy - .12 * r); c.quadraticCurveTo(dx + .08 * r, dy, dx, dy + .05 * r); c.quadraticCurveTo(dx - .08 * r, dy, dx, dy - .12 * r); c.fill(); c.stroke(); }
+    c.restore(); };
+  // R6: an animal standing / running on its own (before the ride and after it); ground (x, y), rider size r
+  const animal = (c, id, x, y, r, t, run, face) => { const U = CLIB.U;
+    if (id === 'EG') U.camel(c, x, y, 1.7 * r, run ? t * 3.2 : t, { flip: face > 0 });
+    else U.horse(c, x + .15 * r * (face > 0 ? -1 : 1), y - 1.23 * r, 2.6 * r, t, { gallop: run, flip: face < 0 }); };
   // ---------------- places ----------------
   const CA = F.CAPS.A, CB = F.CAPS.B, CC = F.CAPS.C, STAGE_A = [840, 800], STAGE_B = [1090, 790], R_ST = 60, R_CAP = 50;
   const EARTH_POD = [F.PODIUM.x, 768], EARTH_LEV = [1064, 706], EARTH_KICK = [1215, 700], ASIDE = 1100;   // ASIDE: Earth's x after the slap (the pulled lever stays visible)
@@ -128,6 +168,9 @@ window.FSF = (() => {
   // ---------------- the frame ----------------
   function draw(c, t, s) { used = {}; regT = t;   // a new frame: the mouth registry starts empty
     const S = segAt(t), ph = phAt(S, t), rd = S.kind === 'round';
+    // fix1 R2: Bhutan's happiness meter — calm in the stands; rises through the count; off the scale at the birth; bursts 0.7 s after it (gone for good)
+    METER.k = null; METER.gone = t >= meterBurstT;
+    if (MTR && !METER.gone && t >= P(MTR, 'count').t0 - .3 && t < MTR.t1) { const bt = P(MTR, 'birth').t0; METER.k = t < bt ? lerp(.72, 1, seg(t, P(MTR, 'count').t0 - .3, bt)) : 1 + .4 * seg(t, bt, meterBurstT); }
     if (S.kind === 'award') { awardScene(c, s, S, t); return; }
     const [cx0, cy0, z] = cam(t), fl = rd ? P(S, 'flash') : null, flT = fl ? fl.t0 : -99, big = fl && fl.o.big;
     const shake = fl && t > flT && t < flT + .7 ? (1 - seg(t, flT, flT + .7)) * 14 : 0;
@@ -173,8 +216,15 @@ window.FSF = (() => {
     for (const L of ph.lines) { const id = L.who; if (id === 'CROWD' || id === 'EARTH' || /^N\d+$/.test(id)) continue;
       if (rd && (id === S.a || id === S.b)) continue; if (t >= L.a - .1 && t < L.b + .1) over[id] = Object.assign({}, over[id], { mouth: talkMouth(id, t, 'grinT'), arms: (over[id] || {}).arms || 'cheer' }); }
     if (talking('CROWD', t) && k !== 'count') for (const id of ['MX', 'BR', 'GB', 'IN', 'TR', 'CA', 'AR', 'FR', 'JP', 'DK']) if (!(rd && (id === S.a || id === S.b))) over[id] = Object.assign({}, over[id], { mouth: talkMouth('CROWD', t + hash(id.charCodeAt(0))) });
+    // fix1 R5: the wave splashes the front row (CH says «Hey!», BR and JP shield their eyes), wet for 3 s
+    if (rd && S.surf) { const tS = P(S, 'jump').t0 + .25;
+      for (const [id, dk] of [['CH', 0], ['BR', .12], ['JP', .22]]) if (t >= tS + dk && t < tS + dk + 3.2) over[id] = Object.assign({}, over[id], { arms: id === 'CH' ? 'cheer' : 'cover', brow: id === 'CH' ? 'angry' : 'up',
+        b: { wide: 1, sy: 1.06, sx: .95, rot: .04 * sin(t * 30) }, extra: drips(t, tS + dk), mouth: talkMouth(id, t, id === 'CH' ? 'flatP' : 'gaspP') }); }
+    // fix1 R9: the vuvuzela — the hall is shocked while it blows
+    const vuP = rd ? S.phases.find(p => p.o.vuvu) : null, vuEnd = vuP ? (vuP.lines[0] ? vuP.lines[0].a + .4 : vuP.t0 + 1.9) : -1;
+    if (vuP && t >= vuP.t0 && t < vuEnd) { mood = 'shock'; focus = [1090, 700]; }
     // --- the pair (rounds) ---
-    const stageBalls = [], inCap = {};
+    const stageBalls = [], inCap = {}, animals = [];
     let doorA = 1, doorB = 1, doorC = 0;
     if (rd) {
       const fast = S.fast, pA = P(S, fast ? 'both' : 'pickA'), pB = P(S, fast ? 'both' : 'pickB'), jP = P(S, fast ? 'jumpcaps' : 'jump'), cP = fast ? null : P(S, 'caps');
@@ -190,8 +240,10 @@ window.FSF = (() => {
       for (const id of [S.a, S.b]) { const isA = id === S.a, SS = seatOf(id), ST = isA ? STAGE_A : STAGE_B, pick = isA ? pA : pB;
         // the parent seated nearer the frame edge jumps first, the other 0.2 s later (must_see 09.12: the 2nd one sat 0.2 s in an edge seat inside the 5 % margin)
         const edgeOf = q => abs(seatOf(q).x - 960), first = edgeOf(S.a) >= edgeOf(S.b) ? S.a : S.b;
-        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = id === first ? -.3 : .2;   /* the edge one leaves 0.3 s before the jump phase: off the edge seat by the first judged frame */
-        const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + (fast ? 1.3 : 1.6)), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
+        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = S.race || id === first ? -.3 : .2;   /* the edge one leaves 0.3 s before the jump phase: off the edge seat by the first judged frame; the race: both at once */
+        const jd = fast ? 1.3 : S.race ? raceDur : S.surf && isA ? surfDur : 1.6, w = isA ? 'A' : 'B', face = isA ? 1 : -1;
+        const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + jd), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
+        if (S.race && t >= pick.t0 && t < jP.t0 + dly + .5) animals.push({ id, x: RACE_F0[w][0], y: RACE_F0[w][1], r: R_ST, run: false, face });   // fix1 R6: the animal waits on the floor from the pick
         if (t < jP.t0 + dly) {   // in the seat; spotlit from its pick on
           if (t >= pick.t0) { const pu = t - pick.t0; over[id] = { mouth: talkMouth(id, t, 'gaspP'), brow: 'up', b: { wide: 1, browK: 1.3, air: pu < .8 ? SS.r * .9 * sin(PI * pu / .8) : SS.r * .35 * abs(sin((pu - .8) * 7)) * (pu < 1.7 ? 1 : .4)   /* keeps hopping in its seat until the jump (stop-list p.5: the pick ended frozen 1.1 s) */, rot: pu > .8 && pu < 1.7 ? .12 * sin(t * 9) : 0 }, arms: pu < 1.4 ? 'cheer' : (isA ? 'wave' : 'wave2'), look: [0, -.5] };
             if (id === 'CH' && rf) { over[id].arms = 'fold'; over[id].mouth = talkMouth(id, t, 'flatP'); over[id].b.air = 0; } }
@@ -210,10 +262,33 @@ window.FSF = (() => {
         const capIn = fast ? seg(t, jP.t0 + dly, jP.t0 + dly + 1.3) : seg(t, capsT + (isA ? 0 : .3), capsT + (isA ? 1.2 : 1.5));
         const refuser = rf && ((S.refuse === 'A') === isA);
         if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], 1 - (1 - jumpU) ** 4, 90); /* was 240: flew out of the top of the frame (must_see 09.12) */ r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
-        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) { [x, y] = arc([SS.x, SS.y], ST, 1 - (1 - jumpU) ** 4, 80); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
-          else { x = ST[0]; y = ST[1]; r = R_ST; const land = seg(t, jP.t0 + dly + 1.6, jP.t0 + dly + 1.9); if (land > 0 && land < 1) o.b = { sy: 1 - .18 * sin(PI * land), sx: 1 + .14 * sin(PI * land) };
-            o.arms = talking(id, t) ? (isA ? 'wave' : 'wave2') : (hash(ri * 3 + (isA ? 1 : 2)) < .5 ? 'fold' : 'pose'); o.look = [isA ? .9 : -.9, 0]; if (!isA && talking(S.a, t)) o.brow = 'sly'; } }
-        else if (!fast && capIn < 1) { const dest = refuser ? [C.x, C.top - 8] : swapped ? [Co.x, Co.floor - 2] : [C.x, C.floor - 2]; [x, y] = arc(ST, dest, ease.io(capIn), refuser ? 120 : 150); r = lerp(R_ST, refuser ? 46 : R_CAP, capIn); }
+        else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) {
+            if (S.surf && isA) {   // fix1 R5: Portugal surfs down from its seat to the stage on a wave
+              const q = ease.io(jumpU); x = lerp(SS.x, ST[0], q); y = lerp(SS.y, ST[1], q) - 16 * sin(PI * jumpU) + 5 * sin(t * 9); r = lerp(SS.r, R_ST, jumpU);
+              o.theme = 'surf'; o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); o.look = [1, -.2]; o.b = { rot: -.1 + .06 * sin(t * 7) }; o.wave = jumpU; }
+            else if (S.race) {   // fix1 R6: a hop onto the waiting animal (0.5 s), then the race along the floor to the stage — both arrive together (photo finish)
+              const hop = .5 / raceDur, F0 = RACE_F0[w];
+              if (jumpU < hop) { [x, y] = arc([SS.x, SS.y], F0, ease.io(jumpU / hop), 70); r = lerp(SS.r, R_ST, jumpU / hop); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP');
+                animals.push({ id, x: F0[0], y: F0[1], r: R_ST, run: false, face }); }
+              else { const q = (jumpU - hop) / (1 - hop), qq = isA ? q : Math.min(1, q * 1.015); x = lerp(F0[0], ST[0], qq); y = lerp(F0[1], ST[1], qq) - 6 * abs(sin(t * 11)); r = R_ST;
+                o.theme = 'race'; o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'yellT'); o.brow = 'angry'; o.look = [face, -.1]; o.b = { rot: face * .08 + .05 * sin(t * 11) }; } }
+            else { [x, y] = arc([SS.x, SS.y], ST, 1 - (1 - jumpU) ** 4, 80); r = lerp(SS.r, R_ST, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); } }
+          else { x = ST[0]; y = ST[1]; r = R_ST; const land = seg(t, jP.t0 + dly + jd, jP.t0 + dly + jd + .3); if (land > 0 && land < 1) o.b = { sy: 1 - .18 * sin(PI * land), sx: 1 + .14 * sin(PI * land) };
+            o.arms = talking(id, t) ? (isA ? 'wave' : 'wave2') : (hash(ri * 3 + (isA ? 1 : 2)) < .5 ? 'fold' : 'pose'); o.look = [isA ? .9 : -.9, 0]; if (!isA && talking(S.a, t)) o.brow = 'sly';
+            if (S.race) { o.theme = 'race'; o.arms = 'cheer'; o.look = [-face * .6, -.3]; o.b = Object.assign({}, o.b, { rot: .03 * sin(t * 5) }); }   // still mounted until the capsules: both claim the win
+            const stP = P(S, 'stage');
+            if (S.dance && stP && t >= stP.t0 && t < stP.t1) {   // fix1 R7: the only dance — Korea sharp K-pop moves on the beat; Jamaica repeats it lazily, bigger, and ends with a spin
+              const bt = .42, u2 = t - stP.t0, n = Math.floor(u2 / bt), ph2 = (u2 % bt) / bt, jl = stP.lines.find(l => l.who === 'JM'), cr = stP.lines.find(l => l.who === 'CROWD');
+              if (isA) { o.arms = ['cheer', 'pose', 'wave2', 'clap'][n % 4]; o.b = { rot: (n % 2 ? .16 : -.16), air: 16 * sin(PI * ph2), sy: 1 - .08 * sin(PI * ph2) }; o.look = [n % 2 ? .6 : -.6, -.2]; o.brow = 'up'; }
+              else if (jl && t >= jl.a - .2) { const sl = (t - jl.a) * 1.6; o.arms = ['wave2', 'cheer', 'pose'][Math.floor(sl / 1.2) % 3]; o.b = { rot: .26 * sin(sl * 2.2), air: 5 * abs(sin(sl * 2.2)), lid: .45 }; o.look = [-.4, 0];
+                if (cr) { const sp = seg(t, cr.a - .7, cr.a + .1); if (sp > 0 && sp < 1) o.b.rot = TAU * ease.io(sp); } }
+              else { o.arms = 'fold'; o.look = [-1, .1]; o.brow = 'sly'; } }
+            if (stP && stP.o.vuvu && !isA && t >= stP.t0 && t < vuEnd) { o.theme = 'blow'; o.arms = null; o.look = [-.3, -.3]; o.brow = 'up'; o.b = { sx: 1.06, sy: .96, rot: .03 * sin(t * 40) }; }   // fix1 R9: South Africa blows
+            else if (stP && stP.o.vuvu && !isA && t >= vuEnd && t < stP.t1) { o.arms = 'press'; o.brow = 'worried'; o.look = [-.9, -.2]; }   // «Sorry, sorry!»
+            else if (stP && stP.o.vuvu && isA && t >= stP.t0 && t < vuEnd) { o.brow = 'up'; o.b = { wide: 1, sy: 1.06, sx: .95 }; o.look = [.9, 0]; } } }
+        else if (!fast && capIn < 1) {
+          if (S.race) { const q = seg(t, capsT, capsT + 1.6); if (q < 1) animals.push({ id, x: lerp(ST[0], isA ? -260 : 2180, ease.i(q)), y: ST[1] + 8, r: R_ST, run: true, face: -face }); }   /* the animal gallops away, off the stage */
+          const dest = refuser ? [C.x, C.top - 8] : swapped ? [Co.x, Co.floor - 2] : [C.x, C.floor - 2]; [x, y] = arc(ST, dest, ease.io(capIn), refuser ? 120 : 150); r = lerp(R_ST, refuser ? 46 : R_CAP, capIn); }
         else if (refuser && t < rf.t1 - .6) { x = C.x; y = C.top - 8; r = 46; top = true; o.arms = 'fold'; o.mouth = talkMouth(id, t, id === 'CH' ? 'flatP' : 'wheeP'); o.look = [isA ? .5 : -.5, .3];
           if (id === 'NP') { o.arms = 'cheer'; o.b = { rot: .1 * sin(t * 3) }; } if (id === 'CH') o.brow = 'flat'; }
         else if (refuser && t < rf.t1) { const q = seg(t, rf.t1 - .6, rf.t1 - .15); x = C.x; y = lerp(C.top - 8, C.floor - 2, ease.i(q)); r = lerp(46, R_CAP, q); o.mouth = 'wheeP'; cap = q >= 1; }
@@ -270,7 +345,7 @@ window.FSF = (() => {
     } else F.capsuleDoor(c, 'C', 0, t);
     // --- bow / award / end: the 16 newcomers on the stage in two rows ---
     if (bowOut) { const bw = S.kind === 'bow' ? S : SEGS.find(q => q.kind === 'bow'), cu = seg(t, bw.t0 + .3, bw.t0 + 3.5);
-      const aw = SEGS.find(q => q.kind === 'award'), win = { award3: JPL, award2: NWD, award1: MXT }, place = { [JPL]: 3, [NWD]: 2, [MXT]: 1 };
+      const aw = SEGS.find(q => q.kind === 'award'), win = { award3: NWD, award2: JPL, award1: JMK }, place = { [NWD]: 3, [JPL]: 2, [JMK]: 1 };
       const order = F.FUSED.map((f, i) => [f.id, i]);
       const pos = i => { const row = i < 8 ? 0 : 1, j = i % 8; return [row ? 854 + j * 118 : 795 + j * 118, row ? 700 : 835, row ? 44 : 50]; };   // owner 09.12: 2 even rows 8 + 8, faces never overlap   // right of Earth's podium (x 637)
       // back row first (drawn behind)
@@ -287,13 +362,19 @@ window.FSF = (() => {
       if (aw && t >= aw.t0 && S.kind === 'award') for (const [pk, wid] of Object.entries(win)) { const pp = P(aw, pk); if (t < pp.t0 + 1.2) continue; const pl = place[wid];
         F.plate(c, ['', '1ST', '2ND', '3RD'][pl], pl === 1 ? 1120 : pl === 2 ? 900 : 1340, pl === 1 ? 958 : 965, pl === 1 ? 30 : 26); }   // was 990/1000: inside the 5 % bottom margin
     }
+    // fix1 R6: the animals alone (waiting, running away) and the riders left of the podium are BEHIND the host (the podium is nearer the camera)
+    if (rd) { for (const a of animals) animal(c, a.id, a.x, a.y, a.r, t, a.run, a.face);
+      for (const q of stageBalls) if (!q.cap && q.o.theme === 'race' && q.x < 760) { q.behind = true; H.ball(c, q.id, q.x, q.y, q.r, t, q.o); } }
     // --- the host ---
     const host = hostState(S, t, knob);
     if (host.podium) H.earthAtPodium(c, t, { sx: 1 - .025 * sin(t * 3.1), sy: 1 + .025 * sin(t * 3.1), rot: .05 * sin(t * 1.7), mouth: host.mouth, look: host.look,
-      arm: (talking('EARTH', t) || host.armUp) ? [-1.25, -.8 + .15 * sin(t * 7)] : null, freeKind: 'open', armA: .5 });
+      arm: (talking('EARTH', t) || host.armUp) ? [-1.25, -.8 + .15 * sin(t * 7)] : null, freeKind: 'open', armA: .5, ears: host.ears, b: host.b });
     else { F.earth(c, host.o); if (host.cover) { const im = F.IMG.studio, kk = im.width / 1920; c.drawImage(im, 545 * kk, 748 * kk, 175 * kk, 100 * kk, 545, 748, 175, 100); } }
     if (S.kind === 'hook') { const ru = ease.o(seg(t, 0, 1.2)); if (ru < 1) { /* drawn by hostState as rolling in */ } }
-    if (rd) for (const q of stageBalls) if (!q.cap) H.ball(c, q.id, q.x, q.y, q.r, t, q.o);
+    if (rd) for (const q of stageBalls) if (!q.cap && !q.behind) { if (q.o.wave != null) surfWave(c, q.x, q.y, q.r, q.o.wave, t); H.ball(c, q.id, q.x, q.y, q.r, t, q.o); }
+    if (rd && S.surf) { const ch = seatOf('CH'); splash(c, t, P(S, 'jump').t0 + .05, 150, 640, ch.x, ch.y - 40); }
+    if (rd && S === MTR) meterBurst(c, t, meterBurstT, CA.x + 62, CA.floor - 56);
+    if (rd && S === RACE && t >= raceFinish && t < raceFinish + .4) { c.save(); c.fillStyle = `rgba(255,255,255,${.85 * (1 - seg(t, raceFinish, raceFinish + .4))})`; c.fillRect(-100, -100, 2120, 1280); c.restore(); }   // the photo-finish camera flash
     // --- screen layer ---
     H.screen(c, s);
     const dimK = rd ? (S.fast ? .4 * seg(t, S.t0 + .1, S.t0 + .5) * (1 - seg(t, P(S, 'jumpcaps').t0 - .3, P(S, 'jumpcaps').t0)) : .45 * seg(t, S.t0 + .2, S.t0 + .8) * (1 - seg(t, P(S, 'jump').t0 - .4, P(S, 'jump').t0))) : 0;
@@ -305,7 +386,7 @@ window.FSF = (() => {
   }
   // ---------------- the AWARD on notes/bg/bg_award.png (plan 9:28; owner 09.12): the 16 newcomers in a row on the floor, each winner hops onto ITS
   // podium (3rd bronze right, 2nd silver left, 1st gold centre), bigger, the place plate over its head (inside the 5 % margins). Earth hosts at the left.
-  const POD = { 1: [958, 624, 104], 2: [574, 678, 86], 3: [1339, 705, 86] }, WIN = { award3: [JPL, 3], award2: [NWD, 2], award1: [MXT, 1] };
+  const POD = { 1: [958, 624, 104], 2: [574, 678, 86], 3: [1339, 705, 86] }, WIN = { award3: [NWD, 3], award2: [JPL, 2], award1: [JMK, 1] };
   function awardScene(c, s, S, t) {
     H.camSet(c, s, 960, 540, 1); if (window.TL) TL.cam(1);
     c.drawImage(F.IMG.award, 0, 0, 1920, 1080);
@@ -371,6 +452,8 @@ window.FSF = (() => {
         return { podium: false, cover: q > .85, o: { x, y, r: lerp(66, 72, q), t, mouth: 'wheeP', look: [-.6, -.3], micHand: 'R', rot: -q * 6.28, shadow: .8 } }; }
       return { ...base, look: [.5, -.4], armUp: t < 4 }; }
     if (S.kind !== 'round') return { ...base, look: S.kind === 'end' ? [.6, -.1] : [.8, 0], armUp: S.kind === 'bow' && t - S.t0 < 4, mouth: talkMouth('EARTH', t, 'laughP') };
+    const vp = S.phases.find(p => p.o.vuvu);   // fix1 R9: Earth presses its hands on its «ears» while the vuvuzela blows and while it shouts «Not in the studio!»
+    if (vp && t >= vp.t0 + .15 && t < (vp.lines[0] ? vp.lines[0].b + .15 : vp.t0 + 1.9)) return { ...base, ears: true, look: [.9, -.1], b: { happy: 1, sy: 1 - .05 * abs(sin(t * 25)), sx: 1 + .04 * abs(sin(t * 25)), rot: .05 * sin(t * 33) } };
     const lv = P(S, 'lever'), after = S.phases[S.phases.indexOf(lv) + 1], er = S.error ? P(S, 'error') : null, jam = lv.o.jam;
     const goU = seg(t, lv.t0, lv.t0 + 1.4), backT = (er ? er.t1 - .9 : after.t0), backU = seg(t, backT, backT + 1.2);
     const lookP = k === 'search' ? [-.7, -.6] : k === 'pickA' ? [-.9, -.5] : k === 'pickB' || k === 'searchB' ? [.9, -.5] : k === 'fact' ? [1, 0] : k === 'back' ? [.5, -.9] : [.9, -.2];

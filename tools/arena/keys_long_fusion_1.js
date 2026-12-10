@@ -20,7 +20,8 @@ window.KEYS = (() => {
     c.setTransform(s * z, 0, 0, s * z, s * (960 - cx * z), s * (540 - cy * z)); };
   const screen = (c, s) => c.setTransform(s, 0, 0, s, 0, 0);
   const lookAt = (x, y, tx, ty) => { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1; return [dx / d * .9, dy / d * .6]; };
-  function arms(kind, t, o = {}) { return (c, r) => { const g = FUF.glove, s = .42 * r;
+  // fix1 10.12: o.busy ('R' / 'L' / 'LR') = the outfit's hand already holds a prop → no second glove on that side (no third hand)
+  function arms(kind, t, o = {}) { return (c, r) => { const bz = o.busy || '', g = (cc, ax, ...q) => { if ((ax > 0 && bz.includes('R')) || (ax < 0 && bz.includes('L'))) return; FUF.glove(cc, ax, ...q); }, s = .42 * r;
     if (kind === 'wave') { const w = sin(t * 9) * .25; g(c, .9 * r, .05 * r, 1.25 * r, -.6 * r, s, -.4 + w, 'open'); g(c, -.9 * r, .1 * r, -1.05 * r, .45 * r, s, .3, 'fist'); }
     else if (kind === 'wave2') { const w = sin(t * 9) * .25; g(c, .9 * r, .05 * r, 1.25 * r, -.6 * r, s, -.4 + w, 'open'); g(c, -.9 * r, .05 * r, -1.25 * r, -.6 * r, s, .4 - w, 'open'); }
     else if (kind === 'cheer') { g(c, .9 * r, 0, 1.15 * r, -.95 * r, s, -.2, 'open'); g(c, -.9 * r, 0, -1.15 * r, -.95 * r, s, .2, 'open'); }
@@ -36,9 +37,11 @@ window.KEYS = (() => {
     if (o.extra) o.extra(c, r); }; }
   const abs = Math.abs;
   function ball(c, id, x, y, r, t, o = {}) {
-    const f = CLIB.outfit(id, t), props = [...(f.props || [])]; if (o.arms) props.push(arms(o.arms, t + (o.ph || 0), o));
-    FUF.ball(c, Object.assign({ id, x, y, r, t: t + (o.ph || 0), look: o.look || [0, 0], mouth: o.mouth || f.mouth, ...(window.MOUTH_FILTER ? window.MOUTH_FILTER(id, o.mouth || f.mouth, t, o, c, x, y - (o.b && o.b.air || 0) - r, r) : {}), brow: o.brow || f.brow, mouthY: f.mouthY || 0,
-      under: f.under || [], over: o.noHat ? [] : (f.over || []), props, shadow: o.shadow ?? .7 }, o.b || {}));
+    // fix1 10.12: o.theme = this ball's outfit set for this frame (race / surf / blow); outfit.lift raises the ball (it rides an animal)
+    const f = CLIB.outfit(id, t, o.theme || CLIB.theme), props = [...(f.props || [])]; if (o.arms) props.push(arms(o.arms, t + (o.ph || 0), Object.assign({}, o, { busy: f.busy })));
+    const bb = Object.assign({}, o.b || {}); if (f.lift) bb.air = (bb.air || 0) + f.lift * r;
+    FUF.ball(c, Object.assign({ id, x, y, r, t: t + (o.ph || 0), look: o.look || [0, 0], mouth: o.mouth || f.mouth, ...(window.MOUTH_FILTER ? window.MOUTH_FILTER(id, o.mouth || f.mouth, t, o, c, x, y - (bb.air || 0) - r, r) : {}), brow: o.brow || f.brow, mouthY: f.mouthY || 0,
+      under: f.under || [], over: o.noHat ? [] : (f.over || []), props, shadow: o.shadow ?? .7 }, bb));
   }
   // the stands: every seated country (except `away`), looking at `focus`, with a crowd mood: calm | gasp | laugh | clap | cheer
   function stands(c, t, o = {}) {   // o.over: { id: {mouth, arms, b, look} } per-ball overrides; o.jump 0…1: the crowd bounces in its seats

@@ -141,10 +141,13 @@ window.FUS = (() => {
   function earth(c, o) {
     const r = o.r, t = o.t || 0, mh = o.micHand === undefined ? 'R' : o.micHand;
     const props = [(cc, rr) => {
+      if (o.ears) {   // fix1 10.12 (R9 vuvuzela): both hands pressed on the «ears», the mic still in the right one
+        for (const s of [-1, 1]) FUF.glove(cc, s * .92 * rr, .2 * rr, s * 1.02 * rr, -.12 * rr + .03 * rr * Math.sin(t * 40), .42 * rr, s * -1.4, 'open');
+        mic(cc, .98 * rr, -.42 * rr, .55 * rr, -.2); return; }
       if (mh) { const s = mh === 'R' ? 1 : -1, hx = s * .55 * rr, hy = .42 * rr; FUF.glove(cc, s * .92 * rr, .15 * rr, hx, hy, .42 * rr, s * -.3, 'fist'); mic(cc, hx - s * .02 * rr, hy - .2 * rr, .7 * rr, s * -.5); }
       if (o.arm) { const s = mh === 'R' ? -1 : 1; FUF.glove(cc, s * .92 * rr, .1 * rr, o.arm[0] * rr, o.arm[1] * rr, .42 * rr, o.armA ?? s * .4, o.freeKind || 'open'); } }];
     FUF.ball(c, { id: 'EARTH', x: o.x, y: o.y, r, t, sx: o.sx, sy: o.sy, rot: o.rot, air: o.air, look: o.look || [0, 0], mouth: o.mouth || 'grinT', ...(window.MOUTH_FILTER ? window.MOUTH_FILTER('EARTH', o.mouth || 'grinT', t, o, c, o.x, o.y - (o.air || 0) - r, r) : {}), brow: o.brow || 'up',
-      winkR: o.wink ?? 1, flagDraw: earthSurface, under: [], over: [bowTie(t)], props, shadow: o.shadow, deep: .04, dark: .4 });
+      winkR: o.wink ?? 1, flagDraw: earthSurface, under: [], over: [bowTie(t)], props, shadow: o.shadow, deep: .04, dark: .4, ...(o.b || {}) });
   }
   // ---------------- the 16 fused flags ----------------
   const V = (cols, ws) => (c, x, y, w, h) => { let a = 0; const tot = ws ? ws.reduce((p, q) => p + q) : cols.length; cols.forEach((col, i) => { const ww = (ws ? ws[i] : 1) / tot * w; c.fillStyle = col; c.fillRect(x + a, y, ww + 1, h); a += ww; }); };

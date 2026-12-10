@@ -396,7 +396,22 @@
   for (const [id, fn] of Object.entries(W)) CLIB.wear(id, 'show', fn);
   // the race (round 6 only): EG on its camel, held on a rein
   CLIB.wear('EG', 'ride', t => { const n = nat('EG', t); return { under: [egCamel(t), ...(n.under || [])], props: [egRein(t)], over: [...(n.over || [])], busy: 'R' }; });
+  // fix1 10.12 — scene themes of the new rounds (the scene switches CLIB.theme for one ball):
+  //  'race' (R6): EG RIDES the camel (saddle top = .88 s above the ground; faces right, running), MN gallops the horse to the left; outfit.lift raises the ball
+  const RACE_S = 1.7, RACE_L = .88 * RACE_S;
+  CLIB.wear('EG', 'race', t => { const n = nat('EG', t); return { under: [(c, r) => camel(c, 0, (1 + RACE_L) * r, RACE_S * r, t * 3.2, { flip: true }), ...(n.under || [])], over: [...(n.over || [])], lift: RACE_L }; });
+  CLIB.wear('MN', 'race', t => ({ under: [(c, r) => horse(c, .15 * r, .92 * r, 2.6 * r, t, { gallop: true, flip: true })], props: [deel(t)], over: [loovuuz(t)], lift: 1.15 }));
+  //  'surf' (R5): PT without the board in its hand (the scene draws the board + the wave under it)
+  CLIB.wear('PT', 'surf', t => ({ props: [ptScarf(t)], over: [...(nat('PT', t).over || [])] }));
+  //  'blow' (R9): ZA blows the vuvuzela — the mouthpiece at the mouth, the horn up-right, sound rings
+  const vuvuBlow = t => (c, r) => { c.save(); c.translate(.1 * r, .4 * r); c.rotate(-.42 + .04 * sin(t * 30));
+    const L = 1.9 * r, P = P2(); P.moveTo(0, -.04 * r); P.lineTo(L, -.24 * r); P.quadraticCurveTo(L + .05 * r, 0, L, .24 * r); P.lineTo(0, .04 * r); P.closePath();
+    c.fillStyle = grad(c, 0, -.2 * r, 0, .2 * r, [[0, '#58D068'], [.5, '#18A038'], [1, '#0A6A20']]); c.fill(P); c.save(); c.clip(P); c.fillStyle = '#FFB81C'; for (let i = 1; i < 5; i++) c.fillRect(L * i / 5, -.3 * r, .06 * r, .6 * r); c.restore(); stroke(c, .035 * r);
+    c.fillStyle = '#0A5A1A'; c.beginPath(); c.ellipse(L, 0, .05 * r, .24 * r, 0, 0, TAU); c.fill(); stroke(c, .025 * r);
+    c.lineCap = 'round'; for (let i = 0; i < 4; i++) { const k = ((t * 2.6 + i / 4) % 1); c.strokeStyle = `rgba(255,255,255,${.85 * (1 - k)})`; c.lineWidth = .05 * r * (1 - k * .5); c.beginPath(); c.arc(L + .05 * r, 0, (.2 + k * .9) * r, -.75, .75); c.stroke(); }
+    c.restore(); glove(c, r, .86, .3, .62, .62, -.5, 'fist'); glove(c, r, -.86, .3, .22, .52, .4, 'fist'); };
+  CLIB.wear('ZA', 'blow', t => ({ props: [zaScarf(t), vuvuBlow(t)], over: [makarapa(t)], busy: 'LR', cheeks: 1 }));
   CLIB.wear('MN', 'ride', t => ({ under: [mnHorse(1.15, false)(t)], props: [deel(t), mnReins(t)], over: [loovuuz(t)], lift: 1.15, busy: 'R' }));
   Object.assign(CLIB.U, { keShield, lkLion, boLeaf, soyombo, cyIsland, oliveBranch, knitScarf, elephant, camel, horse, llama, gho, druk, beadCollar, beadBand, surfboard, ptScarf, garland,
-    loovuuz, deel, headset, kpopJacket, lightstick, jmTam, lbCedar, makarapa, zaScarf, vuvuzela, cyWreath, chullo, poncho, happyMeter, METER, ZA_FLAG: ZA, MN_FLAG: MN });
+    loovuuz, deel, headset, kpopJacket, lightstick, jmTam, lbCedar, makarapa, zaScarf, vuvuzela, cyWreath, chullo, poncho, happyMeter, METER, vuvuBlow, ZA_FLAG: ZA, MN_FLAG: MN });
 })();

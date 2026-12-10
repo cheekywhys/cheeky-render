@@ -12,7 +12,8 @@ const LIB = { horn: 'tasks/long_ring_1_sfx/raw/horn_v1.mp3', drum: 'tasks/long_f
   boom: 'tasks/rivals_1_sfx/raw/boom_v1.mp3', cheer: 'tasks/long_ring_1_sfx/raw/cheer_v1.mp3', applause: 'tasks/penalty_1_sfx/raw/applause_polite_v1.mp3',
   sparkle: 'tasks/penalty_1_sfx/raw/sparkle_v1.mp3', spin: 'tasks/long_ring_1_sfx/raw/spin_v1.mp3', crickets: 'tasks/long_fusion_1_sfx/raw/crickets_v1.mp3',
   error: 'tasks/long_fusion_1_sfx/raw/error_buzz_v1.mp3', bam: 'tasks/long_ring_1_sfx/raw/bam_v1.mp3', slowmo: 'tasks/long_ring_1_sfx/raw/slowmo_v1.mp3',
-  fanfare: 'tasks/long_ring_1_sfx/raw/fanfare_v1.mp3', confetti: 'tasks/long_ring_1_sfx/raw/confetti_v1.mp3', laugh: 'tasks/rivals_1_sfx/raw/laugh_v1.mp3' };
+  fanfare: 'tasks/long_ring_1_sfx/raw/fanfare_v1.mp3', confetti: 'tasks/long_ring_1_sfx/raw/confetti_v1.mp3', laugh: 'tasks/rivals_1_sfx/raw/laugh_v1.mp3',
+  waves: 'tasks/rivals_1_sfx/raw/waves_v1.mp3', hooves: 'tasks/penalty_1_sfx/raw/cleats_run_v1.mp3', click: 'tasks/penalty_1_sfx/raw/protractor_click_v1.mp3' };   // fix1 10.12
 for (const [k, f] of Object.entries(LIB)) if (!existsSync(f)) { console.log('missing sound', k, f); process.exit(1); }
 const cues = [];   // [t, sound, gain dB, max length s]
 const P = (S, k) => S.phases.find(p => p.k === k);
@@ -38,6 +39,12 @@ for (const S of TM.segs) {
   cues.push([fl.t0, 'boom', -8], [fl.t0 + .15, 'gasp', -12], [fl.t0 + 1.1, 'cheer', -13, 2.2]);
   const bt = P(S, 'birth'); cues.push([bt.t0, 'spin', -13], [bt.t0 + 1.1, 'sparkle', -14]);
   const bk = P(S, 'back'); cues.push([bk.t0, 'whoosh', -15], [bk.t0 + .4, 'sparkle', -16], [bk.t0 + 1.8, 'applause', -17, 2.5]);
+  // fix1 10.12: the one-off scenes (each once in the video)
+  if (S.meter) cues.push([bt.t0 + .7, 'confetti', -11]);
+  if (S.surf) { const j = P(S, 'jump'); cues.push([j.t0 - .3, 'waves', -12, 2.4], [j.t0 + .25, 'waves', -10, 1.2]); }
+  if (S.race) { const j = P(S, 'jump'); cues.push([j.t0 + .2, 'hooves', -12, 2.0], [j.t0 - .3 + 2.5, 'click', -6], [P(S, 'caps').t0, 'hooves', -16, 1.6]); }
+  for (const p of S.phases) if (p.o.vuvu) cues.push([p.t0, 'horn', -8, 1.4]);
+  if (S.dance) { const st = P(S, 'stage'); cues.push([st.t0 + .2, 'applause', -16, Math.min(4, st.t1 - st.t0)]); }
   if (S.silent) for (const k of ['stage', 'glass']) { const p = P(S, k); if (p) cues.push([p.t0 + .2, 'crickets', -14, Math.min(3, p.t1 - p.t0)]); }
 }
 cues.sort((a, b) => a[0] - b[0]);

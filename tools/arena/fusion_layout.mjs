@@ -21,7 +21,7 @@ let t = 0; const segs = [], rows = [];
 S.SEG.forEach((sg, si) => {
   const seg = { kind: sg.kind || 'round', round: sg.n || null, a: sg.a, b: sg.b, N: sg.N, name: sg.name, fast: !!sg.fast, error: !!sg.error, swap: !!sg.swap, refuse: sg.refuse || null, silent: !!sg.silent, meter: !!sg.meter, surf: !!sg.surf, race: !!sg.race, dance: !!sg.dance, t0: +t.toFixed(3), phases: [] };   // fix1 10.12: the new rounds' scenes
   sg.phases.forEach(([k, L, o = {}], pi) => {
-    const t0 = t; let u = t0 + S.KIND[k].lead; const lines = [];
+    const t0 = t; let u = t0 + (o.lead ?? S.KIND[k].lead);   /* fix1: o.lead = room for an action before the first line (R6 race, R7 dance, R9 vuvuzela) */ const lines = [];
     L.forEach((l, li) => { const id = S.lines.find(q => q.seg === si && q.ph === pi && q.id.startsWith(`s${String(si).padStart(2, '0')}_p${String(pi).padStart(2, '0')}_${li}_`)).id;
       const a = u, b = a + D[id]; lines.push({ id, who: l[0], text: l[1], a: +a.toFixed(3), b: +b.toFixed(3) }); u = b + (o.quiet ? S.QUIET_GAP : S.GAP);
       rows.push(`| ${fmt(a)} | ${sg.n ? 'Р' + sg.n : sg.kind} | ${k} | ${l[0]} | ${l[1]} | ${l[2]} |`); });
