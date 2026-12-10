@@ -1,0 +1,7 @@
+[
+ {"sec": "A", "at": "start", "name": "0:00 … начало R6", "file": "Toys Are Us - Blue Deer Studio", "off": 0.6, "loop": [180, [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]]},
+ {"sec": "B", "at": ["round", 6], "name": "R6 … R10", "file": "Matterhorn - Jeremy Black", "off": 0.3},
+ {"sec": "C", "at": ["round", 10], "name": "R10 … R14", "file": "Carousel Canoodle - Joel Cummins", "off": 0.3, "loop": [112, [8, 13, 18, 23, 28, 33, 38, 43, 48]]},
+ {"sec": "D", "at": ["round", 14], "name": "R14 … галерея", "file": "You Know Me - Jeremy Black", "off": 0.3},
+ {"sec": "E", "at": ["bow", null], "name": "галерея «16 New Countries» … конец", "file": "Helios - Jeremy Black", "off": 192}
+]
