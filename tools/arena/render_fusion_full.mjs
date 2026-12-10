@@ -33,6 +33,10 @@ const START = +process.env.START_SECONDS || 0, MAXS = +process.env.MAX_SECONDS |
 const F0 = Math.round(START * FPS), F1 = Math.round((MAXS > 0 ? Math.min(START + MAXS, END) : END) * FPS), N = F1 - F0;
 console.log(`page ready in ${Date.now() - t0} ms; frames ${F0}…${F1 - 1} (${N}), end ${END}`);
 const tl = tlRecorder(FPS, { w: 1920, h: 1080 });
+// final_v2 10.12: a chunk starts with the scene's memory empty (the mouth filter's «same mouth > 5.5 s → change» lost at 553 s → LB 8.1 s one emotion);
+// pre-roll the 8 s before the chunk at 30 steps/s and a tiny width — nothing recorded, only the scene state warmed up
+if (F0 > 0) { for (let T = Math.max(0, START - 8); T < START - 1e-6; T += 1 / 30) await p.evaluate((T, w) => window.frame(T, w), T, 160);
+  console.log(`pre-roll ${Math.min(8, START).toFixed(1)} s`); }
 if (TLO) { for (let i = F0; i < F1; i++) { await tl.begin(p, 480 / 1920); await p.evaluate(T => window.frame(T, 480), i / FPS); await tl.take(p); }
   tl.write(join(outDir, 'timeline.json'), await p.evaluate('TL.meta()')); await b.close(); console.log(`timeline.json ${N} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
 const silent = join(outDir, 'draft_silent.mp4');

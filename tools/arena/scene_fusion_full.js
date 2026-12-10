@@ -36,11 +36,13 @@ window.FSF = (() => {
     const pref = set.map((_, i) => set[(off + i) % set.length]);
     const st = LAST[id]; if (st && t < st.tl) delete LAST[id];   // time went back (stills): forget
     const stale = k => LAST[id] && LAST[id].m === k && t - LAST[id].t0 > 5.5;   // stop-list p.10: the same mouth > 8 s → take another one
-    const fresh = pref.filter(k => !stale(k)), pool = fresh.length ? fresh : pref;
+    if (LAST[id] && stale(LAST[id].m) && !(BAN[id] && BAN[id].from <= t && t < BAN[id].until)) BAN[id] = { m: LAST[id].m, from: t, until: t + 3 };   // final_v2: a stale mouth stays away 3 s (not a 1-frame blip)
+    const ban = BAN[id] && BAN[id].from <= t && t < BAN[id].until ? BAN[id].m : null;
+    const fresh = pref.filter(k => !stale(k) && k !== ban), pool = fresh.length ? fresh : pref;
     const m = pool.find(k => !used[k]) || pool.reduce((a, b) => (used[a] || 0) <= (used[b] || 0) ? a : b);   // all taken → the least used one (p.10: ≤ 30 %)
     if (!LAST[id] || LAST[id].m !== m) LAST[id] = { m, t0: t }; LAST[id].tl = t;
     if (onScreen) used[m] = (used[m] || 0) + 1; return m; };
-  const LAST = {};   // id → { m: mouth now, t0: since, tl: last time asked }
+  const LAST = {}, BAN = {};   // id → { m: mouth now, t0: since, tl: last time asked }; BAN: id → { m, from, until }
   const calmOf = (id, kind, gal, t) => { const set = gal ? GAL : kind === 'gaspP' || kind === 'ohP' ? SURP : HAPPY, m = pick(id, set, t); return { mouth: m, mouthK: (K_OF[m] || 1) * (gal ? .8 : 1) }; };
   // small mouths the scene asks for (displeasure, nerves, effort) are kept, but in turn with the ball's set; teeth (clench) only while speaking
   const KEEP = new Set(['flatP', 'puffP', 'pressP', 'hmP', 'smugP', 'smileT', 'tightT', 'o', 'noneP', 'chew']);
@@ -301,8 +303,8 @@ window.FSF = (() => {
         else if (backU <= 0) { const CC2 = swapped ? Co : C; x = CC2.x; y = CC2.floor - 2; r = R_CAP; cap = true; }
         else { [x, y] = arc([C.x, C.floor - 2], [SS.x, SS.y], ease.io(backU), 110); r = lerp(R_CAP, SS.r, backU); o.arms = 'cheer'; o.mouth = 'wheeP'; }
         if (cap) { const which = x < 960 ? 'A' : 'B'; inCap[which] = id;
-          if (t < flT - 2.2 || (!P(S, 'count') && t < flT - .6)) { o.arms = talking(id, t) || ph.k === 'glass' ? 'press' : null; o.look = [which === 'A' ? 1 : -1, 0]; o.b = { sx: 1.05 }; o.mouth = talkMouth(id, t, which === 'A' ? 'tongueP' : 'smugP'); x += which === 'A' ? 8 : -8;
-            if (S.silent) { o.arms = null; o.mouth = talkMouth(id, t, 'flatP'); o.look = [0, .2]; } }
+          if (t < flT - 2.2 || (!P(S, 'count') && t < flT - .6)) { o.arms = talking(id, t) || ph.k === 'glass' ? 'press' : null; o.look = [which === 'A' ? 1 : -1, 0]; o.b = { sx: 1.05 - .025 * sin(t * 2.6 + (isA ? 0 : 1.4)), sy: 1 + .03 * sin(t * 2.6 + (isA ? 0 : 1.4)) };   /* breathing (final_v2: R8 quiet glass 1.3 s without a change) */ o.mouth = talkMouth(id, t, which === 'A' ? 'tongueP' : 'smugP'); x += which === 'A' ? 8 : -8;
+            if (S.silent) { o.arms = null; o.mouth = talkMouth(id, t, 'flatP'); o.look = [.35 * sin(t * .9 + (isA ? 0 : 2)), .2]; } }   /* the eyes drift: never a still frame */
           else if (t < flT + 1.2) { o.mouth = isA ? 'gaspP' : 'ohP'; o.look = [isA ? .6 : -.6, -.6]; o.b = { wide: 1, browK: 1.5, sy: 1.08, sx: .94 }; o.brow = 'up'; }   // the flash: «oh!»
           else if (t < birth.t0 + .3) { o.mouth = 'ohP'; o.b = { wide: 1, dizzy: 1 }; o.look = [isA ? 1 : -1, .3]; }
           else { o.mouth = 'smugP'; o.brow = 'up'; o.b = { happy: 1, sy: 1 + .05 * abs(sin(t * 8)), sx: 1 - .035 * abs(sin(t * 8)) }; o.look = [isA ? 1 : -1, -.2]; } }   // the newcomer is born: the parents beam
