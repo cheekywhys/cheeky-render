@@ -247,7 +247,7 @@ window.FSCRIPT = (() => {
       ['flash', []],
       ['birth', [['N15', 'Brazentina! Champion of everything!', 'Бразентина! Чемпион всего!']]],
       ['fact', [['EARTH', '258 million people!', '258 миллионов!', 'Two hundred fifty-eight million people!']]],
-      ['back', [['BR', 'Olé!', 'Оле!'], ['AR', 'Olé, olé!', 'Оле, оле!']]]]),
+      ['back', [['BR', 'Five stars!', 'Пять звёзд!'], ['AR', 'Three stars!', 'Три звезды!']]]]),
 
     // 16 (S) GB+FR — the final, as it was
     R(16, 'GB', 'FR', 'N16', 'FRANGLAND', false, [

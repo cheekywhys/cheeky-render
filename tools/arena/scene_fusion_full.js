@@ -24,8 +24,8 @@ window.FSF = (() => {
   // used in this frame is skipped while another one of the ball's own set is free → no kind on > 30 % of the faces); every ball's set turns every
   // 4–6.5 s (its own period and phase) → no emotion stays > 8 s. Sets by emotion; the gallery: calm, never teeth.
   // 10.12 owner: no teeth in the whole library (fu_face/fu_art/fr_art draw none); funny toothless mouths spread by character:
-  // sly closed corner smile (smugP), wide dark «D» (grinT, now toothless), tongue to the side (sideTongueP), small «o» (surprise set)
-  const HAPPY = ['smugP', 'sideTongueP', 'smileT', 'grinT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'pressP'];   // wavyP removed (owner 09.12: reads as a scribble)
+  // sly closed corner smile (smugP), tongue to the side (sideTongueP), small «o» (surprise set); the wide dark «D» (grinT, toothless) is OPEN → only while talking (stop-list p.10, draft_v2)
+  const HAPPY = ['smugP', 'sideTongueP', 'smileT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'pressP'];   // wavyP removed (owner 09.12: reads as a scribble)
   const GAL = ['smugP', 'sideTongueP', 'smileT', 'tightT', 'noneP', 'hmP', 'pressP', 'chew'];
   const SHOUT = ['gaspP', 'wheeP', 'laughP', 'yellT', 'ohP', 'tongueP'];
   const K_OF = { o: .5, smugP: 1, sideTongueP: 1, grinT: .7, smileT: 1, tightT: 1.1, pressP: .9, chew: 1, noneP: 1, puffP: .8, hmP: 1, wavyP: .8 };
@@ -60,7 +60,7 @@ window.FSF = (() => {
     if (e < .14) return calmOf(id, kind === 'gaspP' || kind === 'ohP' ? kind : 'grinT', false, t);
     if (crowd) { const m = pick(id, SHOUT, t); return { mouth: m, mouthK: .45 + .6 * e }; }
     if (e < .4) return { mouth: 'ohP', mouthK: .45 + e };
-    const sh = kind === 'yellT' || kind === 'gaspP' || kind === 'wheeP' || kind === 'laughP' ? kind : ['laughP', 'wheeP', 'gaspP'][hid(id) % 3];
+    const sh = kind === 'yellT' || kind === 'gaspP' || kind === 'wheeP' || kind === 'laughP' ? kind : ['laughP', 'wheeP', 'gaspP', 'grinT'][hid(id) % 4];
     return { mouth: sh, mouthK: .5 + .55 * e };
   };
   const arc = (p0, p1, u, h) => [lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u) - sin(PI * u) * h];
@@ -245,7 +245,7 @@ window.FSF = (() => {
       for (const id of [S.a, S.b]) { const isA = id === S.a, SS = seatOf(id), ST = isA ? STAGE_A : STAGE_B, pick = isA ? pA : pB;
         // the parent seated nearer the frame edge jumps first, the other 0.2 s later (must_see 09.12: the 2nd one sat 0.2 s in an edge seat inside the 5 % margin)
         const edgeOf = q => abs(seatOf(q).x - 960), first = edgeOf(S.a) >= edgeOf(S.b) ? S.a : S.b;
-        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = S.race || id === first ? -.3 : .2;   /* the edge one leaves 0.3 s before the jump phase: off the edge seat by the first judged frame; the race: both at once */
+        let C = isA ? CA : CB, Co = isA ? CB : CA; const dly = S.surf && isA ? -.7 : S.race || id === first ? -.3 : .2;   /* the edge one leaves 0.3 s before the jump phase: off the edge seat by the first judged frame; the race: both at once */
         const jd = fast ? 1.3 : S.race ? raceDur : S.surf && isA ? surfDur : 1.6, w = isA ? 'A' : 'B', face = isA ? 1 : -1;
         const jumpU = seg(t, jP.t0 + dly, jP.t0 + dly + jd), backU = seg(t, bk.t0 + (isA ? 0 : .3), bk.t0 + (isA ? 2.0 : 2.3));
         if (S.race && t >= pick.t0 && t < jP.t0 + dly + .5) animals.push({ id, x: RACE_F0[w][0], y: RACE_F0[w][1], r: R_ST, run: false, face });   // fix1 R6: the animal waits on the floor from the pick
@@ -269,7 +269,7 @@ window.FSF = (() => {
         if (fast && jumpU < 1) { [x, y] = arc([SS.x, SS.y], [C.x, C.floor - 2], 1 - (1 - jumpU) ** 4, 90); /* was 240: flew out of the top of the frame (must_see 09.12) */ r = lerp(SS.r, R_CAP, jumpU); o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); }
         else if (!fast && t < capsT + (isA ? 0 : .3)) { if (jumpU < 1) {
             if (S.surf && isA) {   // fix1 R5: Portugal surfs down from its seat to the stage on a wave
-              const q = ease.io(jumpU); x = lerp(SS.x, ST[0], q); y = lerp(SS.y, ST[1], q) - 16 * sin(PI * jumpU) + 5 * sin(t * 9); r = lerp(SS.r, R_ST, jumpU);
+              const q = 1 - (1 - jumpU) ** 2.2; x = lerp(SS.x, ST[0], q);   /* fast off the edge seat (must_see draft_v2: PT sat inside the 5 % margin) */ y = lerp(SS.y, ST[1], q) - 16 * sin(PI * jumpU) + 5 * sin(t * 9); r = lerp(SS.r, R_ST, jumpU);
               o.theme = 'surf'; o.arms = 'cheer'; o.mouth = talkMouth(id, t, 'wheeP'); o.look = [1, -.2]; o.b = { rot: -.1 + .06 * sin(t * 7) }; o.wave = jumpU; }
             else if (S.race) {   // fix1 R6: a hop onto the waiting animal (0.5 s), then the race along the floor to the stage — both arrive together (photo finish)
               const hop = .5 / raceDur, F0 = RACE_F0[w];
