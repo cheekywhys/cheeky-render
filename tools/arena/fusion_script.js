@@ -204,7 +204,7 @@ window.FSCRIPT = (() => {
       ['search', [['EARTH', 'Next!', 'Дальше!']]],
       ['pickA', [['CY', 'Hello from the island!', 'Привет с острова!']]],
       ['searchB', []],
-      ['pickB', [['EARTH', 'Cyprus… and Peru! Cy-PERU!', 'Кипр… и Перу! Ки-ПЕРУ!'], ['PE', 'Cy-pe-ru!', 'Ки-пе-ру!', 'Sigh... peh... roo!'], ['CROWD', 'Ha-ha!', 'Ха-ха!']]],
+      ['pickB', [['EARTH', 'Cyprus… and Peru! Cy-PERU!', 'Кипр… и Перу! Ки-ПЕРУ!'], ['PE', 'Cy-pe-ru!', 'Ки-пе-ру!', 'Sy-peh-roo!'], ['CROWD', 'Ha-ha!', 'Ха-ха!']]],
       ['jump', []],
       ['caps', []],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],
