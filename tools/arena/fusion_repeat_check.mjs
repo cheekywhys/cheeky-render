@@ -11,7 +11,10 @@ if (errs.length !== 1 || errs[0].a !== 'ID' || errs[0].b !== 'MC') red.push(`ERR
 else info.push(`ERROR: 1 (${pair(errs[0])})`);
 for (const sg of S.SEG) for (const [k, , o = {}] of sg.phases) { if (o.jam) red.push(`jam in ${pair(sg)} ${k}`); if (k === 'swap') red.push(`swap in ${pair(sg)}`); }
 const W = [['mix', /\bmix/i, []], ['copied', /\bcop(y|ied)/i, []], ['same', /\bsame\b/i, ['ID+MC']], ['twin', /\btwin/i, []], ['stuck', /\bstuck\b/i, []],
-  ["won't move", /won'?t move/i, []], ['kid', /\bkids?\b/i, ['GB+FR']], ['mine', /\bmine\b/i, ['ID+MC']], ['my half', /\bmy half\b/i, []]];
+  ["won't move", /won'?t move/i, []], ['kid', /\bkids?\b/i, ['GB+FR']], ['mine', /\bmine\b/i, ['ID+MC']], ['my half', /\bmy half\b/i, []], ['finally', /\bfinally\b/i, ['ID+MC']]];   // 10.12: «Finally» only MC
+// 10.12: the hall's rating (cards / «Ten…») once per video
+const rates = S.SEG.filter(sg => sg.phases.some(p => (p[2] || {}).rate || p[1].some(l => l[0] === 'CROWD' && /^(ten|nine|two)\b/i.test(l[1]))));
+(rates.length > 1 ? red : info).push(`rating of the hall: ${rates.map(pair).join(', ') || 'none'}`);
 for (const L of S.lines) { const sg = S.SEG[L.seg], pr = sg.kind ? sg.kind : `${sg.a}+${sg.b}`;
   for (const [w, re, ok] of W) if (re.test(L.text)) (ok.includes(pr) ? info : red).push(`«${w}» ${pair(sg)} ${L.k} ${L.who}: ${L.text}`); }
 const n = S.SEG.filter(s => s.n).length, firstThree = S.SEG.filter(s => s.n && s.n <= 3);

@@ -128,7 +128,7 @@ window.FSCRIPT = (() => {
       ['jump', [['EARTH', 'Say hello!', 'Поздоровайтесь!']]],
       ['stage', [['CROWD', 'Say something!', 'Скажите что-нибудь!']], { quiet: true }],
       ['caps', [['EARTH', 'Any last words?', 'Последние слова?']]],
-      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', 'Yes! Yes!', 'Да! Да!'], ['IT', 'Finally, a word!', 'Наконец-то слово!']], { quiet: true }],
+      ['glass', [['EARTH', '…Okay!', '…Ладно!'], ['JP', '…Hai.', '…Да.'], ['FI', 'Yes! Yes!', 'Да! Да!'], ['IT', 'Two whole words!', 'Целых два слова!']], { quiet: true }],
       ['lever', [['EARTH', 'Pulling!', 'Тяну!']]],
       ['count', []],
       ['flash', []],
@@ -173,7 +173,7 @@ window.FSCRIPT = (() => {
 
     R(12, 'US', 'CA', 'N12', 'CANAMERICA', false, [
       ['search', [['EARTH', 'Spotlight!', 'Прожектор!']]],
-      ['pickA', [['US', 'Finally! USA!', 'Наконец-то! США!', 'Finally! U.S.A.!'], ['EARTH', 'USA!', 'США!', 'U.S.A.!']]],
+      ['pickA', [['US', 'Me? Awesome!', 'Я? Круто!'], ['EARTH', 'USA!', 'США!', 'U.S.A.!']]],
       ['searchB', []],
       ['pickB', [['CA', 'Oh! Sorry, is it me?', 'Ой! Извините, это я?'], ['EARTH', 'Canada!', 'Канада!']]],
       ['jump', [['US', "Let's go BIG!", 'Давай по-крупному!'], ['CA', 'Sorry, is this okay?', 'Извините, так можно?']]],
@@ -190,7 +190,7 @@ window.FSCRIPT = (() => {
       ['search', [['EARTH', "Who's next? Spotlight… go!", 'Кто следующий? Прожектор… давай!']]],   // US «Pick me!» cut: the USA is already fused (R12)
       ['pickA', [['NO', 'Who, me?! Ja!', 'Кто, я?! Да!'], ['EARTH', 'Norway!', 'Норвегия!'], ['IT', 'Not me…', 'Не я…']]],
       ['searchB', []],
-      ['pickB', [['SE', 'Finally!', 'Наконец-то!'], ['EARTH', 'And… Sweden!', 'И… Швеция!']]],
+      ['pickB', [['SE', 'Hej hej!', 'Хей-хей!', 'Hey hey!'], ['EARTH', 'And… Sweden!', 'И… Швеция!']]],
       ['jump', [['NO', 'Wheee!', 'Уи-и-и!']]],
       ['stage', [['NO', 'Hey neighbour, I have oil!', 'Эй, сосед, у меня нефть!'], ['SE', 'I have IKEA!', 'А у меня ИКЕА!'], ['CROWD', 'Ooooh!', 'У-у-у!']]],
       ['caps', [['EARTH', 'Into the capsules!', 'В капсулы!']]],
@@ -199,7 +199,7 @@ window.FSCRIPT = (() => {
       ['count', [['CROWD', 'Three! Two! One!', 'Три! Два! Один!']]],
       ['flash', []],
       ['birth', [['N13', "I'm NORWEDEN! Look at my flag!", 'Я НОРВЕЦИЯ! Смотрите, какой флаг!']]],
-      ['fact', [['EARTH', 'Norweden! Sixteen million people!', 'Норвеция! 16 миллионов!'], ['GR', 'Ten!', 'Десять!'], ['NP', 'Two?!', 'Два?!'], ['GR', 'TEN!', 'ДЕСЯТЬ!']], { rate: { MX: 10, US: 10, TR: 7, CA: 9, NP: 2, GR: 10 } }],
+      ['fact', [['EARTH', 'Norweden! Sixteen million people!', 'Норвеция! 16 миллионов!']]],   // 10.12: the hall's rating (cards) cut — rated only in R8 («Ten…»)
       ['back', [['NO', 'Skål!', 'Будем!', 'Skoal!'], ['SE', 'Skål!', 'Будем!', 'Skoal!']]]]),
 
     R(14, 'BR', 'AR', 'N14', 'BRAZENTINA', false, [

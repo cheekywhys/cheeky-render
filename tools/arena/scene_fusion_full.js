@@ -79,7 +79,7 @@ window.FSF = (() => {
     BR: ['#009C3B', '#FFDF00', '#002776'], AR: ['#74ACDF', '#FFFFFF', '#F6B40E'], GB: ['#012169', '#FFFFFF', '#C8102E'], FR: ['#002395', '#FFFFFF', '#ED2939'] };
   // ---------------- places ----------------
   const CA = F.CAPS.A, CB = F.CAPS.B, CC = F.CAPS.C, STAGE_A = [840, 800], STAGE_B = [1090, 790], R_ST = 60, R_CAP = 50;
-  const EARTH_POD = [F.PODIUM.x, 768], EARTH_LEV = [1064, 706], EARTH_KICK = [1215, 700];
+  const EARTH_POD = [F.PODIUM.x, 768], EARTH_LEV = [1064, 706], EARTH_KICK = [1215, 700], ASIDE = 1100;   // ASIDE: Earth's x after the slap (the pulled lever stays visible)
   const seatOf = id => F.SEATS[K.SEAT_OF[id]];
   // ---------------- where are we ----------------
   const segAt = t => SEGS.find(s => t >= s.t0 && t < s.t1) || SEGS[SEGS.length - 1];
@@ -375,7 +375,7 @@ window.FSF = (() => {
     if (lv.o.by) return { ...base, look: k === 'lever' ? [.9, -.3] : lookP, armUp: k === 'back', mouth: talkMouth('EARTH', t, k === 'flash' ? 'gaspP' : k === 'birth' || k === 'fact' ? 'laughP' : 'grinT') };   // R12: the USA pulls, Earth stays on its podium
     if (t < lv.t0 || backU >= 1) return { ...base, look: lookP, mouth: talkMouth('EARTH', t, k === 'flash' ? 'gaspP' : k === 'birth' || k === 'fact' ? 'laughP' : 'grinT'), armUp: k === 'back' };
     if (goU < 1) { const [x, y] = arc(EARTH_POD, EARTH_LEV, ease.io(goU), 160); return { podium: false, cover: goU < .3, o: { x, y, r: lerp(72, 64, goU), t, mouth: talkMouth('EARTH', t, 'grinT'), look: [-.6, -.4], rot: goU * .6, micHand: 'R' } }; }
-    if (t >= backT) { const [x, y] = arc(er && t > er.t0 ? EARTH_KICK : EARTH_LEV, EARTH_POD, ease.io(backU), 150); return { podium: false, cover: backU > .8, o: { x, y, r: lerp(64, 72, backU), t, mouth: 'laughP', look: [.4, -.3], rot: -backU * .6, micHand: 'R' } }; }
+    if (t >= backT) { const [x, y] = arc(er && t > er.t0 ? EARTH_KICK : jam ? EARTH_LEV : [ASIDE, EARTH_LEV[1]], EARTH_POD, ease.io(backU), 150); return { podium: false, cover: backU > .8, o: { x, y, r: lerp(64, 72, backU), t, mouth: 'laughP', look: [.4, -.3], rot: -backU * .6, micHand: 'R' } }; }
     // at the machine
     const r = 64, G = EARTH_LEV[1]; let x = EARTH_LEV[0], air = 0, sx = 1, sy = 1, rot = 0, onKnob = false, arm = [-.55, -1.25 + .1 * sin(t * 9)], fk = 'open';
     const sq = (q, kk) => { sy = 1 - kk * sin(PI * q); sx = 1 + kk * .8 * sin(PI * q); };
@@ -388,8 +388,10 @@ window.FSF = (() => {
     if (!slap(s1, 110, !jam) && !(jam && slap(s2, 138, true))) {
       if (t < s1 - .35) { sq(seg(t, lv.t0 + 1.4, lv.t0 + 1.6), .14); arm = [-.7, -1.1]; }
       else if (jam && t < s2 - .35) { x = 1030; const q = (t - s1 - .45); sq((q % .6) / .6, .16); rot = .08 * sin(q * 14); arm = [-1.2, -.3 + .3 * sin(t * 12)]; fk = 'fist'; }
-      else { x = 1004; arm = [-.7, -1.3]; if (er && t >= er.t0) {   // ERROR: hop to the machine's side and kick it
-          const q = seg(t, er.t0 + .3, er.t0 + 1.0); [x] = arc([1004, G], EARTH_KICK, ease.io(q), 0); x = lerp(1004, EARTH_KICK[0], ease.io(q)); air = 90 * sin(PI * q);
+      else { // must_see 10.12: after the slap Earth hops aside to the right (it hid the pulled lever) and points at it
+        const as = jam ? 0 : ease.io(seg(t, s1 + .45, s1 + .75)); x = lerp(1004, ASIDE, as); air = 55 * sin(PI * as); arm = as > 0 ? [-1.25, -.4 + .1 * sin(t * 7)] : [-.7, -1.3];
+        if (er && t >= er.t0) {   // ERROR: hop to the machine's side and kick it
+          const q = seg(t, er.t0 + .3, er.t0 + 1.0); x = lerp(ASIDE, EARTH_KICK[0], ease.io(q)); air = 90 * sin(PI * q);
           if (q >= 1) { const kq = ((t - er.t0 - 1.0) % .7) / .7; rot = -.35 * sin(PI * kq); sq(kq, .12); fk = 'fist'; arm = [-1.4, .2]; } } } }
     if (onKnob) { const cy = G - air - r; arm = [(knob[0] - x) / r, (knob[1] - cy + 4) / r]; fk = 'fist'; }
     return { podium: false, o: { x, y: G, air, r, t, micHand: 'R', mouth: talkMouth('EARTH', t, onKnob ? 'clenchP' : jam && t > s1 ? 'clenchP' : 'yellT'), wink: 0, look: [-.8, -.5], arm, armA: onKnob ? .9 : .3, freeKind: fk, rot, sx, sy, shadow: .8 } };
@@ -417,7 +419,7 @@ window.FSF = (() => {
       const fl = P(S, 'flash'), j = P(S, S.fast ? 'jumpcaps' : 'jump'), b = P(S, 'birth'), f = P(S, 'fact'), lv = P(S, 'lever');
       effects.push({ start: fl.t0, end: fl.t0 + 1.2, name: 'flash' }, { start: fl.t0 + .1, end: fl.t0 + 2.8, name: 'smoke' }, { start: S.t0, end: j.t0, name: 'dim + spotlights' });
       mustSee.push({ id: S.a, from: P(S, S.fast ? 'both' : 'pickA').t0 + .2, to: j.t0 + 1.0 }, { id: S.b, from: P(S, S.fast ? 'both' : 'pickB').t0 + .2, to: j.t0 + 1.0 },
-        { id: 'lever', from: lv.t1 - 1.1, to: lv.t1 - .7, key: true }, { id: S.N, from: b.t0 + 1.3, to: f.t1 - .2 }); }
+        { id: 'lever', from: lv.t1 - .45, to: lv.t1 - .05, key: true } /* 10.12: the pulled lever after Earth hopped aside / the USA is back in its capsule */, { id: S.N, from: b.t0 + 1.3, to: f.t1 - .2 }); }
     return { end: END, cuts, firstEvent: .3, title: { present: true, required: true }, actions, effects, mustSee,
       speech: LINES.map(L => ({ who: L[0], start: L[1], end: L[2] })) };   // stop-list p.10: who speaks when (CROWD = the whole hall)
   }
