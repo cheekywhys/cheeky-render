@@ -153,7 +153,12 @@ window.FUF = (() => {
       const wv = i => .025 * r * sin(i * 1.6 + t * 22) * (.6 + .4 * k), hh = .05 * r * k;
       P.moveTo(-.2 * r, wv(0)); for (let i = 1; i <= 10; i++) P.lineTo((-.2 + .04 * i) * r, wv(i) + (i % 2 ? -.025 : .025) * r);
       for (let i = 10; i >= 0; i--) P.lineTo((-.2 + .04 * i) * r, wv(i) + (i % 2 ? -.025 : .025) * r + hh); P.closePath(); fillStroke(P);
-    } else if (kind === 'clenchP') {   // clenched teeth (the last 0.3 s before the headbutt)
+    } else if (kind === 'clenchP') {   // 10.12: was clenched teeth → now pressed lips + puffed cheeks (effort), no teeth
+      cheeks(c, r, k); P.moveTo(-.14 * r, .02 * r); P.quadraticCurveTo(0, -.03 * r, .14 * r, .02 * r); P.quadraticCurveTo(0, .06 * r, -.14 * r, .02 * r); fillStroke(P);
+    } else if (kind === 'sideTongueP') {   // 10.12: closed sly smile, the tongue poking out of one corner
+      P.moveTo(-.2 * r, .0); P.quadraticCurveTo(0, .09 * r, .2 * r, -.04 * r); P.quadraticCurveTo(0, .04 * r, -.2 * r, .0); fillStroke(P);
+      const tg = new Path2D(); tg.ellipse(.17 * r, .03 * r + .01 * r * sin(t * 6), .07 * r, .055 * r * k, .7, 0, TAU); c.fillStyle = TG; c.fill(tg); c.lineWidth = .03 * r; c.stroke(tg);
+    } else if (kind === 'clenchOLD') {
       const w = .23 * r, h = .08 * r; P.roundRect(-w, -h, 2 * w, 2 * h, .05 * r); c.fillStyle = '#FBF6EA'; c.fill(P);
       c.save(); c.clip(P); c.strokeStyle = 'rgba(90,70,80,.8)'; c.lineWidth = .016 * r; c.beginPath(); c.moveTo(-w, 0); c.lineTo(w, 0); for (let i = 1; i < 6; i++) { c.moveTo(-w + 2 * w * i / 6, -h); c.lineTo(-w + 2 * w * i / 6, h); } c.stroke(); c.restore();
       c.lineWidth = .045 * r; c.strokeStyle = INK; c.stroke(P);
@@ -175,12 +180,12 @@ window.FUF = (() => {
       const g = gulpGeom(r, b); c.restore(); c.save(); c.lineJoin = 'round'; c.strokeStyle = INK;
       P.ellipse(g.x, g.y, g.w, g.h, 0, 0, TAU); c.fillStyle = '#2A0610'; c.fill(P);
       c.save(); c.clip(P); c.fillStyle = TG; c.beginPath(); c.ellipse(g.x, g.y + g.h * .9, g.w * .6, g.h * .4, 0, 0, TAU); c.fill(); c.restore();
-      gulpTeeth(c, r, g); c.lineWidth = .05 * r; c.stroke(P);
+      c.lineWidth = .05 * r; c.stroke(P);   // 10.12: no teeth
     }
     c.restore();
   }
   // the gulp mouth's teeth (drawn again over whatever falls into the mouth)
-  function gulpTeeth(c, r, g) { if (g.h < .03 * r) return; const P = new Path2D(); P.ellipse(g.x, g.y, g.w, g.h, 0, 0, TAU); c.save(); c.clip(P); c.fillStyle = '#FBF6EA'; c.strokeStyle = 'rgba(90,70,80,.7)'; c.lineWidth = .012 * r;
+  function gulpTeeth(c, r, g) { return;   /* 10.12: no teeth */ if (g.h < .03 * r) return; const P = new Path2D(); P.ellipse(g.x, g.y, g.w, g.h, 0, 0, TAU); c.save(); c.clip(P); c.fillStyle = '#FBF6EA'; c.strokeStyle = 'rgba(90,70,80,.7)'; c.lineWidth = .012 * r;
     for (const [yy, dir] of [[g.y - g.h, 1], [g.y + g.h, -1]]) for (let i = 0; i < 6; i++) { const xx = g.x - g.w * .75 + g.w * 1.5 * i / 5, tw = g.w * .13, th = (dir > 0 ? .3 : .22) * g.h * (1 - Math.abs(i - 2.5) / 5);
       c.beginPath(); c.moveTo(xx - tw, yy - dir * .05 * r); c.lineTo(xx - tw, yy + dir * th); c.quadraticCurveTo(xx, yy + dir * th * 1.3, xx + tw, yy + dir * th); c.lineTo(xx + tw, yy - dir * .05 * r); c.closePath(); c.fill(); c.stroke(); }
     c.restore(); }
@@ -213,21 +218,8 @@ window.FUF = (() => {
     const P = new Path2D(); P.moveTo(L, ly); P.quadraticCurveTo(0, up, Rr, ry); P.quadraticCurveTo(Rr * .55, depth, (L + Rr) * .2, depth); P.quadraticCurveTo(L * .7, depth * .95, L, ly); P.closePath();
     c.fillStyle = '#3E0A16'; c.fill(P);
     c.save(); c.clip(P);
-    if (kind === 'yellT' || kind === 'roarT' || kind === 'biteT') { c.fillStyle = '#D9475E'; c.beginPath(); c.ellipse(0, depth * .95, (Rr - L) * .3, depth * .35, 0, 0, TAU); c.fill(); }
-    // upper teeth row (follows the upper lip), lower row (open mouths / grin)
-    const row = (yOff, hgt, n, lower) => {
-      const P2 = new Path2D(); for (let i = 0; i <= 20; i++) { const u = i / 20, xx = lerp(L, Rr, u), yy = (1 - u) * (1 - u) * ly + 2 * u * (1 - u) * up + u * u * ry; i ? P2.lineTo(xx, yy + yOff) : P2.moveTo(xx, yy + yOff); }
-      for (let i = 20; i >= 0; i--) { const u = i / 20, xx = lerp(L, Rr, u), yy = (1 - u) * (1 - u) * ly + 2 * u * (1 - u) * up + u * u * ry; P2.lineTo(xx, yy + yOff + hgt * (lower ? -1 : 1) * (1 - Math.pow(Math.abs(u - .5) * 2, 3) * .5)); }
-      c.fillStyle = '#FBF6EA'; c.fill(P2);
-      c.strokeStyle = 'rgba(90,70,80,.75)'; c.lineWidth = .014 * r;
-      for (let i = 1; i < n; i++) { const u = i / n, xx = lerp(L, Rr, u), yy = (1 - u) * (1 - u) * ly + 2 * u * (1 - u) * up + u * u * ry + yOff; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + (u - .5) * .03 * r, yy + hgt * (lower ? -1 : 1) * .95); c.stroke(); }
-      c.fillStyle = 'rgba(120,110,140,.25)'; c.fill(P2);
-      c.save(); c.clip(P2); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(L, (ly + ry) / 2 + yOff + (lower ? -hgt * .9 : 0), Rr - L, hgt * .25); c.restore();
-    };
-    const n = kind === 'grinT' ? 9 : kind === 'smirkT' ? 7 : 6;
-    row(-.01 * r, kind === 'yellT' ? .1 * r : .12 * r, n, false);
-    if (kind !== 'smirkT') row(depth * (kind === 'grinT' ? .9 : .95) - (L + Rr) * 0, kind === 'grinT' ? .1 * r : .07 * r, n - 1, true);
-    else row(depth * .85, .07 * r, n - 2, true);
+    { c.fillStyle = '#D9475E'; c.beginPath(); c.ellipse(0, depth * .95, (Rr - L) * .3, depth * .35, 0, 0, TAU); c.fill(); }
+    // 10.12 owner: NO teeth anywhere — the open mouths are dark inside with a tongue (grinT = a wide dark «D»)
     c.restore();
     c.lineWidth = .048 * r; c.strokeStyle = INK; c.stroke(P);
     if (kind !== 'roarT') folds(L, Rr, ly, ry);   // roarT: no smile folds

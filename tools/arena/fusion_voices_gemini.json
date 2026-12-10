@@ -1,0 +1,23 @@
+{
+ "_": "long_fusion_1_v2 (10.12): ALL voices on Gemini TTS (gemini-3.8-flash-tts, style in speech_metadata.style). EARTH = Puck. Algenib NOT used. 28 voices for 32 countries → 4 reused (BR=KE Fenrir, AR=DE Alnilam, GB=GR Rasalgethi, FR=LB Despina — LB has no lines), never inside one round. Newcomers N1…N16 = the v2 round order, each ≠ its parents and ≠ the others of its scene (bow, award). CROWD = 4 voices layered.",
+ "EARTH": "Puck",
+ "IN": "Iapetus", "NP": "Laomedeia",
+ "BT": "Achird", "KE": "Fenrir",
+ "DE": "Alnilam", "NL": "Autonoe",
+ "CH": "Kore", "DK": "Sadachbia",
+ "PT": "Umbriel", "LK": "Aoede",
+ "EG": "Orus", "MN": "Enceladus",
+ "KR": "Zephyr", "JM": "Zubenelgenubi",
+ "JP": "Achernar", "FI": "Schedar",
+ "LB": "Despina", "ZA": "Erinome",
+ "NO": "Charon", "SE": "Callirrhoe",
+ "TR": "Algieba", "GR": "Rasalgethi",
+ "US": "Sadaltager", "CA": "Vindemiatrix",
+ "CY": "Pulcherrima", "PE": "Leda",
+ "ID": "Sulafat", "MC": "Gacrux",
+ "BR": "Fenrir", "AR": "Alnilam",
+ "GB": "Rasalgethi", "FR": "Despina",
+ "N1": "Autonoe", "N2": "Sadachbia", "N3": "Laomedeia", "N4": "Iapetus", "N5": "Zubenelgenubi", "N6": "Kore", "N7": "Fenrir", "N8": "Vindemiatrix",
+ "N9": "Callirrhoe", "N10": "Pulcherrima", "N11": "Achird", "N12": "Orus", "N13": "Aoede", "N14": "Leda", "N15": "Umbriel", "N16": "Zephyr",
+ "CROWD": ["Fenrir", "Kore", "Sadachbia", "Laomedeia"]
+}

@@ -95,5 +95,5 @@
     JM: [2, 1.15, 'JAMAICA', 'JAM', 'grinT', 'up'] };
   for (const [id, [asp, ballw, name, code, mouth, brow, mouthY]] of Object.entries(B))
     CLIB.add(id, Object.assign({ name, code, mouth, brow, set: 1 }, NEWF[id] ? { flag: NEWF[id] } : {}, asp ? { asp } : {}, ballw ? { ballw } : {}, mouthY ? { mouthY } : {}));
-  Object.assign(CLIB.U, { unionJack, sunOfMay, starN });
+  Object.assign(CLIB.U, { unionJack, sunOfMay, starN, egEagle });
 })();

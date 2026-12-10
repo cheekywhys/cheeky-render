@@ -227,9 +227,48 @@ window.FUS = (() => {
       flag(c, x, y, w, h) { V(['#002395', '#FFFFFF', '#ED2939'])(c, x, y, w, h);   // the blue band becomes a window onto an undistorted Union Jack
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h * .75, y, h * 1.5, h * .75); U.unionJack(c, x + w / 6 - h * .75, y + h * .25, h * 1.5, h * .75); c.restore();
         c.save(); c.beginPath(); c.rect(x, y, w / 3, h); c.clip(); U.unionJack(c, x + w / 6 - h, y, h * 2, h); c.restore(); } },
+    // ---- long_fusion_1_v2 (10.12): 6 new pairs instead of the look-alike flags ----
+    { id: 'X1', a: 'BT', b: 'KE', name: 'BHUTENYA', asp: 1.5, fact: ['57 MILLION PEOPLE', '57 млн жителей'],
+      flag(c, x, y, w, h, o = {}) {   // Bhutan's yellow upper-hoist half; Kenya's banded lower-fly half; the white Druk along the diagonal holds the Maasai shield + spears
+        const u = h / 18; c.save(); c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); c.clip();
+        [['#000000', 6], ['#FFFFFF', 1], ['#BB0000', 4], ['#FFFFFF', 1], ['#006600', 6]].reduce((a, [col, n]) => { c.fillStyle = col; c.fillRect(x, y + a * u, w, n * u + 1); return a + n; }, 0); c.restore();
+        c.fillStyle = '#FFD520'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x, y + h); c.closePath(); c.fill();
+        const cx = x + w * (o.ball ? .5 : .5), cy = y + h * (o.ball ? .5 : .5);
+        c.save(); c.translate(cx, cy); c.rotate(Math.atan2(h, w) * .9); FRA.dragon(c, w * .82, { flat: true, col: '#FFFFFF', t: o.t || 0, wave: .3 }); c.restore();
+        if (o.ball) U.keShield(c, x + w * .74, y + h * .62, h * .42, { rot: .15 }); else U.keShield(c, cx + w * .02, cy + h * .04, h * .62, { rot: .15, rim: true }); } },
+    { id: 'X2', a: 'PT', b: 'LK', name: 'PORTULANKA', asp: 1.5, fact: ['33.5 MILLION PEOPLE', '33,5 млн жителей'],
+      flag(c, x, y, w, h, o = {}) {   // Sri Lanka's gold border; inside Portugal's green | red; the armillary sphere on the seam, the sword lion over it
+        const b = h * .065; c.fillStyle = '#FFBE29'; c.fillRect(x, y, w, h); c.fillStyle = '#046A38'; c.fillRect(x + b, y + b, (w - 2 * b) * .4, h - 2 * b); c.fillStyle = '#DA291C'; c.fillRect(x + b + (w - 2 * b) * .4, y + b, (w - 2 * b) * .6, h - 2 * b);
+        const sx = o.ball ? x + w * .3 : x + b + (w - 2 * b) * .4, sy = y + h * (o.ball ? .64 : .52), R = h * (o.ball ? .17 : .27), LS = h * (o.ball ? .32 : .5);
+        c.save(); c.translate(sx, sy); c.strokeStyle = '#FFD700'; c.lineWidth = R * .1; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); c.lineWidth = R * .07;
+        for (const [rx, ry, a] of [[R, R * .3, -.35], [R, R * .3, .35], [R * .32, R, 0]]) { c.beginPath(); c.ellipse(0, 0, rx, ry, a, 0, TAU); c.stroke(); } c.restore();
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) U.lkLion(c, sx + LS * .12 + dx * h * .012, sy - LS * .08 + dy * h * .012, LS, '#3A0A10');
+        U.lkLion(c, sx + LS * .12, sy - LS * .08, LS); } },
+    { id: 'X3', a: 'EG', b: 'MN', name: 'EGYGOLIA', asp: 2, fact: ['2.6 MILLION KM²', '2,6 млн км² площади'],
+      flag(c, x, y, w, h, o = {}) {   // fix1 10.12: Mongolia's red hoist band with the Soyombo; the rest = Egypt's red / white / black with the gold Eagle on the white
+        const hb = w * (o.ball ? .3 : .26); [['#CE1126', 0], ['#FFFFFF', 1], ['#000000', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(x + hb, y + i * h / 3, w - hb, h / 3 + (i < 2 ? 1 : 0)); });
+        c.fillStyle = '#DA2032'; c.fillRect(x, y, hb + 1, h); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x + hb, y, Math.max(1, w * .004), h);
+        U.soyombo(c, x + hb / 2, y + h * .5, h * (o.ball ? .62 : .72)); U.egEagle(c, x + hb + (w - hb) / 2, y + h / 2, h * (o.ball ? .3 : .28)); } },
+    { id: 'X4', a: 'KR', b: 'JM', name: 'JAMAIKOREA', asp: 2, fact: ['55 MILLION PEOPLE', '55 млн жителей'],
+      flag(c, x, y, w, h, o = {}) {   // Jamaica's gold saltire (green top / bottom, black hoist / fly) + Korea's taegeuk on a white disc in the centre
+        c.fillStyle = '#009B3A'; c.fillRect(x, y, w, h); c.fillStyle = '#000000'; for (const k of [0, 1]) { c.beginPath(); c.moveTo(x + k * w, y); c.lineTo(x + w / 2, y + h / 2); c.lineTo(x + k * w, y + h); c.closePath(); c.fill(); }
+        c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = '#FED100'; c.lineWidth = h / 6.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y + h); c.moveTo(x + w, y); c.lineTo(x, y + h); c.stroke(); c.restore();
+        const cx = x + w / 2, cy = y + h / 2, R = h * .24; c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(cx, cy, R * 1.22, 0, TAU); c.fill(); c.strokeStyle = '#000000'; c.lineWidth = h * .012; c.stroke();
+        c.save(); c.translate(cx, cy); c.rotate(Math.atan2(2, 3)); c.fillStyle = '#003478'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+        c.fillStyle = '#CD2E3A'; c.beginPath(); c.arc(0, 0, R, PI, 0); c.arc(R / 2, 0, R / 2, PI, 0, true); c.arc(-R / 2, 0, R / 2, 0, PI); c.fill(); c.restore(); } },
+    { id: 'X5', a: 'LB', b: 'ZA', name: 'LEBAFRICA', asp: 1.5, fact: ['70 MILLION PEOPLE', '70 млн жителей'],
+      flag(c, x, y, w, h, o = {}) {   // South Africa's Y flag + the Lebanese cedar (white-edged) on the green band
+        U.ZA_FLAG(c, x, y, w, h); const cx = x + w * (o.ball ? .66 : .7), by = y + h * .86, s = h * .62;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) FRA.cedar(c, cx + dx * h * .02, by + dy * h * .02, s, { col: '#FFFFFF' });
+        FRA.cedar(c, cx, by, s, { col: '#00A651' }); } },
+    { id: 'X6', a: 'CY', b: 'PE', name: 'CYPERU', asp: 1.5, fact: ['1.3 MILLION KM²', '1,3 млн км² площади'],
+      flag(c, x, y, w, h, o = {}) {   // Peru's red | white | red with Cyprus's copper island (+ the olive branches) in the white band
+        V(['#D91023', '#FFFFFF', '#D91023'])(c, x, y, w, h); if (o.ball) { U.cyIsland(c, x + w * .5, y + h * .58, w * .12, h * .2); return; } const cy = y + h * .42;
+        U.cyIsland(c, x + w / 2, cy, w * .15, h * .3); U.oliveBranch(c, x + w / 2, cy + h * .34, w * .13, PI + .35); U.oliveBranch(c, x + w / 2, cy + h * .34, w * .13, -.35); } },
   ];
   // long_fusion_1_order (owner 09.12): the NEW round order; the ids are renumbered so that N<k> = the newcomer of round k (gallery, bow, award follow it)
-  const ORDER = ['NEPINDIA', 'SLOVAKENIA', 'MEXITALY', 'SWISSMARK', 'AUSZEALAND', 'NETHERMANY', 'IVORLAND', 'JAPLAND', 'MALIBERIA', 'GREEKEY', 'MONADONESIA', 'CANAMERICA', 'NORWEDEN', 'BRAZENTINA', 'CHADMANIA', 'FRANGLAND'];
+  // long_fusion_1_v2 (owner 10.12): 6 look-alike pairs out (SLOVAKENIA MEXITALY AUSZEALAND IVORLAND MALIBERIA CHADMANIA — kept in FUSED0, unused), 6 new in; new order
+  const ORDER = ['NEPINDIA', 'BHUTENYA', 'NETHERMANY', 'SWISSMARK', 'PORTULANKA', 'EGYGOLIA', 'JAMAIKOREA', 'JAPLAND', 'LEBAFRICA', 'NORWEDEN', 'GREEKEY', 'CANAMERICA', 'CYPERU', 'MONADONESIA', 'BRAZENTINA', 'FRANGLAND'];
   const FUSED = ORDER.map((nm, i) => Object.assign({}, FUSED0.find(f => f.name === nm), { id: `N${i + 1}` }));
   const IDOF = {}; for (const f of FUSED) IDOF[f.name] = f.id;
   const BYID = {}; for (const f of FUSED) { BYID[f.id] = f; CLIB.add(f.id, { name: f.name, code: f.id, flag: f.flag, asp: f.asp, ballw: 1.02   /* the whole fused flag on the ball (cantons and emblems must show) */, mouth: 'grinT', brow: 'up', set: 'fused' }); }
@@ -241,7 +280,18 @@ window.FUS = (() => {
     c.fillStyle = '#006AA7'; c.fill(T); c.save(); c.clip(T); c.fillStyle = '#FECC02'; c.fillRect(-r, 1.0 * r, r, .07 * r); c.restore(); c.stroke(T);
     c.fillStyle = '#FECC02'; for (let i = 0; i < 5; i++) { c.fillRect(-.78 * r + i * .045 * r + f * .03 * r, 1.12 * r, .025 * r, .08 * r); } c.restore(); };
   const NEW_WEAR = { [IDOF.NORWEDEN]: t => ({ over: [U.viking(t), sweScarf(t)] }) };
-  for (const [id, fn] of Object.entries(NEW_WEAR)) CLIB.wear(id, 'national', fn);  // ---------------- signs, badges, captions ----------------
+  for (const [id, fn] of Object.entries(NEW_WEAR)) CLIB.wear(id, 'national', fn);
+  // v2 (10.12): the 6 new newcomers wear a mix of their parents' pieces (theme 'show'; the video runs CLIB.theme = 'show', the rest fall back to 'national')
+  const olivePin = t => (c, r) => { U.oliveBranch(c, .55 * r, -.95 * r, .55 * r, -.9 + .05 * sin(t * 2), '#5A7A30', { olives: true, ink: true }); };
+  const KID_WEAR = {
+    BHUTENYA: t => ({ props: [U.gho(t), U.beadCollar(t)], over: [U.beadBand(t)] }),   // fix1: no dragon on the shoulder
+    PORTULANKA: t => ({ under: [U.surfboard(t)], props: [U.ptScarf(t), (c, r) => FUF.glove(c, .86 * r, .1 * r, 1.04 * r, .1 * r, .3 * r, .2, 'fist')], busy: 'R' }),
+    EGYGOLIA: t => { const n = CLIB.ward.EG.national(t); return { under: [...(n.under || [])], props: [U.deel(t)], over: [...(n.over || [])] }; },
+    JAMAIKOREA: t => ({ under: [...(CLIB.ward.JM.national(t).under || [])], props: [U.kpopJacket(t)], over: [U.jmTam(t), U.headset(t)] }),
+    LEBAFRICA: t => ({ props: [U.zaScarf(t), U.lbCedar(t)], over: [U.makarapa(t)], busy: 'R' }),
+    CYPERU: t => ({ props: [U.poncho(t)], over: [U.chullo(t), olivePin(t)] }) };
+  for (const [nm, fn] of Object.entries(KID_WEAR)) CLIB.wear(IDOF[nm], 'show', fn);
+  CLIB.theme = 'show';  // ---------------- signs, badges, captions ----------------
   function plate(c, s, x, y, size = 44, o = {}) {   // a gold name plate on two little posts
     c.save(); c.font = `900 ${size}px "Arial Black"`; const w = c.measureText(s).width + size * 1.2, h = size * 1.5;
     c.fillStyle = grad(c, 0, y - h / 2, 0, y + h / 2, [[0, '#FFE58A'], [.5, '#E8B030'], [1, '#9A6A10']]); c.strokeStyle = '#3A2408'; c.lineWidth = size * .09;

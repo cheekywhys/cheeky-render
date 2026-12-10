@@ -176,7 +176,7 @@ window.FUA = (() => {
     else { P.moveTo(-.2 * r, .03 * r); P.quadraticCurveTo(0, .05 * r, .23 * r, -.09 * r * k); P.quadraticCurveTo(.2 * r, .1 * r * k, .02 * r, .13 * r * k); P.quadraticCurveTo(-.14 * r, .12 * r, -.2 * r, .03 * r); }
     P.closePath(); c.fillStyle = '#4A0E1C'; c.fill(P);
     c.save(); c.clip(P); c.fillStyle = '#E2566B'; c.beginPath(); c.ellipse(kind === 'smirkF' ? .04 * r : 0, .17 * r * k, .13 * r, .08 * r, 0, 0, TAU); c.fill();
-    if (kind === 'smirkF') { c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(-.2 * r, .0); c.quadraticCurveTo(0, .06 * r, .24 * r, -.12 * r * k); c.lineTo(.24 * r, -.05 * r * k); c.quadraticCurveTo(0, .1 * r, -.2 * r, .05 * r); c.closePath(); c.fill(); }
+    // smirkF: no teeth (owner 10.12: no toothy mouth anywhere in the library)
     c.restore(); c.stroke(P);
     if (kind === 'smirkF') { c.lineWidth = .035 * r; c.beginPath(); c.arc(.27 * r, -.1 * r * k, .05 * r, -.6, 1.4); c.stroke(); }
     c.restore();

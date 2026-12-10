@@ -509,15 +509,15 @@ window.FRA = (() => {
       const w = (kind === 'roar' ? .34 : .28) * r, h = (kind === 'grin' ? .14 : kind === 'laugh' ? .2 : .3) * r * k;
       c.beginPath(); c.moveTo(-w, -.02 * r); c.quadraticCurveTo(0, .03 * r, w, -.02 * r); c.quadraticCurveTo(w * .8, h, 0, h); c.quadraticCurveTo(-w * .8, h, -w, -.02 * r); c.closePath(); dark();
       c.save(); c.clip();
-      if (kind === 'grin') { c.fillStyle = '#FFFFFF'; c.fillRect(-w, -.05 * r, 2 * w, .07 * r); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .012 * r; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * w / 4, -.05 * r); c.lineTo(i * w / 4, .02 * r); c.stroke(); } }
+      if (kind === 'grin') { c.fillStyle = '#E2566B'; c.beginPath(); c.ellipse(0, h, w * .45, h * .45, 0, 0, TAU); c.fill(); }   // 10.12 owner: no teeth anywhere
       else { c.fillStyle = '#E2566B'; c.beginPath(); c.ellipse(0, h, w * .55, h * .45, 0, 0, TAU); c.fill(); }
-      if (kind === 'roar') { c.fillStyle = '#FFFFFF'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * w * .7, -.01 * r); c.lineTo(s * w * .55, .1 * r); c.lineTo(s * w * .45, -.01 * r); c.fill(); } }
+      // roar: no fangs (10.12)
       c.restore(); c.stroke();
     }
     else if (kind === 'smirk') { c.beginPath(); c.moveTo(-.18 * r, .02 * r); c.quadraticCurveTo(.02 * r, .06 * r * k, .2 * r, -.07 * r * k); c.stroke(); }
     else if (kind === 'chew') { const o = .5 + .5 * Math.sin(t * 16); c.beginPath(); c.ellipse(0, 0, .1 * r, .03 * r + .05 * r * o, 0, 0, TAU); dark(); }
     else if (kind === 'lick') { c.beginPath(); c.moveTo(-.2 * r, -.02 * r); c.quadraticCurveTo(0, .12 * r, .2 * r, -.02 * r); c.stroke(); const tx = .12 * r + .04 * r * Math.sin(t * 10); c.fillStyle = '#E2566B'; c.beginPath(); c.ellipse(tx, .07 * r, .07 * r, .05 * r, .4, 0, TAU); c.fill(); c.lineWidth = .035 * r; c.stroke(); }
-    else if (kind === 'bite') { c.beginPath(); c.ellipse(0, 0, .15 * r, .1 * r * k, 0, 0, TAU); dark(); c.fillStyle = '#fff'; c.fillRect(-.13 * r, -.07 * r * k, .26 * r, .05 * r); c.fillRect(-.13 * r, .03 * r * k, .26 * r, .04 * r); }
+    else if (kind === 'bite') { c.beginPath(); c.ellipse(0, 0, .15 * r, .1 * r * k, 0, 0, TAU); dark(); c.fillStyle = '#E2566B'; c.beginPath(); c.ellipse(0, .05 * r * k, .08 * r, .04 * r, 0, 0, TAU); c.fill(); }
     c.restore();
   }
   // a cartoon mitt (hands appear only to hold something); a = rotation, col = glove colour

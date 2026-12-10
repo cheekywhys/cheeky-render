@@ -23,10 +23,12 @@ window.FSF = (() => {
   // CHANNEL_RULES §6 / stop-list p.10 (09.12): filled shapes only (no thin line), no teeth when silent; every frame spreads the kinds (a kind already
   // used in this frame is skipped while another one of the ball's own set is free → no kind on > 30 % of the faces); every ball's set turns every
   // 4–6.5 s (its own period and phase) → no emotion stays > 8 s. Sets by emotion; the gallery: calm, never teeth.
-  const HAPPY = ['smugP', 'smileT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'pressP'];   // wavyP removed (owner 09.12: reads as a scribble)
-  const GAL = ['smugP', 'smileT', 'tightT', 'noneP', 'hmP', 'pressP', 'chew'];
+  // 10.12 owner: no teeth in the whole library (fu_face/fu_art/fr_art draw none); funny toothless mouths spread by character:
+  // sly closed corner smile (smugP), wide dark «D» (grinT, now toothless), tongue to the side (sideTongueP), small «o» (surprise set)
+  const HAPPY = ['smugP', 'sideTongueP', 'smileT', 'grinT', 'tightT', 'pressP', 'chew', 'noneP', 'puffP', 'hmP'], SURP = ['o', 'noneP', 'puffP', 'hmP', 'pressP'];   // wavyP removed (owner 09.12: reads as a scribble)
+  const GAL = ['smugP', 'sideTongueP', 'smileT', 'tightT', 'noneP', 'hmP', 'pressP', 'chew'];
   const SHOUT = ['gaspP', 'wheeP', 'laughP', 'yellT', 'ohP', 'tongueP'];
-  const K_OF = { o: .5, smugP: 1, smileT: 1, tightT: 1.1, pressP: .9, chew: 1, noneP: 1, puffP: .8, hmP: 1, wavyP: .8 };
+  const K_OF = { o: .5, smugP: 1, sideTongueP: 1, grinT: .7, smileT: 1, tightT: 1.1, pressP: .9, chew: 1, noneP: 1, puffP: .8, hmP: 1, wavyP: .8 };
   let regT = null, used = {};
   let onScreen = true;   // set per call by MOUTH_FILTER: balls off screen take a mouth without using up the frame's kinds
   const pick = (id, set, t) => {

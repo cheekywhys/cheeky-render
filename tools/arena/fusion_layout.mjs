@@ -19,7 +19,7 @@ for (const L of S.lines) { const f = join(P, `${L.id}.wav`); if (existsSync(f)) 
 const minOf = (k, o) => k === 'lever' && o.jam ? 5.0 : (k === 'count' || k === 'flash') && o.big ? S.KIND[k].min + 1.6 : S.KIND[k].min;
 let t = 0; const segs = [], rows = [];
 S.SEG.forEach((sg, si) => {
-  const seg = { kind: sg.kind || 'round', round: sg.n || null, a: sg.a, b: sg.b, N: sg.N, name: sg.name, fast: !!sg.fast, error: !!sg.error, swap: !!sg.swap, refuse: sg.refuse || null, silent: !!sg.silent, t0: +t.toFixed(3), phases: [] };
+  const seg = { kind: sg.kind || 'round', round: sg.n || null, a: sg.a, b: sg.b, N: sg.N, name: sg.name, fast: !!sg.fast, error: !!sg.error, swap: !!sg.swap, refuse: sg.refuse || null, silent: !!sg.silent, meter: !!sg.meter, surf: !!sg.surf, race: !!sg.race, dance: !!sg.dance, t0: +t.toFixed(3), phases: [] };   // fix1 10.12: the new rounds' scenes
   sg.phases.forEach(([k, L, o = {}], pi) => {
     const t0 = t; let u = t0 + S.KIND[k].lead; const lines = [];
     L.forEach((l, li) => { const id = S.lines.find(q => q.seg === si && q.ph === pi && q.id.startsWith(`s${String(si).padStart(2, '0')}_p${String(pi).padStart(2, '0')}_${li}_`)).id;
@@ -43,7 +43,8 @@ writeFileSync(join(V, 'LINES.md'), `# long_fusion_1 — все реплики р
 // chapters for the YouTube description (owner 09.12): 0:00 intro, then «Country + Country» per round, the final, the award
 const NAME = { ID: 'Indonesia', MC: 'Monaco', TD: 'Chad', RO: 'Romania', IE: 'Ireland', CI: "Côte d'Ivoire", SI: 'Slovenia', SK: 'Slovakia', MY: 'Malaysia', LR: 'Liberia',
   CH: 'Switzerland', DK: 'Denmark', AU: 'Australia', NZ: 'New Zealand', NO: 'Norway', SE: 'Sweden', DE: 'Germany', NL: 'Netherlands', IN: 'India', NP: 'Nepal', JP: 'Japan', FI: 'Finland',
-  MX: 'Mexico', IT: 'Italy', TR: 'Turkey', GR: 'Greece', US: 'USA', CA: 'Canada', BR: 'Brazil', AR: 'Argentina', GB: 'United Kingdom', FR: 'France' };
+  MX: 'Mexico', IT: 'Italy', TR: 'Turkey', GR: 'Greece', US: 'USA', CA: 'Canada', BR: 'Brazil', AR: 'Argentina', GB: 'United Kingdom', FR: 'France',
+  BT: 'Bhutan', KE: 'Kenya', PT: 'Portugal', LK: 'Sri Lanka', EG: 'Egypt', MN: 'Mongolia', KR: 'South Korea', JM: 'Jamaica', LB: 'Lebanon', ZA: 'South Africa', CY: 'Cyprus', PE: 'Peru' };
 const yt = s => { const m = Math.floor(s / 60), x = Math.floor(s - m * 60); return `${m}:${String(x).padStart(2, '0')}`; };
 const ch = segs.filter(s => s.kind !== 'end').map(s => s.kind === 'hook' ? `0:00 Intro` : s.kind === 'round' ? `${yt(s.t0)} ${s.round === 16 ? 'Final: ' : ''}${NAME[s.a]} + ${NAME[s.b]}` : s.kind === 'bow' ? `${yt(s.t0)} 16 New Countries` : `${yt(s.t0)} Best New Country`);
 writeFileSync('out/long_fusion_1/chapters.txt', ch.join('\n') + '\n');

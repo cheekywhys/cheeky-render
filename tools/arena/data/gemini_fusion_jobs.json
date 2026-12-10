@@ -1,0 +1,2919 @@
+{
+ "pieces": [
+  {
+   "name": "p000",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Woooo!",
+   "check": "Woooo!",
+   "soft": [
+    "Woooo"
+   ]
+  },
+  {
+   "name": "p001",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Woooo!",
+   "check": "Woooo!",
+   "soft": [
+    "Woooo"
+   ]
+  },
+  {
+   "name": "p002",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Woooo!",
+   "check": "Woooo!",
+   "soft": [
+    "Woooo"
+   ]
+  },
+  {
+   "name": "p003",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Woooo!",
+   "check": "Woooo!",
+   "soft": [
+    "Woooo"
+   ]
+  },
+  {
+   "name": "p004",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Welcome to the Country Fusion Show!",
+   "check": "Welcome to the Country Fusion Show!",
+   "soft": []
+  },
+  {
+   "name": "p005",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Thirty-two countries. Sixteen fusions.",
+   "check": "Thirty-two countries. Sixteen fusions.",
+   "soft": []
+  },
+  {
+   "name": "p006",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "Pick me!",
+   "check": "Pick me!",
+   "soft": []
+  },
+  {
+   "name": "p007",
+   "voice": "Fenrir",
+   "style": "festive party shout, loud",
+   "say": "No, me!",
+   "check": "No, me!",
+   "soft": []
+  },
+  {
+   "name": "p008",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Let's see what we create!",
+   "check": "Let's see what we create!",
+   "soft": []
+  },
+  {
+   "name": "p009",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight, find our first couple!",
+   "check": "Spotlight, find our first couple!",
+   "soft": []
+  },
+  {
+   "name": "p010",
+   "voice": "Iapetus",
+   "style": "warm and cheerful",
+   "say": "Namaste, everyone!",
+   "check": "Namaste, everyone!",
+   "soft": [
+    "Namaste"
+   ]
+  },
+  {
+   "name": "p011",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "India!",
+   "check": "India!",
+   "soft": [
+    "India"
+   ]
+  },
+  {
+   "name": "p012",
+   "voice": "Laomedeia",
+   "style": "bright and bouncy",
+   "say": "Up here!",
+   "check": "Up here!",
+   "soft": []
+  },
+  {
+   "name": "p013",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Nepal!",
+   "check": "Nepal!",
+   "soft": [
+    "Nepal"
+   ]
+  },
+  {
+   "name": "p014",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Into the capsules!",
+   "check": "Into the capsules!",
+   "soft": []
+  },
+  {
+   "name": "p015",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Let's fuse!",
+   "check": "Let's fuse!",
+   "soft": []
+  },
+  {
+   "name": "p016",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Three! Two! One!",
+   "check": "Three! Two! One!",
+   "soft": []
+  },
+  {
+   "name": "p017",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Three! Two! One!",
+   "check": "Three! Two! One!",
+   "soft": []
+  },
+  {
+   "name": "p018",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Three! Two! One!",
+   "check": "Three! Two! One!",
+   "soft": []
+  },
+  {
+   "name": "p019",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Three! Two! One!",
+   "check": "Three! Two! One!",
+   "soft": []
+  },
+  {
+   "name": "p020",
+   "voice": "Autonoe",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Nepindia! A flag with corners and a wheel!",
+   "check": "Nepindia! A flag with corners and a wheel!",
+   "soft": [
+    "Nepindia"
+   ]
+  },
+  {
+   "name": "p021",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Almost one and a half billion people!",
+   "check": "Almost one and a half billion people!",
+   "soft": []
+  },
+  {
+   "name": "p022",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "what?!",
+   "check": "what?!",
+   "soft": []
+  },
+  {
+   "name": "p023",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "what?!",
+   "check": "what?!",
+   "soft": []
+  },
+  {
+   "name": "p024",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "what?!",
+   "check": "what?!",
+   "soft": []
+  },
+  {
+   "name": "p025",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "what?!",
+   "check": "what?!",
+   "soft": []
+  },
+  {
+   "name": "p026",
+   "voice": "Iapetus",
+   "style": "warm and cheerful",
+   "say": "Welcome to the family!",
+   "check": "Welcome to the family!",
+   "soft": []
+  },
+  {
+   "name": "p027",
+   "voice": "Laomedeia",
+   "style": "bright and bouncy",
+   "say": "I'm the tall part!",
+   "check": "I'm the tall part!",
+   "soft": []
+  },
+  {
+   "name": "p028",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight, keep going!",
+   "check": "Spotlight, keep going!",
+   "soft": []
+  },
+  {
+   "name": "p029",
+   "voice": "Achird",
+   "style": "calm, serene and smiling",
+   "say": "Land of happiness!",
+   "check": "Land of happiness!",
+   "soft": []
+  },
+  {
+   "name": "p030",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Bhutan!",
+   "check": "Bhutan!",
+   "soft": [
+    "Bhutan"
+   ]
+  },
+  {
+   "name": "p031",
+   "voice": "Fenrir",
+   "style": "proud champion athlete, confident and loud",
+   "say": "Land of champions!",
+   "check": "Land of champions!",
+   "soft": []
+  },
+  {
+   "name": "p032",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Kenya!",
+   "check": "Kenya!",
+   "soft": [
+    "Kenya"
+   ]
+  },
+  {
+   "name": "p033",
+   "voice": "Sadachbia",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Bhutenya! A dragon with a spear!",
+   "check": "Bhutenya! A dragon with a spear!",
+   "soft": [
+    "Bhutenya"
+   ]
+  },
+  {
+   "name": "p034",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Bhutenya! Fifty-seven million people!",
+   "check": "Bhutenya! Fifty-seven million people!",
+   "soft": [
+    "Bhutenya",
+    "seven"
+   ]
+  },
+  {
+   "name": "p035",
+   "voice": "Fenrir",
+   "style": "proud champion athlete, confident and loud; triumphant champion",
+   "say": "Gold medal!",
+   "check": "Gold medal!",
+   "soft": []
+  },
+  {
+   "name": "p036",
+   "voice": "Autonoe",
+   "style": "cheerful and relaxed",
+   "say": "Ring ring!",
+   "check": "Ring ring!",
+   "soft": []
+  },
+  {
+   "name": "p037",
+   "voice": "Alnilam",
+   "style": "strict and precise",
+   "say": "Left, right, left!",
+   "check": "Left, right, left!",
+   "soft": []
+  },
+  {
+   "name": "p038",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Germany and the Netherlands!",
+   "check": "Germany and the Netherlands!",
+   "soft": [
+    "Germany",
+    "Netherlands"
+   ]
+  },
+  {
+   "name": "p039",
+   "voice": "Alnilam",
+   "style": "strict and precise",
+   "say": "Punctual fusion, please.",
+   "check": "Punctual fusion, please.",
+   "soft": []
+  },
+  {
+   "name": "p040",
+   "voice": "Autonoe",
+   "style": "cheerful and relaxed",
+   "say": "Bike lane, please!",
+   "check": "Bike lane, please!",
+   "soft": []
+  },
+  {
+   "name": "p041",
+   "voice": "Laomedeia",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Nethermany! On time and on a bike!",
+   "check": "Nethermany! On time and on a bike!",
+   "soft": [
+    "Nethermany"
+   ]
+  },
+  {
+   "name": "p042",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "One hundred and three million!",
+   "check": "One hundred and three million!",
+   "soft": []
+  },
+  {
+   "name": "p043",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight, go!",
+   "check": "Spotlight, go!",
+   "soft": []
+  },
+  {
+   "name": "p044",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral",
+   "say": "Oh no. Not me.",
+   "check": "Oh no. Not me.",
+   "soft": []
+  },
+  {
+   "name": "p045",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Switzerland!",
+   "check": "Switzerland!",
+   "soft": [
+    "Switzerland"
+   ]
+  },
+  {
+   "name": "p046",
+   "voice": "Sadachbia",
+   "style": "eager and sporty",
+   "say": "Yes! Let's go!",
+   "check": "Yes! Let's go!",
+   "soft": []
+  },
+  {
+   "name": "p047",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Denmark!",
+   "check": "Denmark!",
+   "soft": [
+    "Denmark"
+   ]
+  },
+  {
+   "name": "p048",
+   "voice": "Sadachbia",
+   "style": "eager and sporty",
+   "say": "Faster!",
+   "check": "Faster!",
+   "soft": []
+  },
+  {
+   "name": "p049",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral",
+   "say": "I am on time.",
+   "check": "I am on time.",
+   "soft": []
+  },
+  {
+   "name": "p050",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral",
+   "say": "I'm neutral. I don't fuse.",
+   "check": "I'm neutral. I don't fuse.",
+   "soft": []
+  },
+  {
+   "name": "p051",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Push! Push!",
+   "check": "Push! Push!",
+   "soft": []
+  },
+  {
+   "name": "p052",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Push! Push!",
+   "check": "Push! Push!",
+   "soft": []
+  },
+  {
+   "name": "p053",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Push! Push!",
+   "check": "Push! Push!",
+   "soft": []
+  },
+  {
+   "name": "p054",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Push! Push!",
+   "check": "Push! Push!",
+   "soft": []
+  },
+  {
+   "name": "p055",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "There's chocolate inside!",
+   "check": "There's chocolate inside!",
+   "soft": []
+  },
+  {
+   "name": "p056",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral; deadpan, quiet and slow",
+   "say": "…Okay.",
+   "check": "…Okay.",
+   "soft": []
+  },
+  {
+   "name": "p057",
+   "voice": "Iapetus",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Swissmark! Neutral… but Viking!",
+   "check": "Swissmark! Neutral… but Viking!",
+   "soft": [
+    "Swissmark",
+    "Viking"
+   ]
+  },
+  {
+   "name": "p058",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Swissmark! Fifteen million people!",
+   "check": "Swissmark! Fifteen million people!",
+   "soft": [
+    "Swissmark",
+    "Fifteen"
+   ]
+  },
+  {
+   "name": "p059",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral",
+   "say": "Where is my chocolate?",
+   "check": "Where is my chocolate?",
+   "soft": []
+  },
+  {
+   "name": "p060",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Next couple!",
+   "check": "Next couple!",
+   "soft": []
+  },
+  {
+   "name": "p061",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Portugal!",
+   "check": "Portugal!",
+   "soft": [
+    "Portugal"
+   ]
+  },
+  {
+   "name": "p062",
+   "voice": "Aoede",
+   "style": "warm and welcoming, sunny",
+   "say": "Welcome to my island!",
+   "check": "Welcome to my island!",
+   "soft": []
+  },
+  {
+   "name": "p063",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Sri Lanka!",
+   "check": "Sri Lanka!",
+   "soft": [
+    "Sri",
+    "Lanka"
+   ]
+  },
+  {
+   "name": "p064",
+   "voice": "Umbriel",
+   "style": "excited surfer, laid-back",
+   "say": "Surf's up!",
+   "check": "Surf's up!",
+   "soft": []
+  },
+  {
+   "name": "p065",
+   "voice": "Kore",
+   "style": "dry, reluctant and neutral; startled and annoyed, just splashed with water",
+   "say": "Hey!",
+   "check": "Hey!",
+   "soft": []
+  },
+  {
+   "name": "p066",
+   "voice": "Zubenelgenubi",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Portulanka! A lion riding the waves!",
+   "check": "Portulanka! A lion riding the waves!",
+   "soft": [
+    "Portulanka"
+   ]
+  },
+  {
+   "name": "p067",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Thirty-three and a half million people!",
+   "check": "Thirty-three and a half million people!",
+   "soft": []
+  },
+  {
+   "name": "p068",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight, pick two!",
+   "check": "Spotlight, pick two!",
+   "soft": []
+  },
+  {
+   "name": "p069",
+   "voice": "Orus",
+   "style": "proud and competitive",
+   "say": "My camel is faster!",
+   "check": "My camel is faster!",
+   "soft": []
+  },
+  {
+   "name": "p070",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Egypt!",
+   "check": "Egypt!",
+   "soft": [
+    "Egypt"
+   ]
+  },
+  {
+   "name": "p071",
+   "voice": "Enceladus",
+   "style": "bold horse rider, competitive",
+   "say": "My horse is faster!",
+   "check": "My horse is faster!",
+   "soft": []
+  },
+  {
+   "name": "p072",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Mongolia!",
+   "check": "Mongolia!",
+   "soft": [
+    "Mongolia"
+   ]
+  },
+  {
+   "name": "p073",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast; breathless sports commentator",
+   "say": "Photo finish!",
+   "check": "Photo finish!",
+   "soft": []
+  },
+  {
+   "name": "p074",
+   "voice": "Fenrir",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh!",
+   "check": "Ooooh!",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p075",
+   "voice": "Kore",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh!",
+   "check": "Ooooh!",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p076",
+   "voice": "Sadachbia",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh!",
+   "check": "Ooooh!",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p077",
+   "voice": "Laomedeia",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh!",
+   "check": "Ooooh!",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p078",
+   "voice": "Kore",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Egygolia! Pyramids on horseback!",
+   "check": "Egygolia! Pyramids on horseback!",
+   "soft": [
+    "Egygolia",
+    "Pyramids"
+   ]
+  },
+  {
+   "name": "p079",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Egygolia! Two point six million square kilometres!",
+   "check": "Egygolia! Two point six million square kilometres!",
+   "soft": [
+    "Egygolia"
+   ]
+  },
+  {
+   "name": "p080",
+   "voice": "Orus",
+   "style": "proud and competitive; sore loser, demanding",
+   "say": "Rematch!",
+   "check": "Rematch!",
+   "soft": []
+  },
+  {
+   "name": "p081",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Music, please!",
+   "check": "Music, please!",
+   "soft": []
+  },
+  {
+   "name": "p082",
+   "voice": "Zephyr",
+   "style": "energetic K-pop idol, bright",
+   "say": "Ahn-nyong! Let's dance!",
+   "check": "Ahn-nyong! Let's dance!",
+   "soft": [
+    "Ahn",
+    "nyong"
+   ]
+  },
+  {
+   "name": "p083",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "South Korea!",
+   "check": "South Korea!",
+   "soft": [
+    "South",
+    "Korea"
+   ]
+  },
+  {
+   "name": "p084",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Jamaica!",
+   "check": "Jamaica!",
+   "soft": [
+    "Jamaica"
+   ]
+  },
+  {
+   "name": "p085",
+   "voice": "Zubenelgenubi",
+   "style": "very relaxed and laid-back, smiling",
+   "say": "No problem, mon…",
+   "check": "No problem, mon…",
+   "soft": []
+  },
+  {
+   "name": "p086",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Pulling!",
+   "check": "Pulling!",
+   "soft": []
+  },
+  {
+   "name": "p087",
+   "voice": "Fenrir",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Jamaikorea! Dance fast, relax faster!",
+   "check": "Jamaikorea! Dance fast, relax faster!",
+   "soft": [
+    "Jamaikorea"
+   ]
+  },
+  {
+   "name": "p088",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Jamaikorea! Fifty-five million people!",
+   "check": "Jamaikorea! Fifty-five million people!",
+   "soft": [
+    "Jamaikorea",
+    "five"
+   ]
+  },
+  {
+   "name": "p089",
+   "voice": "Zubenelgenubi",
+   "style": "very relaxed and laid-back, smiling; cool and relaxed, impressed",
+   "say": "Respect!",
+   "check": "Respect!",
+   "soft": []
+  },
+  {
+   "name": "p090",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight!",
+   "check": "Spotlight!",
+   "soft": []
+  },
+  {
+   "name": "p091",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Japan!",
+   "check": "Japan!",
+   "soft": [
+    "Japan"
+   ]
+  },
+  {
+   "name": "p092",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Finland!",
+   "check": "Finland!",
+   "soft": [
+    "Finland"
+   ]
+  },
+  {
+   "name": "p093",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Say hello!",
+   "check": "Say hello!",
+   "soft": []
+  },
+  {
+   "name": "p094",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Say something!",
+   "check": "Say something!",
+   "soft": []
+  },
+  {
+   "name": "p095",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Say something!",
+   "check": "Say something!",
+   "soft": []
+  },
+  {
+   "name": "p096",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Say something!",
+   "check": "Say something!",
+   "soft": []
+  },
+  {
+   "name": "p097",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Say something!",
+   "check": "Say something!",
+   "soft": []
+  },
+  {
+   "name": "p098",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Any last words?",
+   "check": "Any last words?",
+   "soft": []
+  },
+  {
+   "name": "p099",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast; deadpan, quiet and slow",
+   "say": "…Okay!",
+   "check": "…Okay!",
+   "soft": []
+  },
+  {
+   "name": "p100",
+   "voice": "Achernar",
+   "style": "very quiet, polite and shy; deadpan, quiet and slow",
+   "say": "…Hai.",
+   "check": "…Hai.",
+   "soft": [
+    "Hai"
+   ]
+  },
+  {
+   "name": "p101",
+   "voice": "Schedar",
+   "style": "quiet and shy, a little excited",
+   "say": "Yes! Yes!",
+   "check": "Yes! Yes!",
+   "soft": []
+  },
+  {
+   "name": "p102",
+   "voice": "Vindemiatrix",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Japland. Pleased to meet you.",
+   "check": "Japland. Pleased to meet you.",
+   "soft": [
+    "Japland",
+    "Pleased"
+   ]
+  },
+  {
+   "name": "p103",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Japland! The quietest country ever! One hundred twenty-nine million people!",
+   "check": "Japland! The quietest country ever! One hundred twenty-nine million people!",
+   "soft": [
+    "Japland",
+    "nine"
+   ]
+  },
+  {
+   "name": "p104",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Ten…",
+   "check": "Ten…",
+   "soft": []
+  },
+  {
+   "name": "p105",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Ten…",
+   "check": "Ten…",
+   "soft": []
+  },
+  {
+   "name": "p106",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Ten…",
+   "check": "Ten…",
+   "soft": []
+  },
+  {
+   "name": "p107",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Ten…",
+   "check": "Ten…",
+   "soft": []
+  },
+  {
+   "name": "p108",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Spotlight, find them!",
+   "check": "Spotlight, find them!",
+   "soft": []
+  },
+  {
+   "name": "p109",
+   "voice": "Despina",
+   "style": "worried and protective",
+   "say": "Careful, my cedar!",
+   "check": "Careful, my cedar!",
+   "soft": []
+  },
+  {
+   "name": "p110",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Lebanon!",
+   "check": "Lebanon!",
+   "soft": [
+    "Lebanon"
+   ]
+  },
+  {
+   "name": "p111",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "South Africa!",
+   "check": "South Africa!",
+   "soft": [
+    "South",
+    "Africa"
+   ]
+  },
+  {
+   "name": "p112",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast; shouting over a loud horn, covering the ears",
+   "say": "Not in the studio!",
+   "check": "Not in the studio!",
+   "soft": []
+  },
+  {
+   "name": "p113",
+   "voice": "Erinome",
+   "style": "loud football fan; embarrassed and apologetic, quick",
+   "say": "Sorry, sorry!",
+   "check": "Sorry, sorry!",
+   "soft": []
+  },
+  {
+   "name": "p114",
+   "voice": "Callirrhoe",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Lebafrica! A cedar on six colours!",
+   "check": "Lebafrica! A cedar on six colours!",
+   "soft": [
+    "Lebafrica"
+   ]
+  },
+  {
+   "name": "p115",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Almost seventy million people!",
+   "check": "Almost seventy million people!",
+   "soft": []
+  },
+  {
+   "name": "p116",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Who's next? Spotlight… go!",
+   "check": "Who's next? Spotlight… go!",
+   "soft": []
+  },
+  {
+   "name": "p117",
+   "voice": "Charon",
+   "style": "cheerful and loud",
+   "say": "Who, me?! Ja!",
+   "check": "Who, me?! Ja!",
+   "soft": [
+    "Ja"
+   ]
+  },
+  {
+   "name": "p118",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Norway!",
+   "check": "Norway!",
+   "soft": [
+    "Norway"
+   ]
+  },
+  {
+   "name": "p119",
+   "voice": "Callirrhoe",
+   "style": "friendly and cosy",
+   "say": "Hey hey!",
+   "check": "Hey hey!",
+   "soft": []
+  },
+  {
+   "name": "p120",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "And… Sweden!",
+   "check": "And… Sweden!",
+   "soft": [
+    "Sweden"
+   ]
+  },
+  {
+   "name": "p121",
+   "voice": "Charon",
+   "style": "cheerful and loud",
+   "say": "Wheee!",
+   "check": "Wheee!",
+   "soft": [
+    "Wheee"
+   ]
+  },
+  {
+   "name": "p122",
+   "voice": "Charon",
+   "style": "cheerful and loud",
+   "say": "Hey neighbour, I have oil!",
+   "check": "Hey neighbour, I have oil!",
+   "soft": []
+  },
+  {
+   "name": "p123",
+   "voice": "Callirrhoe",
+   "style": "friendly and cosy",
+   "say": "I have ikea!",
+   "check": "I have ikea!",
+   "soft": []
+  },
+  {
+   "name": "p124",
+   "voice": "Charon",
+   "style": "cheerful and loud",
+   "say": "Knock knock! Let me out!",
+   "check": "Knock knock! Let me out!",
+   "soft": [
+    "Let"
+   ]
+  },
+  {
+   "name": "p125",
+   "voice": "Callirrhoe",
+   "style": "friendly and cosy",
+   "say": "It's warm in here!",
+   "check": "It's warm in here!",
+   "soft": []
+  },
+  {
+   "name": "p126",
+   "voice": "Pulcherrima",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "I'm norweden! Look at my flag!",
+   "check": "I'm norweden! Look at my flag!",
+   "soft": [
+    "Look"
+   ]
+  },
+  {
+   "name": "p127",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Norweden! Sixteen million people!",
+   "check": "Norweden! Sixteen million people!",
+   "soft": []
+  },
+  {
+   "name": "p128",
+   "voice": "Charon",
+   "style": "cheerful and loud",
+   "say": "Skoal!",
+   "check": "Skoal!",
+   "soft": [
+    "Skoal"
+   ]
+  },
+  {
+   "name": "p129",
+   "voice": "Callirrhoe",
+   "style": "friendly and cosy",
+   "say": "Skoal!",
+   "check": "Skoal!",
+   "soft": [
+    "Skoal"
+   ]
+  },
+  {
+   "name": "p130",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Turkey and Greece!",
+   "check": "Turkey and Greece!",
+   "soft": [
+    "Turkey",
+    "Greece"
+   ]
+  },
+  {
+   "name": "p131",
+   "voice": "Algieba",
+   "style": "proud, a bit sly",
+   "say": "Baklava!",
+   "check": "Baklava!",
+   "soft": []
+  },
+  {
+   "name": "p132",
+   "voice": "Rasalgethi",
+   "style": "indignant",
+   "say": "my baklava!",
+   "check": "my baklava!",
+   "soft": []
+  },
+  {
+   "name": "p133",
+   "voice": "Algieba",
+   "style": "proud, a bit sly; deadpan, quiet and slow",
+   "say": "…It's good.",
+   "check": "…It's good.",
+   "soft": []
+  },
+  {
+   "name": "p134",
+   "voice": "Rasalgethi",
+   "style": "indignant; deadpan, quiet and slow",
+   "say": "…Yours too.",
+   "check": "…Yours too.",
+   "soft": [
+    "Yours"
+   ]
+  },
+  {
+   "name": "p135",
+   "voice": "Achird",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Greekey! Sweet and sunny!",
+   "check": "Greekey! Sweet and sunny!",
+   "soft": [
+    "Greekey"
+   ]
+  },
+  {
+   "name": "p136",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Ninety-eight million!",
+   "check": "Ninety-eight million!",
+   "soft": [
+    "Ninety",
+    "eight"
+   ]
+  },
+  {
+   "name": "p137",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "Me? Awesome!",
+   "check": "Me? Awesome!",
+   "soft": [
+    "Awesome"
+   ]
+  },
+  {
+   "name": "p138",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "U.S.A.!",
+   "check": "U.S.A.!",
+   "soft": [
+    "U",
+    "S"
+   ]
+  },
+  {
+   "name": "p139",
+   "voice": "Vindemiatrix",
+   "style": "polite and apologetic",
+   "say": "Oh! Sorry, is it me?",
+   "check": "Oh! Sorry, is it me?",
+   "soft": []
+  },
+  {
+   "name": "p140",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Canada!",
+   "check": "Canada!",
+   "soft": [
+    "Canada"
+   ]
+  },
+  {
+   "name": "p141",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "Let's go big!",
+   "check": "Let's go big!",
+   "soft": []
+  },
+  {
+   "name": "p142",
+   "voice": "Vindemiatrix",
+   "style": "polite and apologetic",
+   "say": "Sorry, is this okay?",
+   "check": "Sorry, is this okay?",
+   "soft": []
+  },
+  {
+   "name": "p143",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "I'm number one!",
+   "check": "I'm number one!",
+   "soft": []
+  },
+  {
+   "name": "p144",
+   "voice": "Vindemiatrix",
+   "style": "polite and apologetic",
+   "say": "I'm bigger, eh.",
+   "check": "I'm bigger, eh.",
+   "soft": []
+  },
+  {
+   "name": "p145",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "Let me pull it, I'm the strongest!",
+   "check": "Let me pull it, I'm the strongest!",
+   "soft": [
+    "Let"
+   ]
+  },
+  {
+   "name": "p146",
+   "voice": "Vindemiatrix",
+   "style": "polite and apologetic",
+   "say": "Sorry, go ahead!",
+   "check": "Sorry, go ahead!",
+   "soft": []
+  },
+  {
+   "name": "p147",
+   "voice": "Orus",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Canamerica! Big, and sorry about it!",
+   "check": "Canamerica! Big, and sorry about it!",
+   "soft": [
+    "Canamerica"
+   ]
+  },
+  {
+   "name": "p148",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Twenty million square kilometres — bigger than Russia!",
+   "check": "Twenty million square kilometres — bigger than Russia!",
+   "soft": [
+    "Russia"
+   ]
+  },
+  {
+   "name": "p149",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Whoa!",
+   "check": "Whoa!",
+   "soft": [
+    "Whoa"
+   ]
+  },
+  {
+   "name": "p150",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Whoa!",
+   "check": "Whoa!",
+   "soft": [
+    "Whoa"
+   ]
+  },
+  {
+   "name": "p151",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Whoa!",
+   "check": "Whoa!",
+   "soft": [
+    "Whoa"
+   ]
+  },
+  {
+   "name": "p152",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Whoa!",
+   "check": "Whoa!",
+   "soft": [
+    "Whoa"
+   ]
+  },
+  {
+   "name": "p153",
+   "voice": "Sadaltager",
+   "style": "loud and boastful",
+   "say": "Told you. big.",
+   "check": "Told you. big.",
+   "soft": []
+  },
+  {
+   "name": "p154",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Next!",
+   "check": "Next!",
+   "soft": []
+  },
+  {
+   "name": "p155",
+   "voice": "Pulcherrima",
+   "style": "sunny and friendly",
+   "say": "Hello from the island!",
+   "check": "Hello from the island!",
+   "soft": []
+  },
+  {
+   "name": "p156",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Cyprus… and Peru! Cy-peru!",
+   "check": "Cyprus… and Peru! Cy-peru!",
+   "soft": [
+    "Cyprus",
+    "Peru",
+    "Cy",
+    "peru"
+   ]
+  },
+  {
+   "name": "p157",
+   "voice": "Leda",
+   "style": "playful, laughing",
+   "say": "Cy-pe-ru!",
+   "check": "Cy-pe-ru!",
+   "soft": [
+    "Cy",
+    "pe",
+    "ru"
+   ]
+  },
+  {
+   "name": "p158",
+   "voice": "Fenrir",
+   "style": "an audience laughing",
+   "say": "Ha-ha!",
+   "check": "Ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p159",
+   "voice": "Kore",
+   "style": "an audience laughing",
+   "say": "Ha-ha!",
+   "check": "Ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p160",
+   "voice": "Sadachbia",
+   "style": "an audience laughing",
+   "say": "Ha-ha!",
+   "check": "Ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p161",
+   "voice": "Laomedeia",
+   "style": "an audience laughing",
+   "say": "Ha-ha!",
+   "check": "Ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p162",
+   "voice": "Aoede",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Cyperu! An island in the Andes!",
+   "check": "Cyperu! An island in the Andes!",
+   "soft": [
+    "Cyperu",
+    "An",
+    "Andes"
+   ]
+  },
+  {
+   "name": "p163",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Cyperu! One point three million square kilometres!",
+   "check": "Cyperu! One point three million square kilometres!",
+   "soft": [
+    "Cyperu"
+   ]
+  },
+  {
+   "name": "p164",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Who's next?",
+   "check": "Who's next?",
+   "soft": []
+  },
+  {
+   "name": "p165",
+   "voice": "Sulafat",
+   "style": "excited and bubbly",
+   "say": "Me? Me! Selamat!",
+   "check": "Me? Me! Selamat!",
+   "soft": [
+    "Selamat"
+   ]
+  },
+  {
+   "name": "p166",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Indonesia!",
+   "check": "Indonesia!",
+   "soft": [
+    "Indonesia"
+   ]
+  },
+  {
+   "name": "p167",
+   "voice": "Gacrux",
+   "style": "posh and snobbish, slow",
+   "say": "Finally. Someone noticed me.",
+   "check": "Finally. Someone noticed me.",
+   "soft": [
+    "Someone"
+   ]
+  },
+  {
+   "name": "p168",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "And… Monaco!",
+   "check": "And… Monaco!",
+   "soft": [
+    "Monaco"
+   ]
+  },
+  {
+   "name": "p169",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yeaaah!",
+   "check": "Yeaaah!",
+   "soft": [
+    "Yeaaah"
+   ]
+  },
+  {
+   "name": "p170",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yeaaah!",
+   "check": "Yeaaah!",
+   "soft": [
+    "Yeaaah"
+   ]
+  },
+  {
+   "name": "p171",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yeaaah!",
+   "check": "Yeaaah!",
+   "soft": [
+    "Yeaaah"
+   ]
+  },
+  {
+   "name": "p172",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yeaaah!",
+   "check": "Yeaaah!",
+   "soft": [
+    "Yeaaah"
+   ]
+  },
+  {
+   "name": "p173",
+   "voice": "Sulafat",
+   "style": "excited and bubbly",
+   "say": "Hi! I'm huge!",
+   "check": "Hi! I'm huge!",
+   "soft": []
+  },
+  {
+   "name": "p174",
+   "voice": "Gacrux",
+   "style": "posh and snobbish, slow",
+   "say": "I'm tiny. But rich.",
+   "check": "I'm tiny. But rich.",
+   "soft": []
+  },
+  {
+   "name": "p175",
+   "voice": "Gacrux",
+   "style": "posh and snobbish, slow",
+   "say": "Nice flag. Mine is older.",
+   "check": "Nice flag. Mine is older.",
+   "soft": [
+    "Mine"
+   ]
+  },
+  {
+   "name": "p176",
+   "voice": "Sulafat",
+   "style": "excited and bubbly",
+   "say": "Wait… that's my flag!",
+   "check": "Wait… that's my flag!",
+   "soft": []
+  },
+  {
+   "name": "p177",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Same flag?! Come on!",
+   "check": "Same flag?! Come on!",
+   "soft": [
+    "Come"
+   ]
+  },
+  {
+   "name": "p178",
+   "voice": "Fenrir",
+   "style": "an audience laughing",
+   "say": "Ha-ha-ha!",
+   "check": "Ha-ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p179",
+   "voice": "Kore",
+   "style": "an audience laughing",
+   "say": "Ha-ha-ha!",
+   "check": "Ha-ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p180",
+   "voice": "Sadachbia",
+   "style": "an audience laughing",
+   "say": "Ha-ha-ha!",
+   "check": "Ha-ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p181",
+   "voice": "Laomedeia",
+   "style": "an audience laughing",
+   "say": "Ha-ha-ha!",
+   "check": "Ha-ha-ha!",
+   "soft": [
+    "Ha",
+    "ha"
+   ]
+  },
+  {
+   "name": "p182",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Work, you silly machine!",
+   "check": "Work, you silly machine!",
+   "soft": []
+  },
+  {
+   "name": "p183",
+   "voice": "Leda",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Ta-da! Same flag, now with a crown!",
+   "check": "Ta-da! Same flag, now with a crown!",
+   "soft": [
+    "Ta",
+    "da"
+   ]
+  },
+  {
+   "name": "p184",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Monadonesia! Two hundred eighty-three million people!",
+   "check": "Monadonesia! Two hundred eighty-three million people!",
+   "soft": [
+    "Monadonesia",
+    "eighty"
+   ]
+  },
+  {
+   "name": "p185",
+   "voice": "Gacrux",
+   "style": "posh and snobbish, slow",
+   "say": "Now I'm big!",
+   "check": "Now I'm big!",
+   "soft": []
+  },
+  {
+   "name": "p186",
+   "voice": "Sulafat",
+   "style": "excited and bubbly",
+   "say": "Now I'm rich!",
+   "check": "Now I'm rich!",
+   "soft": []
+  },
+  {
+   "name": "p187",
+   "voice": "Fenrir",
+   "style": "festive party shout, loud",
+   "say": "Oh-lay, oh-lay!",
+   "check": "Oh-lay, oh-lay!",
+   "soft": [
+    "lay"
+   ]
+  },
+  {
+   "name": "p188",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Brazil!",
+   "check": "Brazil!",
+   "soft": [
+    "Brazil"
+   ]
+  },
+  {
+   "name": "p189",
+   "voice": "Alnilam",
+   "style": "passionate and proud",
+   "say": "Vamos!",
+   "check": "Vamos!",
+   "soft": [
+    "Vamos"
+   ]
+  },
+  {
+   "name": "p190",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Argentina!",
+   "check": "Argentina!",
+   "soft": [
+    "Argentina"
+   ]
+  },
+  {
+   "name": "p191",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "What a goal!",
+   "check": "What a goal!",
+   "soft": []
+  },
+  {
+   "name": "p192",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "What a goal!",
+   "check": "What a goal!",
+   "soft": []
+  },
+  {
+   "name": "p193",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "What a goal!",
+   "check": "What a goal!",
+   "soft": []
+  },
+  {
+   "name": "p194",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "What a goal!",
+   "check": "What a goal!",
+   "soft": []
+  },
+  {
+   "name": "p195",
+   "voice": "Fenrir",
+   "style": "festive party shout, loud",
+   "say": "My ball!",
+   "check": "My ball!",
+   "soft": []
+  },
+  {
+   "name": "p196",
+   "voice": "Alnilam",
+   "style": "passionate and proud",
+   "say": "My goal!",
+   "check": "My goal!",
+   "soft": []
+  },
+  {
+   "name": "p197",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "No football inside!",
+   "check": "No football inside!",
+   "soft": []
+  },
+  {
+   "name": "p198",
+   "voice": "Fenrir",
+   "style": "festive party shout, loud",
+   "say": "Just one kick!",
+   "check": "Just one kick!",
+   "soft": []
+  },
+  {
+   "name": "p199",
+   "voice": "Umbriel",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Brazentina! Champion of everything!",
+   "check": "Brazentina! Champion of everything!",
+   "soft": [
+    "Brazentina",
+    "Champion"
+   ]
+  },
+  {
+   "name": "p200",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Two hundred fifty-eight million people!",
+   "check": "Two hundred fifty-eight million people!",
+   "soft": [
+    "eight"
+   ]
+  },
+  {
+   "name": "p201",
+   "voice": "Alnilam",
+   "style": "passionate and proud",
+   "say": "Tango time!",
+   "check": "Tango time!",
+   "soft": [
+    "Tango"
+   ]
+  },
+  {
+   "name": "p202",
+   "voice": "Fenrir",
+   "style": "festive party shout, loud",
+   "say": "Samba time!",
+   "check": "Samba time!",
+   "soft": [
+    "Samba"
+   ]
+  },
+  {
+   "name": "p203",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "The final fusion!",
+   "check": "The final fusion!",
+   "soft": []
+  },
+  {
+   "name": "p204",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Final! Final!",
+   "check": "Final! Final!",
+   "soft": []
+  },
+  {
+   "name": "p205",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Final! Final!",
+   "check": "Final! Final!",
+   "soft": []
+  },
+  {
+   "name": "p206",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Final! Final!",
+   "check": "Final! Final!",
+   "soft": []
+  },
+  {
+   "name": "p207",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Final! Final!",
+   "check": "Final! Final!",
+   "soft": []
+  },
+  {
+   "name": "p208",
+   "voice": "Rasalgethi",
+   "style": "posh British, polite",
+   "say": "Jolly good!",
+   "check": "Jolly good!",
+   "soft": []
+  },
+  {
+   "name": "p209",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "United Kingdom!",
+   "check": "United Kingdom!",
+   "soft": [
+    "United",
+    "Kingdom"
+   ]
+  },
+  {
+   "name": "p210",
+   "voice": "Despina",
+   "style": "chic French, dramatic",
+   "say": "Oh la la!",
+   "check": "Oh la la!",
+   "soft": []
+  },
+  {
+   "name": "p211",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "France!",
+   "check": "France!",
+   "soft": [
+    "France"
+   ]
+  },
+  {
+   "name": "p212",
+   "voice": "Rasalgethi",
+   "style": "posh British, polite",
+   "say": "Tea, anyone?",
+   "check": "Tea, anyone?",
+   "soft": []
+  },
+  {
+   "name": "p213",
+   "voice": "Despina",
+   "style": "chic French, dramatic",
+   "say": "Non! Croissant!",
+   "check": "Non! Croissant!",
+   "soft": [
+    "Non",
+    "Croissant"
+   ]
+  },
+  {
+   "name": "p214",
+   "voice": "Rasalgethi",
+   "style": "posh British, polite",
+   "say": "Your food is too fancy.",
+   "check": "Your food is too fancy.",
+   "soft": []
+  },
+  {
+   "name": "p215",
+   "voice": "Despina",
+   "style": "chic French, dramatic",
+   "say": "Your food is… beige.",
+   "check": "Your food is… beige.",
+   "soft": []
+  },
+  {
+   "name": "p216",
+   "voice": "Rasalgethi",
+   "style": "posh British, polite; deadpan, quiet and slow",
+   "say": "…Not bad.",
+   "check": "…Not bad.",
+   "soft": []
+  },
+  {
+   "name": "p217",
+   "voice": "Despina",
+   "style": "chic French, dramatic; deadpan, quiet and slow",
+   "say": "Pah mal.",
+   "check": "Pah mal.",
+   "soft": [
+    "Pah"
+   ]
+  },
+  {
+   "name": "p218",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Maximum power!",
+   "check": "Maximum power!",
+   "soft": []
+  },
+  {
+   "name": "p219",
+   "voice": "Zephyr",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Frangland! Tea and croissants!",
+   "check": "Frangland! Tea and croissants!",
+   "soft": [
+    "Frangland"
+   ]
+  },
+  {
+   "name": "p220",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Frangland! One hundred thirty-six million people!",
+   "check": "Frangland! One hundred thirty-six million people!",
+   "soft": [
+    "Frangland"
+   ]
+  },
+  {
+   "name": "p221",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Sixteen new countries!",
+   "check": "Sixteen new countries!",
+   "soft": []
+  },
+  {
+   "name": "p222",
+   "voice": "Rasalgethi",
+   "style": "posh British, polite",
+   "say": "That's our kid!",
+   "check": "That's our kid!",
+   "soft": []
+  },
+  {
+   "name": "p223",
+   "voice": "Despina",
+   "style": "chic French, dramatic",
+   "say": "Notre enfant!",
+   "check": "Notre enfant!",
+   "soft": [
+    "Notre"
+   ]
+  },
+  {
+   "name": "p224",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Give them a hand!",
+   "check": "Give them a hand!",
+   "soft": []
+  },
+  {
+   "name": "p225",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Bravo! Bravo!",
+   "check": "Bravo! Bravo!",
+   "soft": [
+    "Bravo"
+   ]
+  },
+  {
+   "name": "p226",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Bravo! Bravo!",
+   "check": "Bravo! Bravo!",
+   "soft": [
+    "Bravo"
+   ]
+  },
+  {
+   "name": "p227",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Bravo! Bravo!",
+   "check": "Bravo! Bravo!",
+   "soft": [
+    "Bravo"
+   ]
+  },
+  {
+   "name": "p228",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Bravo! Bravo!",
+   "check": "Bravo! Bravo!",
+   "soft": [
+    "Bravo"
+   ]
+  },
+  {
+   "name": "p229",
+   "voice": "Leda",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Hello!",
+   "check": "Hello!",
+   "soft": []
+  },
+  {
+   "name": "p230",
+   "voice": "Autonoe",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Namaste!",
+   "check": "Namaste!",
+   "soft": [
+    "Namaste"
+   ]
+  },
+  {
+   "name": "p231",
+   "voice": "Zephyr",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Bonjour… and hello!",
+   "check": "Bonjour… and hello!",
+   "soft": [
+    "Bonjour"
+   ]
+  },
+  {
+   "name": "p232",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "What a show!",
+   "check": "What a show!",
+   "soft": []
+  },
+  {
+   "name": "p233",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "But who is the best?",
+   "check": "But who is the best?",
+   "soft": []
+  },
+  {
+   "name": "p234",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Our hall voted!",
+   "check": "Our hall voted!",
+   "soft": []
+  },
+  {
+   "name": "p235",
+   "voice": "Fenrir",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh…",
+   "check": "Ooooh…",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p236",
+   "voice": "Kore",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh…",
+   "check": "Ooooh…",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p237",
+   "voice": "Sadachbia",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh…",
+   "check": "Ooooh…",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p238",
+   "voice": "Laomedeia",
+   "style": "an amazed audience going ooh",
+   "say": "Ooooh…",
+   "check": "Ooooh…",
+   "soft": [
+    "Ooooh"
+   ]
+  },
+  {
+   "name": "p239",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Third place: Norweden!",
+   "check": "Third place: Norweden!",
+   "soft": []
+  },
+  {
+   "name": "p240",
+   "voice": "Pulcherrima",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Bronze is still shiny!",
+   "check": "Bronze is still shiny!",
+   "soft": []
+  },
+  {
+   "name": "p241",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Second: Japland!",
+   "check": "Second: Japland!",
+   "soft": [
+    "Japland"
+   ]
+  },
+  {
+   "name": "p242",
+   "voice": "Vindemiatrix",
+   "style": "a newborn cartoon country, proud and delighted; deadpan, quiet and slow",
+   "say": "…Thank you.",
+   "check": "…Thank you.",
+   "soft": []
+  },
+  {
+   "name": "p243",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "And the winner… Jamaikorea!",
+   "check": "And the winner… Jamaikorea!",
+   "soft": [
+    "Jamaikorea"
+   ]
+  },
+  {
+   "name": "p244",
+   "voice": "Fenrir",
+   "style": "a newborn cartoon country, proud and delighted",
+   "say": "Everybody, dance!",
+   "check": "Everybody, dance!",
+   "soft": []
+  },
+  {
+   "name": "p245",
+   "voice": "Fenrir",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yaaay!",
+   "check": "Yaaay!",
+   "soft": [
+    "Yaaay"
+   ]
+  },
+  {
+   "name": "p246",
+   "voice": "Kore",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yaaay!",
+   "check": "Yaaay!",
+   "soft": [
+    "Yaaay"
+   ]
+  },
+  {
+   "name": "p247",
+   "voice": "Sadachbia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yaaay!",
+   "check": "Yaaay!",
+   "soft": [
+    "Yaaay"
+   ]
+  },
+  {
+   "name": "p248",
+   "voice": "Laomedeia",
+   "style": "a studio audience shouting together, loud and excited",
+   "say": "Yaaay!",
+   "check": "Yaaay!",
+   "soft": [
+    "Yaaay"
+   ]
+  },
+  {
+   "name": "p249",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Which new country is the best? Comment!",
+   "check": "Which new country is the best? Comment!",
+   "soft": [
+    "Comment"
+   ]
+  },
+  {
+   "name": "p250",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Which two should we fuse next?",
+   "check": "Which two should we fuse next?",
+   "soft": []
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "p004",
+    "p005",
+    "p008",
+    "p009",
+    "p011",
+    "p013",
+    "p014",
+    "p015",
+    "p021",
+    "p028"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "p030",
+    "p032",
+    "p034",
+    "p038",
+    "p042",
+    "p043",
+    "p045",
+    "p047",
+    "p055",
+    "p058"
+   ]
+  },
+  {
+   "name": "j02",
+   "pieces": [
+    "p060",
+    "p061",
+    "p063",
+    "p067",
+    "p068",
+    "p070",
+    "p072",
+    "p073",
+    "p079",
+    "p081"
+   ]
+  },
+  {
+   "name": "j03",
+   "pieces": [
+    "p083",
+    "p084",
+    "p086",
+    "p088",
+    "p090",
+    "p091",
+    "p092",
+    "p093",
+    "p098",
+    "p099"
+   ]
+  },
+  {
+   "name": "j04",
+   "pieces": [
+    "p103",
+    "p108",
+    "p110",
+    "p111",
+    "p112",
+    "p115",
+    "p116",
+    "p118",
+    "p120",
+    "p127"
+   ]
+  },
+  {
+   "name": "j05",
+   "pieces": [
+    "p130",
+    "p136",
+    "p138",
+    "p140",
+    "p148",
+    "p154",
+    "p156",
+    "p163",
+    "p164",
+    "p166"
+   ]
+  },
+  {
+   "name": "j06",
+   "pieces": [
+    "p168",
+    "p177",
+    "p182",
+    "p184",
+    "p188",
+    "p190",
+    "p197",
+    "p200",
+    "p203",
+    "p209"
+   ]
+  },
+  {
+   "name": "j07",
+   "pieces": [
+    "p211",
+    "p218",
+    "p220",
+    "p221",
+    "p224",
+    "p232",
+    "p233",
+    "p234",
+    "p239",
+    "p241"
+   ]
+  },
+  {
+   "name": "j08",
+   "pieces": [
+    "p243",
+    "p000",
+    "p249",
+    "p007",
+    "p250",
+    "p016",
+    "p022",
+    "p031"
+   ]
+  },
+  {
+   "name": "j09",
+   "pieces": [
+    "p001",
+    "p017",
+    "p023",
+    "p044",
+    "p049",
+    "p050",
+    "p052",
+    "p056",
+    "p059",
+    "p065"
+   ]
+  },
+  {
+   "name": "j10",
+   "pieces": [
+    "p075",
+    "p078",
+    "p095",
+    "p105",
+    "p150",
+    "p159",
+    "p170",
+    "p179",
+    "p192",
+    "p205"
+   ]
+  },
+  {
+   "name": "j11",
+   "pieces": [
+    "p226",
+    "p035",
+    "p236",
+    "p051",
+    "p246",
+    "p074",
+    "p087",
+    "p094"
+   ]
+  },
+  {
+   "name": "j12",
+   "pieces": [
+    "p002",
+    "p018",
+    "p024",
+    "p033",
+    "p046",
+    "p048",
+    "p053",
+    "p076",
+    "p096",
+    "p106"
+   ]
+  },
+  {
+   "name": "j13",
+   "pieces": [
+    "p151",
+    "p003",
+    "p160",
+    "p012",
+    "p171",
+    "p019",
+    "p180",
+    "p025",
+    "p193",
+    "p027"
+   ]
+  },
+  {
+   "name": "j14",
+   "pieces": [
+    "p104",
+    "p149",
+    "p158",
+    "p169",
+    "p178",
+    "p187",
+    "p191",
+    "p195",
+    "p198",
+    "p202"
+   ]
+  },
+  {
+   "name": "j15",
+   "pieces": [
+    "p204",
+    "p041",
+    "p225",
+    "p054",
+    "p235",
+    "p077",
+    "p244",
+    "p097",
+    "p245",
+    "p107"
+   ]
+  },
+  {
+   "name": "j16",
+   "pieces": [
+    "p152",
+    "p132",
+    "p161",
+    "p134",
+    "p172",
+    "p208",
+    "p181",
+    "p212",
+    "p194",
+    "p214"
+   ]
+  },
+  {
+   "name": "j17",
+   "pieces": [
+    "p006",
+    "p102",
+    "p137",
+    "p139",
+    "p141",
+    "p142",
+    "p143",
+    "p144",
+    "p145",
+    "p146"
+   ]
+  },
+  {
+   "name": "j18",
+   "pieces": [
+    "p109",
+    "p037",
+    "p210",
+    "p039",
+    "p213",
+    "p189",
+    "p215",
+    "p196",
+    "p217",
+    "p201"
+   ]
+  },
+  {
+   "name": "j19",
+   "pieces": [
+    "p114",
+    "p117",
+    "p119",
+    "p121",
+    "p123",
+    "p122",
+    "p125",
+    "p124",
+    "p129",
+    "p128"
+   ]
+  },
+  {
+   "name": "j20",
+   "pieces": [
+    "p207",
+    "p206",
+    "p228",
+    "p227",
+    "p238",
+    "p237",
+    "p248",
+    "p247"
+   ]
+  },
+  {
+   "name": "j21",
+   "pieces": [
+    "p020",
+    "p165",
+    "p036",
+    "p173",
+    "p040",
+    "p176",
+    "p230",
+    "p186"
+   ]
+  },
+  {
+   "name": "j22",
+   "pieces": [
+    "p167",
+    "p010",
+    "p174",
+    "p026",
+    "p175",
+    "p057",
+    "p185"
+   ]
+  },
+  {
+   "name": "j23",
+   "pieces": [
+    "p066",
+    "p069",
+    "p085",
+    "p080",
+    "p089",
+    "p147"
+   ]
+  },
+  {
+   "name": "j24",
+   "pieces": [
+    "p082",
+    "p126",
+    "p219",
+    "p155",
+    "p231",
+    "p240"
+   ]
+  },
+  {
+   "name": "j25",
+   "pieces": [
+    "p157",
+    "p216",
+    "p183",
+    "p222",
+    "p229"
+   ]
+  },
+  {
+   "name": "j26",
+   "pieces": [
+    "p029",
+    "p062",
+    "p135",
+    "p162"
+   ]
+  },
+  {
+   "name": "j27",
+   "pieces": [
+    "p064",
+    "p131",
+    "p199",
+    "p133"
+   ]
+  },
+  {
+   "name": "j28",
+   "pieces": [
+    "p223",
+    "p153"
+   ]
+  },
+  {
+   "name": "j29",
+   "pieces": [
+    "p242",
+    "p071"
+   ]
+  },
+  {
+   "name": "j30",
+   "pieces": [
+    "p100",
+    "p101"
+   ]
+  },
+  {
+   "name": "j31",
+   "pieces": [
+    "p113"
+   ]
+  }
+ ],
+ "common": [
+  "spotlight",
+  "welcome",
+  "next",
+  "music",
+  "who",
+  "who's",
+  "what",
+  "which",
+  "let's",
+  "pulling",
+  "third",
+  "second",
+  "sixteen",
+  "thirty",
+  "fifty",
+  "seventy",
+  "almost",
+  "into",
+  "give",
+  "our",
+  "and",
+  "but",
+  "yes",
+  "no",
+  "okay",
+  "oh",
+  "hey",
+  "say",
+  "any",
+  "three",
+  "two",
+  "one",
+  "work",
+  "same",
+  "maximum",
+  "the",
+  "final",
+  "me",
+  "up",
+  "faster",
+  "ten",
+  "hello",
+  "respect",
+  "careful",
+  "rematch",
+  "gold",
+  "land",
+  "surf's",
+  "my",
+  "not",
+  "photo",
+  "everybody",
+  "hi",
+  "nice",
+  "just",
+  "wait",
+  "told",
+  "sorry",
+  "now",
+  "tea",
+  "your",
+  "i'm",
+  "i",
+  "it's",
+  "that's",
+  "there's",
+  "where",
+  "pick",
+  "finally",
+  "bronze",
+  "push",
+  "punctual",
+  "left",
+  "ring",
+  "bike",
+  "knock",
+  "thank",
+  "twenty",
+  "sweet",
+  "big",
+  "jolly",
+  "good",
+  "well",
+  "to",
+  "countries",
+  "fusions",
+  "see",
+  "we",
+  "create",
+  "find",
+  "first",
+  "couple",
+  "everyone",
+  "here",
+  "capsules",
+  "fuse",
+  "flag",
+  "with",
+  "corners",
+  "a",
+  "wheel",
+  "half",
+  "billion",
+  "people",
+  "family",
+  "tall",
+  "part",
+  "keep",
+  "going",
+  "of",
+  "happiness",
+  "champions",
+  "dragon",
+  "spear",
+  "million",
+  "medal",
+  "right",
+  "fusion",
+  "please",
+  "lane",
+  "time",
+  "on",
+  "hundred",
+  "go",
+  "am",
+  "neutral",
+  "don't",
+  "chocolate",
+  "inside",
+  "is",
+  "island",
+  "lion",
+  "riding",
+  "waves",
+  "camel",
+  "horse",
+  "finish",
+  "horseback",
+  "point",
+  "six",
+  "square",
+  "kilometres",
+  "dance",
+  "problem",
+  "mon",
+  "fast",
+  "relax",
+  "something",
+  "last",
+  "words",
+  "meet",
+  "you",
+  "quietest",
+  "country",
+  "ever",
+  "them",
+  "cedar",
+  "in",
+  "studio",
+  "colours",
+  "neighbour",
+  "have",
+  "oil",
+  "ikea",
+  "out",
+  "warm",
+  "norweden",
+  "at",
+  "baklava",
+  "too",
+  "sunny",
+  "it",
+  "this",
+  "number",
+  "bigger",
+  "eh",
+  "pull",
+  "strongest",
+  "ahead",
+  "about",
+  "than",
+  "from",
+  "noticed",
+  "huge",
+  "tiny",
+  "rich",
+  "older",
+  "silly",
+  "machine",
+  "crown",
+  "goal",
+  "ball",
+  "football",
+  "kick",
+  "everything",
+  "la",
+  "anyone",
+  "food",
+  "fancy",
+  "beige",
+  "bad",
+  "mal",
+  "power",
+  "croissants",
+  "new",
+  "kid",
+  "enfant",
+  "hand",
+  "show",
+  "best",
+  "hall",
+  "voted",
+  "place",
+  "still",
+  "shiny",
+  "winner",
+  "should"
+ ]
+}

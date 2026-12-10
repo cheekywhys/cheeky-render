@@ -10,7 +10,11 @@ window.KEYS = (() => {
   const LEFT = PAIRS.map(p => p[0]), RIGHT = PAIRS.map(p => p[1]);
   // seat order (shuffled, deterministic) so a pair is never in the same place on both sides
   const shuffle = (arr, s) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const SEAT_OF = {}; shuffle(LEFT, 11).forEach((id, i) => SEAT_OF[id] = i); shuffle(RIGHT, 29).forEach((id, i) => SEAT_OF[id] = 16 + i);
+  // v2 (10.12): the seats stay as in the published order (order2); the 12 new countries take the seats of the 6 removed pairs (A ↔ A, B ↔ B)
+  const OLD_PAIRS = [['IN', 'NP'], ['SI', 'SK'], ['MX', 'IT'], ['CH', 'DK'], ['AU', 'NZ'], ['DE', 'NL'], ['IE', 'CI'], ['JP', 'FI'], ['MY', 'LR'], ['TR', 'GR'], ['ID', 'MC'], ['US', 'CA'], ['NO', 'SE'], ['BR', 'AR'], ['TD', 'RO'], ['GB', 'FR']];
+  const REPL = { SI: 'BT', SK: 'KE', MX: 'PT', IT: 'LK', AU: 'EG', NZ: 'MN', IE: 'KR', CI: 'JM', MY: 'LB', LR: 'ZA', TD: 'CY', RO: 'PE' };
+  const SEAT_OF = {}; shuffle(OLD_PAIRS.map(p => p[0]), 11).forEach((id, i) => SEAT_OF[REPL[id] || id] = i); shuffle(OLD_PAIRS.map(p => p[1]), 29).forEach((id, i) => SEAT_OF[REPL[id] || id] = 16 + i);
+  if (LEFT.some(id => SEAT_OF[id] == null || SEAT_OF[id] > 15) || RIGHT.some(id => SEAT_OF[id] == null || SEAT_OF[id] < 16)) throw new Error('SEAT_OF: a pair is not seated A-left / B-right');
   // ---------------- helpers ----------------
   const camSet = (c, s, cx, cy, z) => { z = Math.max(1, z); const hw = 960 / z, hh = 540 / z; cx = Math.min(1920 - hw, Math.max(hw, cx)); cy = Math.min(1080 - hh, Math.max(hh, cy));
     c.setTransform(s * z, 0, 0, s * z, s * (960 - cx * z), s * (540 - cy * z)); };

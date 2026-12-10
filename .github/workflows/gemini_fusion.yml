@@ -1,0 +1,33 @@
+name: gemini_fusion
+# long_fusion_1_v2_fix1: the whole video voiced by Gemini TTS. Key = repo secret GEMINI_API_KEY (masked, never in the code). Artifact: gemini-fusion.
+on:
+  workflow_dispatch:
+    inputs:
+      budget_main:
+        description: 'max requests to gemini-3.8-flash-tts in this run (every call counts)'
+        required: true
+      budget_alt:
+        description: 'max requests to each fallback model'
+        required: true
+
+jobs:
+  gemini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: install (numpy + faster-whisper)
+        run: pip install -q numpy "faster-whisper>=1.1"
+      - name: voices
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python tools/cloud/gemini_fusion.py "${{ inputs.budget_main }}" "${{ inputs.budget_alt }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gemini-fusion
+          path: out/gemf
+          retention-days: 7
