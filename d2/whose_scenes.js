@@ -384,8 +384,11 @@ window.WHO = (() => {
     c.fillStyle = '#007168'; c.fillRect(x, y, w, 5 * s); c.fillStyle = '#FFFFFF'; c.fillRect(x, y + 5 * s, w, 5 * s); c.fillStyle = '#000000'; c.fillRect(x, y + 5.5 * s, w, 4 * s);
     c.fillStyle = '#FCE100'; c.fillRect(x, y + 10 * s, w, 5 * s); c.fillStyle = '#FFFFFF'; c.fillRect(x, y + 10 * s, w, .5 * s);
     c.fillStyle = '#D21034'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * .46, y + h / 2); c.lineTo(x, y + h); c.closePath(); c.fill();
-    mzEmblem(c, x + w * .16, y + h / 2, h * .2 / 50, T, o);
+    if (!o.noEmblem) mzEmblem(c, x + w * .16, y + h / 2, h * .2 / 50, T, o);
   }
+  // the MZ ball: stripes + triangle, the emblem small up-left in the triangle (beside the hat brim) — eyes stay clean (as MX)
+  const mzBallFlag = o => (c, r) => { QUIET = true; mzFlag(c, -1.05 * r, -r, 3 * r, 2 * r, 0, Object.assign({ static: true, noEmblem: true }, o));
+    mzEmblem(c, -.62 * r, -.42 * r, .0026 * r, 0, o); QUIET = false; };
 
   // ================= backgrounds (world coords, drawn with a parallax camera) =================
   const rect = (c, col) => { c.fillStyle = col; c.fillRect(-1500, -1500, 4080, 4920); };
@@ -576,7 +579,7 @@ window.WHO = (() => {
   const HITS = [6.95, 7.35, 7.75];
   const CHIPS = Array.from({ length: 9 }, (_, i) => ({ t0: HITS[i % 3] + .02 * (i / 3 | 0), tx: [-.7, .65, -.35, .72, -.76, .3, .62, -.6, .05][i], ty: [-.95, -.9, -1.05, .2, .05, -1.0, -.4, -.62, -1.12][i], rot: hash(i * 7) * 6, sz: 9 + 5 * hash(i * 3) }));
   function chipWorld(ch, T, bxc, byc) { // flight: from the trunk on the flag to the ball face, then stuck, then falls after the dusting
-    const tr = [540 - 2 * BZS, 300 + 288 - 14 * BZS], tg = [bxc + ch.tx * BR, byc + ch.ty * BR], u = seg(T, ch.t0, ch.t0 + .85), fall = seg(T, 8.0 + ch.tx * .15, 8.55 + ch.tx * .15);
+    const tr = [540 - 2 * BZS, 300 + 288 - 14 * BZS], tg = [bxc + ch.tx * BR, byc + ch.ty * BR], u = seg(T, ch.t0, ch.t0 + .85), f0 = Math.max(8.0 + ch.tx * .15, ch.t0 + .6), fall = seg(T, f0, f0 + .55);   // late chips stick ≥ 0.6 s (stop-list p.4: small objects ≥ 0.8 s)
     if (T < ch.t0) return null;
     if (fall > 0) return { x: tg[0] + fall * 160 * Math.sign(ch.tx || 1), y: tg[1] + 700 * fall * fall, s: 2.6, a: ch.rot + fall * 6, al: 1 - seg(fall, .7, 1) };
     const e = ease.io(u); return { x: lerp(tr[0], tg[0], e), y: lerp(tr[1], tg[1], e) - 220 * sin(PI * u), s: lerp(.8, 2.6, e), a: ch.rot + u * 9, al: 1 };
@@ -641,11 +644,11 @@ window.WHO = (() => {
     return b;
   }
   // ================= scene 4: MOZAMBIQUE =================
-  const GRAB0 = 15.4, GRAB1 = 15.78, BACK0 = 16.22, BACK1 = 16.62, AKK = 1.8;   // AK scale in the ball's hands: AKK × emblem scale
+  const GRAB0 = 15.4, GRAB1 = 15.78, BACK0 = 16.22, BACK1 = 16.62, AKK = 1.8, WH0 = 16.5;   // AK scale in the ball's hands: AKK × emblem scale
   function mzBall(T) {
     const br = breathe(T, 3), panic = T >= 15.15, shock = panic ? pulse(T - 15.15, .04, .25) : 0;
     const tremble = win(T, 15.15, 16.6) ? sin(T * 95) * 5 : 0, hide = sm(T, BACK0, BACK1);
-    const ph = T < 15.15 ? 0 : T < 15.6 ? 1 : T < BACK1 ? 2 : T < 16.95 ? 3 : 4;
+    const ph = T < 15.15 ? 0 : T < 15.6 ? 1 : T < WH0 ? 2 : 4;   // whistle from WH0 (notes need ≥ 0.8 s before the dive)
     return { id: 'MZ', x: BX + tremble - 20 * sm(T, GRAB0, GRAB1) * (1 - hide), y: BY, r: BR, t: T >= DIVE - .05 ? null : T, sx: 1 - br + shock * .06, sy: 1 + br - shock * .08, rot: -.08 * sm(T, GRAB0, GRAB1) * (1 - hide) + .05 * hide,
       look: ph === 0 ? [-.6, -.8] : ph === 1 ? [-.7, -.7] : ph === 2 ? [-.6, -.6] : [.75, -.65], brow: ph <= 2 && ph >= 1 ? 'worried' : ph >= 3 ? 'up' : 'flat', wide: ph === 1 ? .9 : ph === 2 ? .4 : 0,
       lid: ph >= 3 ? .45 : blink(T, 4), mouth: ph === 0 ? 'flatP' : ph === 1 ? 'ohP' : ph === 2 || ph === 3 ? 'tightT' : 'o', mouthK: ph === 4 ? .45 : 1, ph, hide };
@@ -664,12 +667,12 @@ window.WHO = (() => {
     const reach = sm(T, GRAB0, GRAB1), back = sm(T, GRAB1, BACK0);
     const flagAK = [MZO[0] + AKS[0] * MZS, MZO[1] + AKS[1] * MZS];
     const hid = akHidePose(r);
-    const b = { id: 'MZ', flagDraw: onBall(mzFlag, -1.05, 3, { akGone: grabbed }), x: B.x, y: B.y, r, t: B.t, sx: B.sx, sy: B.sy, rot: B.rot, look: B.look, brow: B.brow, wide: B.wide, lid: B.lid, mouth: B.mouth, mouthK: B.mouthK,
+    const b = { id: 'MZ', flagDraw: mzBallFlag({ akGone: grabbed }), x: B.x, y: B.y, r, t: B.t, sx: B.sx, sy: B.sy, rot: B.rot, look: B.look, brow: B.brow, wide: B.wide, lid: B.lid, mouth: B.mouth, mouthK: B.mouthK,
       inside: [fearTop(B.ph >= 1 && B.ph <= 2 ? 1 : B.ph === 3 ? 1 - seg(T, BACK1, 16.8) : 0)], under: [], over: [capulana, strawHat, sweat(.62, -.4, B.ph >= 1 && B.ph <= 3 ? 1 : 0), shakeLines(B.ph === 1 ? 1 : 0, T)] };
     // AK behind the back (under the ball) once hidden; the muzzle + bayonet stick out up-right
     if (T >= BACK0) b.under.push((c, rr) => { const u = B.hide, kk = AKK * MZS, p0 = { x: -1.15 * rr - 36 * kk * cos(-2.2), y: .35 * rr - 36 * kk * sin(-2.2), a: -2.2, k: kk };
       const x = lerp(p0.x, hid.x, u), y = lerp(p0.y, hid.y, u), a = lerp(p0.a, hid.a, u), k = hid.k;
-      c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); ak(c, { hole: T >= DIVE, real: true, halo: T < DIVE }); if (T >= DIVE) diveHole(c, T); bx(c, 'barrel', 60, -6, 106, 5); c.restore();
+      c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k); ak(c, { hole: T >= DIVE, real: true, halo: T < DIVE }); if (T < DIVE) ob(c, 'ak', 80, 0, 22); if (T >= DIVE) diveHole(c, T); bx(c, 'barrel', 60, -6, 106, 5); c.restore();
       GL(c, -.6 * rr, .55 * rr, x + cos(a) * 36 * k, y + sin(a) * 36 * k, .3 * rr, a, 'grip', { noArm: false }); });
     // hands: idle / reach / carry
     const ballC = [B.x, B.y - r];
@@ -684,8 +687,8 @@ window.WHO = (() => {
     else b.over.push((c, rr) => { /* both hands behind the back: little arm stubs */ });
     // whistle notes
     FUF.ball(c, b);
-    if (T >= 16.6) { for (let i = 0; i < 4; i++) { const t0 = 16.6 + i * .22, u = (T - t0) / .95; if (u < 0 || u > 1) continue; const x = B.x - .95 * r - 50 * u - 30 * sin(u * 6 + i), y = B.y - 1.1 * r - 200 * u;
-      c.save(); c.globalAlpha = 1 - seg(u, .75, 1); c.translate(x, y); c.rotate(-.2 + .2 * sin(T * 6 + i)); ob(c, 'note' + i, 0, 0, 30); note(c, i % 2); c.restore(); } }
+    if (T >= WH0) { for (let i = 0; i < 3; i++) { const t0 = WH0 + i * .05, u = (T - t0) / 1.1; if (u < 0 || u > 1) continue; const x = B.x - .95 * r - 50 * u - 30 * sin(u * 6 + i) + (1 - i) * 55, y = B.y - 1.1 * r - 200 * u - i * 45;
+      c.save(); c.globalAlpha = 1 - seg(u, .8, 1); c.translate(x, y); c.rotate(-.2 + .2 * sin(T * 6 + i)); ob(c, 'note' + i, 0, 0, 30); note(c, i % 2); c.restore(); } }
     return b;
   }
   function note(c, two) { c.fillStyle = '#1A1030'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3;
@@ -746,7 +749,7 @@ window.WHO = (() => {
     actions: [{ start: 0, end: 1.4, name: 'eagle_snake_macro' }, { start: 1.4, end: 2.8, name: 'pullout_MX' }, { start: 2.75, end: 3.95, name: 'eagle_pops_nod' }, { start: 3.6, end: 4.6, name: 'snake_hiss_recoil' },
       { start: 4.6, end: 5.8, name: 'woodcutters_macro' }, { start: 5.8, end: 7.1, name: 'pullout_BZ' }, { start: 6.9, end: 7.85, name: 'chop_chips' }, { start: 7.85, end: 8.8, name: 'dust_wipe_thumb' },
       { start: 8.8, end: 10.0, name: 'parrot_macro' }, { start: 10.0, end: 11.3, name: 'pullout_DM' }, { start: 10.9, end: 12.1, name: 'parrot_flies' }, { start: 12.1, end: 13.4, name: 'scream_cover_peck' },
-      { start: 13.4, end: 14.4, name: 'book_hoe_slide_ak' }, { start: 14.4, end: 15.6, name: 'pullout_MZ' }, { start: 15.4, end: 16.62, name: 'grab_hide_ak' }, { start: 16.6, end: 17.4, name: 'whistle' }],
+      { start: 13.4, end: 14.4, name: 'book_hoe_slide_ak' }, { start: 14.4, end: 15.6, name: 'pullout_MZ' }, { start: 15.4, end: 16.62, name: 'grab_hide_ak' }, { start: 16.5, end: 17.4, name: 'whistle' }],
     effects: [{ start: DIVE, end: END, name: 'dive_into_barrel' }, { start: 12.95, end: 13.2, name: 'peck_flash' }],
     mustSee: [{ id: 'snake', from: 0, to: 1.4 }, { id: 'woodcutters', from: 4.6, to: 5.8 }, { id: 'parrot', from: 8.8, to: 10.0 }, { id: 'barrel', from: 14.1, to: 14.4 }] });
   return { draw, END, SB, tlMeta, camAt, muzzleAt };
