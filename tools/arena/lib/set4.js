@@ -370,14 +370,16 @@
     const over = Math.max(0, k - 1), kk = Math.min(1, k) + (over > 0 ? .03 * sin(t * 70) : 0), sh = over > 0 ? .02 * r * sin(t * 53) : 0;
     c.save(); c.translate(1.2 * r + sh, -.05 * r); c.rotate(.1); const R = .46 * r;
     c.strokeStyle = INK; c.lineWidth = .1 * r; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, R * .9); c.lineTo(0, R * 1.5); c.stroke(); c.strokeStyle = '#B88A3A'; c.lineWidth = .06 * r; c.stroke();   // handle
+    meterHead(c, r, kk, over); c.restore(); glove(c, r, .86, .3, 1.16 + sh / r, .66, -.1, 'fist'); };
+  // the gauge alone at (0, 0) — also drawn by the scene when it pops off on its spring (owner 10.12: no confetti)
+  function meterHead(c, r, kk, over) { const R = .46 * r;
     c.fillStyle = grad(c, -R, -R, R, R, [[0, '#FFF6DE'], [1, '#E2CFA4']]); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); stroke(c, .05 * r);
     c.lineWidth = .1 * r; c.lineCap = 'butt'; const A0 = PI * .85, A1 = PI * 2.15;
     for (let i = 0; i < 24; i++) { const u = i / 24, a = lerp(A0, A1, u); c.strokeStyle = u < .33 ? '#E0402A' : u < .66 ? '#F6C21A' : '#2EA84A'; c.beginPath(); c.arc(0, 0, R * .72, a, a + (A1 - A0) / 24 + .01); c.stroke(); }
     const na = lerp(A0, A1, kk); c.strokeStyle = INK; c.lineWidth = .045 * r; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(na) * R * .78, Math.sin(na) * R * .78); c.stroke();
     c.fillStyle = INK; c.beginPath(); c.arc(0, 0, .06 * r, 0, TAU); c.fill();
     c.fillStyle = '#FF4A6A'; c.beginPath(); const hy = R * .42; c.moveTo(0, hy + .07 * r); c.bezierCurveTo(-.16 * r, hy - .03 * r, -.06 * r, hy - .14 * r, 0, hy - .05 * r); c.bezierCurveTo(.06 * r, hy - .14 * r, .16 * r, hy - .03 * r, 0, hy + .07 * r); c.fill(); stroke(c, .02 * r);
-    if (over > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(.8, over * 3)})`; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); }
-    c.restore(); glove(c, r, .86, .3, 1.16 + sh / r, .66, -.1, 'fist'); };
+    if (over > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(.8, over * 3)})`; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); } }
   const nat = (id, t) => (CLIB.ward[id] && CLIB.ward[id].national ? CLIB.ward[id].national(t) : {});
   // fix1 10.12 (owner): animals ONLY in the EG+MN race — no animal in the stands; the dragon, the elephant and the llama are gone.
   const W = {
@@ -413,5 +415,5 @@
   CLIB.wear('ZA', 'blow', t => ({ props: [zaScarf(t), vuvuBlow(t)], over: [makarapa(t)], busy: 'LR', cheeks: 1 }));
   CLIB.wear('MN', 'ride', t => ({ under: [mnHorse(1.15, false)(t)], props: [deel(t), mnReins(t)], over: [loovuuz(t)], lift: 1.15, busy: 'R' }));
   Object.assign(CLIB.U, { keShield, lkLion, boLeaf, soyombo, cyIsland, oliveBranch, knitScarf, elephant, camel, horse, llama, gho, druk, beadCollar, beadBand, surfboard, ptScarf, garland,
-    loovuuz, deel, headset, kpopJacket, lightstick, jmTam, lbCedar, makarapa, zaScarf, vuvuzela, cyWreath, chullo, poncho, happyMeter, METER, vuvuBlow, ZA_FLAG: ZA, MN_FLAG: MN });
+    loovuuz, deel, headset, kpopJacket, lightstick, jmTam, lbCedar, makarapa, zaScarf, vuvuzela, cyWreath, chullo, poncho, happyMeter, meterHead, METER, vuvuBlow, ZA_FLAG: ZA, MN_FLAG: MN });
 })();

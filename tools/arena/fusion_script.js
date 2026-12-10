@@ -247,7 +247,7 @@ window.FSCRIPT = (() => {
       ['flash', []],
       ['birth', [['N15', 'Brazentina! Champion of everything!', 'Бразентина! Чемпион всего!']]],
       ['fact', [['EARTH', '258 million people!', '258 миллионов!', 'Two hundred fifty-eight million people!']]],
-      ['back', [['AR', 'Tango time!', 'Время танго!'], ['BR', 'Samba time!', 'Время самбы!']]]]),
+      ['back', [['BR', 'Olé!', 'Оле!'], ['AR', 'Olé, olé!', 'Оле, оле!']]]]),
 
     // 16 (S) GB+FR — the final, as it was
     R(16, 'GB', 'FR', 'N16', 'FRANGLAND', false, [
@@ -273,7 +273,7 @@ window.FSCRIPT = (() => {
       ['award0', [['EARTH', 'Our hall voted!', 'Зал проголосовал!'], ['CROWD', 'Ooooh…', 'У-у-у…']]],
       ['award3', [['EARTH', 'Third place: Norweden!', 'Третье место: Норвеция!'], ['N10', 'Bronze is still shiny!', 'Бронза тоже блестит!']]],
       ['award2', [['EARTH', 'Second: Japland!', 'Второе: Джапландия!'], ['N8', '…Thank you.', '…Спасибо.']]],
-      ['award1', [['EARTH', 'And the winner… Jamaikorea!', 'И победитель… Ямайкорея!'], ['N7', 'Everybody, dance!', 'Все танцуют!'], ['CROWD', 'Yaaay!', 'Ура-а-а!']]]] },
+      ['award1', [['EARTH', 'And the winner… Jamaikorea!', 'И победитель… Ямайкорея!'], ['N7', 'We did it!', 'Мы сделали это!'], ['CROWD', 'Yaaay!', 'Ура-а-а!']]]] },
     { kind: 'end', phases: [   // v2: Mexitaly's «Me again!» cut
       ['end', [['EARTH', 'Which new country is the best? Comment!', 'Какая новая страна лучшая? Пишите!'], ['EARTH', 'Which two should we fuse next?', 'Кого слить следующими?']]]] },
   ];

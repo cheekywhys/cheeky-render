@@ -88,12 +88,17 @@ window.FSF = (() => {
   const METER = CLIB.U.METER, meterBurstT = MTR ? MTR.phases.find(p => p.k === 'birth').t0 + .7 : 1e9;
   const surfDur = 2.0, raceDur = 2.5, RACE_F0 = { A: [540, 690], B: [1380, 690] };   /* the animals wait at the back of the stage (the camel passes BEHIND the host podium, the rider stays seen over it) */
   const raceFinish = RACE ? RACE.phases.find(p => p.k === 'jump').t0 - .3 + raceDur : 1e9;
-  // R2: the meter bursts into confetti (a burst from Bhutan's hand in capsule A, falling)
-  function meterBurst(c, t, t0, x, y) { const u = t - t0; if (u < 0 || u > 2.8) return; c.save();
-    if (u < .3) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, x, y, 0, 160 * u / .3 + 20, [[0, `rgba(255,255,230,${.9 * (1 - u / .3)})`], [1, 'rgba(255,255,230,0)']]); c.beginPath(); c.arc(x, y, 180, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
-    for (let i = 0; i < 70; i++) { const a = -PI / 2 + (hash(i * 1.3) - .5) * 2.6, v = 260 + 520 * hash(i * 2.9), px = x + cos(a) * v * u * .8, py = y + sin(a) * v * u * .8 + 420 * u * u;
-      c.globalAlpha = 1 - seg(u, 1.8, 2.8); c.fillStyle = ['#FFE14A', '#FF5AC8', '#4AD8FF', '#7CFF6A', '#FF8C1A', '#FFFFFF'][i % 6]; c.save(); c.translate(px, py); c.rotate(t * 6 + i); c.fillRect(-6, -3.5, 12, 7); c.restore(); }
-    c.restore(); }
+  // R2 (owner 10.12: no confetti): the needle is off the scale, then the meter pops off its handle on a spring — «boing» — and flies away spinning
+  function meterBurst(c, t, t0, x, y) { const u = t - t0; if (u < 0 || u > 1.9) return; const r = 46; c.save(); c.translate(x, y);
+    const fly = Math.max(0, u - .45), L = 34 + 58 * (1 - Math.exp(-7 * u) * Math.cos(26 * u));   // the spring shoots out and wobbles
+    c.translate(220 * fly, -60 * fly - 1500 * fly * fly); c.rotate(.15 + 9 * fly * fly + .12 * Math.sin(26 * u) * (1 - Math.min(1, u * 2)));
+    c.strokeStyle = '#B88A3A'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 30); c.lineTo(0, 12); c.stroke();   // the handle
+    c.strokeStyle = '#9AA3AD'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 12); const n = 9; for (let i = 1; i <= n; i++) c.lineTo((i % 2 ? 1 : -1) * 9, 12 - L * i / n); c.lineTo(0, 12 - L); c.stroke();
+    c.strokeStyle = ART.INK; c.lineWidth = 1.5; c.stroke();
+    c.translate(0, 12 - L - .46 * r); CLIB.U.meterHead(c, r, 1 + .03 * Math.sin(t * 70), .25); c.restore();
+    if (u < .5) { c.save(); c.strokeStyle = `rgba(255,255,255,${.8 * (1 - u / .5)})`; c.lineWidth = 4; c.lineCap = 'round';   // pop lines
+      for (let i = 0; i < 6; i++) { const a = -PI / 2 + (i - 2.5) * .45, d0 = 70 + 160 * u; c.beginPath(); c.moveTo(x + cos(a) * d0, y - 40 + sin(a) * d0); c.lineTo(x + cos(a) * (d0 + 26), y - 40 + sin(a) * (d0 + 26)); c.stroke(); }
+      c.restore(); } }
   // R5: the wave under Portugal (ground x, y; u = 0…1 of the ride) + the board; spray towards the front row while the crest passes it
   function surfWave(c, x, y, r, u, t) { const k = (1 - seg(u, .82, 1)) * (.65 + .35 * seg(u, 0, .2)); if (k <= 0) return; c.save(); c.translate(x, y); c.scale(k, k);
     const P = new Path2D(); P.moveTo(-3.4 * r, .4 * r); P.quadraticCurveTo(-2.4 * r, .1 * r, -1.6 * r, -.9 * r); P.quadraticCurveTo(-1.0 * r, -1.7 * r, -.2 * r, -1.25 * r);

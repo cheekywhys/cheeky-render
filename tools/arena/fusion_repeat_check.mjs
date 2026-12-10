@@ -29,7 +29,7 @@ const segsWith = (flag, rx, skipBirth = true) => S.SEG.filter(sg => sg[flag] || 
 const SCENE = { confetti: ['bow', 'award'] };
 const TR = [
   ['animals', segsWith('race', /\b(camel|horse|llama|elephant|dragon|lion|eagle)\b/i)],
-  ['confetti', [...segsWith('meter', /confetti/i), ...S.SEG.filter(sg => SCENE.confetti.includes(sg.kind))], 'ask'],
+  ['confetti', [...segsWith(null, /confetti/i), ...S.SEG.filter(sg => SCENE.confetti.includes(sg.kind))], 'owner2'],   // owner 10.12: confetti only at the bow and the award
   ['wave / water', segsWith('surf', /\b(wave|splash|water|surf)/i)],
   ['dance', segsWith('dance', /\b(dance|dancing|tango|samba)\b/i), 'ask'],
   ['race', segsWith('race', /\b(race|faster than|photo finish)\b/i)],
@@ -37,11 +37,13 @@ const TR = [
   ['«does not fit»', segsWith(null, /(doesn'?t|does not|won'?t) fit|stays outside|too big for/i)],
   ['ERROR', errs],
   ['«our kid»', segsWith(null, /\b(our (kid|child|baby)|notre enfant)\b/i)],
-  ['food quarrel', S.SEG.filter(sg => sg.phases.some(([k, L]) => k !== 'birth' && L.some(l => /\b(baklava|croissant|food|tea\b|chocolate|pizza|pasta)/i.test(l[1]))) && sg.phases.some(([, L]) => new Set(L.filter(l => /baklava|food|croissant|tea\b/i.test(l[1])).map(l => l[0])).size >= 2)), 'ask'],
+  ['food quarrel', S.SEG.filter(sg => sg.phases.some(([k, L]) => k !== 'birth' && L.some(l => /\b(baklava|croissant|food|tea\b|chocolate|pizza|pasta)/i.test(l[1]))) && sg.phases.some(([, L]) => new Set(L.filter(l => /baklava|food|croissant|tea\b/i.test(l[1])).map(l => l[0])).size >= 2)), 'owner'],   // owner 10.12: both food quarrels stay
   ['the hall laughs «Ha-ha»', segsWith(null, /\bha-ha/i), 'info2'] ];
 for (const [nm, list, mode] of TR) { const where = [...new Set(list.map(pair))];
   if (where.length <= 1) info.push(`trick «${nm}»: ${where.length} ${where.join(', ')}`);
   else if (mode === 'info2' && where.length <= 2) info.push(`trick «${nm}»: ${where.length} ${where.join(', ')} (LONG_RULES: 1–2 times)`);
+  else if (mode === 'owner2' && where.length <= 2 && list.every(sg => SCENE.confetti.includes(sg.kind))) info.push(`trick «${nm}»: ${where.join(', ')} (owner 10.12: only the bow and the award)`);
+  else if (mode === 'owner') info.push(`trick «${nm}»: ${where.length} — ${where.join(', ')} (owner 10.12: keep)`);
   else (mode === 'ask' ? ask : red).push(`trick «${nm}»: ${where.length} times — ${where.join(', ')}`); }
 // look-alike flags: 3 pairs allowed (owner 10.12: ID+MC, CH+DK, NO+SE), never two in a row
 const LOOK = ['ID+MC', 'CH+DK', 'NO+SE'], rounds = S.SEG.filter(s => s.n), look = rounds.filter(s => LOOK.includes(`${s.a}+${s.b}`));
