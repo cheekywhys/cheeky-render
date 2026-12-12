@@ -232,8 +232,11 @@ window.SEV = (() => {
     digit(c, T, cx + 112, sy, SZ, s[2], prev[2], s[2] !== prev[2] ? s[0] : -99, '#FFFFFF');
     const colon = .75 + .25 * sin(T * 6); c.fillStyle = `rgba(255,255,255,${colon})`; for (const dy of [-26, 26]) { c.beginPath(); c.arc(cx, sy + dy, 13, 0, TAU); c.fill(); }
     c.fillStyle = '#1B2A1E'; c.beginPath(); c.roundRect(x + w - 150, y + h - 84, 124, 62, 10); c.fill();
-    const mu = seg(T, s[0], s[0] + .08), mtxt = (mu > 0 && mu < 1 ? prev[3] : s[3]) + "'";
-    ledText(c, mtxt, x + w - 88, y + h - 53, 46, '#5CFF7A', 12);
+    { const mu = s[0] > -50 ? seg(T, s[0], s[0] + .08) : 1, mx = x + w - 88, my = y + h - 53;   // fix4 (12.12): the minute rolls in the SAME frames as the score digit (was: old minute until the roll ended)
+      c.save(); c.beginPath(); c.rect(x + w - 150, y + h - 84, 124, 62); c.clip();
+      if (mu > 0 && mu < 1) { ledText(c, prev[3] + "'", mx, my - 62 * mu, 46, '#5CFF7A', 12); ledText(c, s[3] + "'", mx, my + 62 * (1 - mu), 46, '#5CFF7A', 12); }
+      else ledText(c, s[3] + "'", mx, my, 46, '#5CFF7A', 12);
+      c.restore(); }
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
     c.fillStyle = 'rgba(0,0,0,.28)'; for (let yy = y; yy < y + h; yy += 6) c.fillRect(x, yy, w, 2); for (let xx = x; xx < x + w; xx += 6) c.fillRect(xx, y, 2, h);
     c.fillStyle = 'rgba(255,255,255,.05)'; c.beginPath(); c.moveTo(x + 60, y); c.lineTo(x + 220, y); c.lineTo(x + 120, y + h); c.lineTo(x - 40, y + h); c.closePath(); c.fill();
