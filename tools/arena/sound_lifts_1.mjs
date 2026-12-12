@@ -50,8 +50,8 @@ const CUES = [
   ['BR_samba', 'BR', IC.land.BR[1] + .1, F], ['E22', 'EARTH', IC.land.BR[1] + 1.95, E], ['AR_too', 'AR', IC.out.AR - 2.1, F], ['AR_no', 'AR', IC.out.AR + .05, F],
   ['BT_friend', 'BT', IC.out.BT - 1.25, F], ['E23', 'EARTH', IC.holds[0].v0 + .3, E],
   // space
-  ['E24', 'EARTH', seg('trans', 'space').v0 + 3, E], ['JP_precision', 'JP', SP.out.JP - 3.2, F], ['JP_nani', 'JP', SP.out.JP + .1, F], ['E25', 'EARTH', SP.out.JP + 1.9, E],
-  ['BR_trophy', 'BR', SP.holds[0].v0 - 3.4, F], ['E26', 'EARTH', SP.holds[0].v0 + .05, E], ['BR_nooo', 'BR', SP.out.BR + .05, F],
+  ['E24', 'EARTH', seg('trans', 'space').v0 + 3, E], ['JP_precision', 'JP', SP.out.JP - 3.6, F], ['JP_nani', 'JP', SP.out.JP - 1.45, F], ['E25', 'EARTH', SP.out.JP + 1.9, E],
+  ['BR_trophy', 'BR', SP.holds[0].v0 - 3.4, F], ['E26', 'EARTH', SP.holds[0].v0 + .05, E], ['BR_nooo', 'BR', SP.out.BR - 1.95, F],
   ['NP_hello', 'NP', SP.fin.NP + 3.3, F], ['E27', 'EARTH', SP.fin.NP + 4.4, E],
   // award (the last ~10 s silent: the end screen)
   ['E28', 'EARTH', A.v0 + A.static0 + .6, E], ['NP_whole', 'NP', A.v0 + A.static0 + 4.2, F], ['E29', 'EARTH', A.v0 + A.crane - 4.6, E] ];

@@ -44,9 +44,9 @@ window.ZIN = (() => {
   // ================= layout (1080 × 1920) =================
   const PO = { x: 100, y: 168, w: 880, h: 600 }, PB = 20, PI_ = { x: PO.x + PB, y: PO.y + PB, w: PO.w - 2 * PB, h: PO.h - 2 * PB };   // window: inner 840 × 560 (3:2)
   const ASP = PI_.w / PI_.h;
-  const ROW_Y = 796, BOX = { w: 390, h: 260 }, AXB = 30, BXB = 1080 - 30 - 390, NAME_Y = 1100;
+  const ROW_Y = 806, BOX = { w: 360, h: 240 }, AXB = 90, BXB = 1080 - 90 - 360, NAME_Y = 1092;   // fix1: boxes and names inside the 5 % margin even at the +5.6 % zoom
   const R = 255, GY = 1670, AX = .22 * 1080, BX = .78 * 1080;   // balls Ø 510, centres 22 % / 78 %, bottom 87 %
-  const CAMC = [540, 1000];
+  const CAMC = [540, 300];   // fix1: zoom centre high — the window never slides under the title
 
   // ================= honest window: views of flag A (port of ZoomedIn.tsx) =================
   const coverView = p => { const f = FL[p.a];
@@ -59,15 +59,17 @@ window.ZIN = (() => {
     const cx = lerp(a.x + a.w / 2, b.x + b.w / 2, u), cy = lerp(a.y + a.h / 2, b.y + b.h / 2, u); return clampView({ x: cx - w / 2, y: cy - h / 2, w, h }, code); };
   // TRAVEL (remake): the old curve had short dips (0.12–0.18 s) and a rush at the start; now real soft stops ≥ 0.3 s on beats 2 and 3
   // (speed < 35 % of the peak for ≥ 0.3 s), an even glide between them and a soft landing on the reveal beat
-  const TRAVEL = (() => { const N = 600, v = [], STOPS = [[2 * BEAT - .12, 2 * BEAT + .12], [3 * BEAT - .12, 3 * BEAT + .12]], RAMP = .12;
+  // fix1: pair 1 (the hook, seen from its local 0.937 s) glides without stops — only the soft landing before the drop
+  const mkTravel = (stops) => { const N = 600, v = [], STOPS = stops ? [[2 * BEAT - .12, 2 * BEAT + .12], [3 * BEAT - .12, 3 * BEAT + .12]] : [], RAMP = .12;
     const gate = t => { let g = 1; for (const [a, b] of STOPS) { const d = t < a ? a - t : t > b ? t - b : 0; g = Math.min(g, d >= RAMP ? 1 : .04 + .96 * (.5 - .5 * cos(PI * d / RAMP))); } return g; };
     for (let k = 0; k < N; k++) { const x = (k + .5) / N, t = x * STAND, land = STAND - t < .32 ? .5 - .5 * cos(PI * (STAND - t) / .32) : 1;
-      v.push(gate(t) * land * (.7 + .3 * Math.min(1, t / .25))); }    const cum = [0]; for (let k = 0; k < N; k++) cum.push(cum[k] + v[k]); return cum.map(c => c / cum[N]); })();
-  const travel = x => { const k = cl(x) * (TRAVEL.length - 1), i = Math.min(TRAVEL.length - 2, Math.floor(k)); return lerp(TRAVEL[i], TRAVEL[i + 1], k - i); };
+      v.push(gate(t) * land * (.7 + .3 * Math.min(1, t / .25))); }    const cum = [0]; for (let k = 0; k < N; k++) cum.push(cum[k] + v[k]); return cum.map(c => c / cum[N]); };
+  const TRAVELS = [mkTravel(false), mkTravel(true)];
+  const travel = (x, TR) => { const k = cl(x) * (TR.length - 1), i = Math.min(TR.length - 2, Math.floor(k)); return lerp(TR[i], TR[i + 1], k - i); };
   function viewAt(p, s) {
     const V0 = coverView(p), Vf = standView(p);
     if (s <= 0) return V0;
-    if (s < STAND) return lerpView(V0, Vf, travel(s / STAND), p.a, true);
+    if (s < STAND) return lerpView(V0, Vf, travel(s / STAND, TRAVELS[p.A === 'RU' ? 0 : 1]), p.a, true);
     const d = (Math.min(s, PAIR) - STAND) * p.dr;   // keeps drifting along flag B's bands (the picture never freezes)
     return clampView({ ...Vf, x: Vf.x + Vf.w * d }, p.a);
   }
@@ -160,13 +162,17 @@ window.ZIN = (() => {
   function equals(c, sc) { if (sc <= .001) return; c.save(); c.translate(540, ROW_Y + BOX.h / 2); c.scale(sc, sc);
     for (const y of [-24, 24]) { rrect(c, -62, y - 15, 124, 30, 14); c.fillStyle = '#FFE14D'; c.fill(); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); }
     c.restore(); }
+  // names: smaller for long ones; kept ≥ 80 px from the left and ≤ 918 px on the right (after the +5.6 % zoom: inside the 5 % margin and left of the YouTube icons x 950)
+  const nameSize = n => n.length > 9 ? 32 : n.length > 6 ? 36 : 40;
+  function nameX(c, n, cx, side) { c.save(); c.font = `900 ${nameSize(n)}px "Arial Black", Arial, sans-serif`; const w = c.measureText(n).width + 10; c.restore();
+    return side > 0 ? Math.min(cx, 918 - w / 2) : Math.max(cx, 82 + w / 2); }
   function row(c, p, s, dx) {
     c.save(); c.translate(dx, 0);
     flagBox(c, p.a, AXB, ROW_Y, 1, 'flagA');
-    ART.txt(c, FL[p.a].name, AXB + BOX.w / 2, NAME_Y, { size: 42, stroke: 9 });
+    ART.txt(c, FL[p.a].name, nameX(c, FL[p.a].name, AXB + BOX.w / 2, -1), NAME_Y, { size: nameSize(FL[p.a].name), stroke: 8 });
     const pb = s >= STAND ? ease.back(seg(s, STAND, STAND + .3)) : 0, pe = s >= STAND ? ease.back(seg(s, STAND + .05, STAND + .3)) : 0;
     equals(c, pe); flagBox(c, p.b, BXB, ROW_Y, pb, 'flagB');
-    if (pb > .3) { c.save(); c.globalAlpha = cl((pb - .3) / .5); ART.txt(c, FL[p.b].name, BXB + BOX.w / 2, NAME_Y, { size: FL[p.b].name.length > 9 ? 38 : 42, stroke: 9 }); c.restore(); }
+    if (pb > .3) { c.save(); c.globalAlpha = cl((pb - .3) / .5); ART.txt(c, FL[p.b].name, nameX(c, FL[p.b].name, BXB + BOX.w / 2, 1), NAME_Y, { size: nameSize(FL[p.b].name), stroke: 8 }); c.restore(); }
     c.restore();
   }
 
@@ -181,8 +187,8 @@ window.ZIN = (() => {
   const angryTop = k => (c, r) => { if (k <= 0) return; const g = c.createLinearGradient(0, -r, 0, -.05 * r); g.addColorStop(0, `rgba(235,30,20,${.55 * k})`); g.addColorStop(1, 'rgba(235,30,20,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, .95 * r); };
   const blushK = k => (c, r) => { if (k <= 0) return; c.fillStyle = `rgba(255,90,120,${.45 * k})`; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * .5 * r, .14 * r, .13 * r, .075 * r, 0, 0, TAU); c.fill(); } };
   // own small closed mouths (not in the shared library): a small «o» and a wide flat «o»
-  const ownMouth = (kind) => (c, r, b) => { if (kind !== 'oSmallP' && kind !== 'oWideP') return; const x0 = (b.look || [0, 0])[0] * .08 * r, y0 = .36 * r + .05 * r;
-    c.save(); c.beginPath(); kind === 'oSmallP' ? c.ellipse(x0, y0, .06 * r, .08 * r, 0, 0, TAU) : c.ellipse(x0, y0, .11 * r, .06 * r, 0, 0, TAU);
+  const ownMouth = (kind) => (c, r, b) => { if (kind !== 'oSmallP' && kind !== 'oWideP' && kind !== 'oTinyP') return; const x0 = (b.look || [0, 0])[0] * .08 * r, y0 = .36 * r + .05 * r;
+    c.save(); c.beginPath(); kind === 'oSmallP' ? c.ellipse(x0, y0, .06 * r, .08 * r, 0, 0, TAU) : kind === 'oTinyP' ? c.ellipse(x0, y0, .055 * r, .055 * r, 0, 0, TAU) : c.ellipse(x0, y0, .11 * r, .06 * r, 0, 0, TAU);
     c.fillStyle = '#4A0E1C'; c.fill(); c.lineWidth = .045 * r; c.strokeStyle = INK; c.stroke(); c.restore(); };
   const blink = (T, s) => { const u = (T + s * 1.37) % (2.6 + (s % 3) * .35); return u < .09 ? 1 : 0; };
   const breathe = (T, s) => .016 * sin(T * 2.6 + s * 1.9);
@@ -229,7 +235,7 @@ window.ZIN = (() => {
   // ================= per-pair reactions =================
   // mouths (stop-list p.10, every ball its own set; open mouths only inside SPEECH):
   // RU tightT/oSmallP/gaspP«я?!»/flatP · HT smileT/sideTongueP · PA tightT/oSmallP/wavyP/hmP · MC smugP/smirkF · TH smileF/oSmallP/ohP«ой»/flatP
-  // NL3 tightT→chewT · CR pressP/oSmallP/gaspP/oWideP · NL4 smileT/puffP · TH (peek) oSmallP
+  // NL3 tightT→chewT · CR pressP/oSmallP/gaspP/oWideP · NL4 smileT/puffP · TH (peek) oSmallP · CR finale oTinyP (both small «o», different kinds for p.10)
   const SPEECH = [];
   const SP = (n, who, a, b) => SPEECH.push({ who, start: +(REV[n] - STAND + a).toFixed(3), end: +(REV[n] - STAND + b).toFixed(3) });
   SP(0, 'RU', R1 + .02, R1 + .44); SP(2, 'TH', R1 + .02, R1 + .44); SP(3, 'CR', R1 + .02, R1 + .44);
@@ -253,24 +259,24 @@ window.ZIN = (() => {
     if (p.A === 'RU') {
       b.mouth = ph <= 2 ? 'tightT' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'gaspP' : 'oSmallP') : 'flatP';
       if (ph === 3) Object.assign(b, shockFace);
-      if (ph === 4) { Object.assign(b, shockFace, { look: [.15, 0], dots: false }); b.over.push(hand(1, lerp(1.1, .55, sm(s, R1, R1 + .25)), lerp(.35, .55, sm(s, R1, R1 + .25)), lerp(.5, 1.9, sm(s, R1, R1 + .25)), 'thumb', { bend: 20 }), shakeLines(pulse(U, .03, .3), T)); b.x += 3 * sin(T * 90) * exp(-U * 3); }
+      if (ph === 4) { Object.assign(b, shockFace, { look: [.15, 0], dots: false }); b.over.push(shakeLines(pulse(U, .03, .3), T)); b.rot -= .1 * pulse(U, .06, .25); b.air += 30 * sin(PI * seg(U, 0, .3)); b.x += 3 * sin(T * 90) * exp(-U * 3); }
       if (ph === 5) { Object.assign(b, { brow: 'angry', browK: 1.2, lid: .42, wide: 0, look: [0, 0] }); b.inside.push(angryTop(sm(s, R2, R2 + .3))); b.x += 4 * sin(T * 70);
-        b.over.push(hand(-1, -1.08, .42, -.2, 'fist'), hand(1, 1.08, .42, .2, 'fist')); }
+        b.sy -= .03 * sm(s, R2, R2 + .2); b.sx += .03 * sm(s, R2, R2 + .2); }
     } else if (p.A === 'PA') {
       b.mouth = ph <= 2 ? 'tightT' : ph === 3 ? 'oSmallP' : ph === 4 ? 'wavyP' : 'hmP';
       if (ph === 3) Object.assign(b, shockFace);
-      if (ph === 4) { const dart = sin(U * 2 * PI / (BEAT * .5)) > 0; Object.assign(b, { brow: 'worried', wide: .4, lid: 0, look: dart ? [.9, -.2] : [.35, -.95] }); b.over.push(sweat(-.62, -.45, 1, T), hand(1, .82, -.98 + .05 * sin(T * 22), .5, 'open', { bend: 30 })); }
-      if (ph === 5) { Object.assign(b, { brow: 'worried', wide: .2, lid: .1, look: [0, 0] }); b.rot += -.1 * sm(s, R2, R2 + .3); b.over.push(sweat(-.62, -.45, 1, T), hand(-1, -1.2, -.05, -1.6, 'open'), hand(1, 1.2, -.05, 1.6, 'open')); }
+      if (ph === 4) { const dart = sin(U * 2 * PI / (BEAT * .5)) > 0; Object.assign(b, { brow: 'worried', wide: .4, lid: 0, look: dart ? [.9, -.2] : [.35, -.95] }); b.over.push(sweat(-.62, -.45, 1, T)); b.rot += .06 * sin(U * 2 * PI / (BEAT * .5)); }
+      if (ph === 5) { Object.assign(b, { brow: 'worried', wide: .2, lid: .1, look: [0, 0] }); b.rot += -.1 * sm(s, R2, R2 + .3); b.over.push(sweat(-.62, -.45, 1, T)); const sh = sin(PI * seg(s, R2 + .05, R2 + .45)); b.air += 26 * sh; b.sy += .05 * sh; }
     } else if (p.A === 'TH') {
       b.mouth = ph <= 2 ? 'smileF' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'ohP' : 'oSmallP') : 'flatP';
       if (ph === 3) Object.assign(b, shockFace);
-      if (ph === 4) { Object.assign(b, shockFace, { look: [.5, -.4] }); b.x += 5 * sin(T * 95); b.inside.push(fearTop(sm(s, R1, R1 + .2))); b.over.push(shakeLines(1, T), hand(-1, -1.2, -.55, -1.1, 'open'), hand(1, 1.2, -.55, 1.1, 'open')); }
-      if (ph === 5) { Object.assign(b, { brow: 'up', wide: .9, lid: 0, look: [0, 0], dots: true }); b.inside.push(fearTop(1 - .4 * sm(s, R2, R2 + .4))); b.over.push(hand(-1, -.66, .16, -.3, 'open', { bend: -30 }), hand(1, .66, .16, .3, 'open', { bend: 30 })); }
+      if (ph === 4) { Object.assign(b, shockFace, { look: [.5, -.4] }); b.x += 5 * sin(T * 95); b.inside.push(fearTop(sm(s, R1, R1 + .2))); b.over.push(shakeLines(1, T)); b.air += 34 * sin(PI * seg(U, 0, .32)); }
+      if (ph === 5) { Object.assign(b, { brow: 'up', wide: .9, lid: 0, look: [0, 0], dots: true }); b.inside.push(fearTop(1 - .4 * sm(s, R2, R2 + .4))); b.sy -= .05 * sm(s, R2, R2 + .25); b.sx += .04 * sm(s, R2, R2 + .25); b.x += 1.5 * sin(T * 60); }
     } else {   // CR
-      b.mouth = ph <= 2 ? 'pressP' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'gaspP' : 'oSmallP') : 'oWideP';
+      b.mouth = ph <= 2 ? 'pressP' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'gaspP' : 'oSmallP') : 'oTinyP';
       if (ph === 3) Object.assign(b, shockFace);
-      if (ph === 4) { Object.assign(b, shockFace, { look: [.6, -.3] }); b.x += 4 * sin(T * 92); b.over.push(shakeLines(pulse(U, .03, .4), T), hand(-1, -1.2, -.5, -1.1, 'open'), hand(1, 1.2, -.5, 1.1, 'open')); }
-      if (ph === 5) { Object.assign(b, { brow: 'up', wide: 1, lid: 0, look: [1, .25], dots: true }); b.x += 2 * sin(T * 80); b.inside.push(fearTop(.6)); b.over.push(hand(-1, -1.15, .3, -.6, 'open'), hand(1, 1.22, -.3, .8, 'open')); }
+      if (ph === 4) { Object.assign(b, shockFace, { look: [.6, -.3] }); b.x += 4 * sin(T * 92); b.over.push(shakeLines(pulse(U, .03, .4), T)); b.air += 34 * sin(PI * seg(U, 0, .32)); }
+      if (ph === 5) { Object.assign(b, { brow: 'up', wide: 1, lid: 0, look: [1, -.9], dots: true }); b.x += 2 * sin(T * 80); b.inside.push(fearTop(.6)); b.rot += .06 * sm(s, R2, R2 + .3); }
     }
     b.props.push(ownMouth(b.mouth));
     FUF.ball(c, b);
@@ -288,8 +294,7 @@ window.ZIN = (() => {
     if (p.B === 'HT') {
       b.mouth = ph < 2 ? 'smileT' : 'sideTongueP';
       if (ph >= 1) { const hp = abs(sin(PI * U / BEAT)); b.air += 55 * hp; b.sy += .06 * hp; b.sx -= .04 * hp; Object.assign(b, { happy: 1, brow: 'up', wide: 0, look: ph === 1 ? [-1, 0] : [0, 0] }); b.inside.push(blushK(.8)); }
-      if (ph === 1) b.over.push(hand(1, 1.12, -.5 + .1 * sin(T * 14), 1.0 + .3 * sin(T * 14), 'open'));
-      if (ph === 2) { b.happy = 0; b.lid = .15; b.over.push(hand(-1, -1.12, -.45 + .1 * sin(T * 13), -1.0, 'open'), hand(1, 1.12, -.45 + .1 * sin(T * 13 + 1), 1.0, 'open')); }
+      if (ph === 2) { b.happy = 0; b.lid = .15; b.rot += .07 * sin(PI * U / BEAT); }
     } else if (p.B === 'MC') {
       // sunglasses on from the entry; adjusts them at the temple on b1 and again (into the camera) on b2
       const adj = ph === 1 ? seg(s, R1 + .05, R1 + .95) : ph === 2 ? seg(s, R2 + .05, R2 + .9) : 0, push = sin(PI * seg(adj, .3, .75));
@@ -297,7 +302,7 @@ window.ZIN = (() => {
       b.rot += ph >= 1 ? -.08 * sm(s, R1, R1 + .3) : 0;   // chin up
       b.props.push(shades(.05 * push, T, seg(s, R2 + .5, R2 + .85)));
       const hx = lerp(1.15, .78, sin(PI * adj)), hy = lerp(.35, -.3, sin(PI * adj)) - .05 * push;
-      b.over.push(hand(1, hx, hy, lerp(.4, -.7, sin(PI * adj)), adj > 0 && adj < 1 ? 'pinch' : 'open', { bend: 25 }), hand(-1, -1.08, .42, -.3, 'fist'));
+      if (adj > 0 && adj < 1) b.over.push(hand(1, hx, hy, lerp(.4, -.7, sin(PI * adj)), 'pinch', { bend: 25 }));   // fix1: the hand only while adjusting
     } else if (p.B === 'NL3') {
       // b1: raises the cheese to the mouth, bites (bite stays visible), chews with a full cheek; b2: chewing into the camera, thumb up
       const up = sm(s, R1, R1 + .4) * (1 - sm(s, R1 + .62, R1 + 1.0)), BT = R1 + .45, bitten = s >= BT ? 1 : 0;
@@ -308,43 +313,43 @@ window.ZIN = (() => {
         c.save(); c.translate(hx * r, hy * r - .06 * r); c.rotate(-.3 + .18 * up); const cr = [];
         for (let i = 0; i < 4; i++) { const cu = seg(s, BT + i * .03, BT + .7 + i * .05); if (cu > 0 && cu < 1) cr.push({ x: 60 + 20 * i - 30 * cu, y: -10 + 240 * cu * cu, a: 1 - seg(cu, .7, 1) }); }
         cheese(c, 1.3, bitten * sm(s, BT, BT + .06), cr, T); c.restore(); });
-      if (ph === 2) b.over.push(hand(1, 1.15, -.25, .9, 'thumb'));
     } else {   // NL4 — swells with pride («again me»)
       const pf = .06 * sm(s, R1, R1 + .4) + .05 * sm(s, R2, R2 + .4) + .01 * sin(T * 7) * (ph >= 1 ? 1 : 0);
       b.sx += pf; b.sy += pf; b.mouth = ph < 2 ? 'smileT' : 'puffP';
       Object.assign(b, { brow: 'sly', wide: 0, lid: ph >= 1 ? .38 : b.lid, look: ph === 2 ? [0, 0] : [-1, 0] });
-      if (ph >= 1) { b.rot += -.06 * sm(s, R1, R1 + .3); b.over.push(hand(-1, -1.06, .45, -.2, 'fist'), ph === 2 ? hand(1, .7, .62, 2.6, 'thumb', { bend: 30 }) : hand(1, 1.06, .45, .2, 'fist')); b.inside.push(blushK(.5)); }
+      if (ph >= 1) { b.rot += -.06 * sm(s, R1, R1 + .3); b.inside.push(blushK(.5)); }
     }
     b.props.push(ownMouth(b.mouth));
     FUF.ball(c, b);
   }
 
-  // the finale: little THAILAND peeks in from behind the right edge on b2 (the main balls stay put) — the twins stare at each other
+  // the finale (fix1): THAILAND (r = 60 % of a big ball) rises from BEHIND, up between Costa Rica and the Netherlands (the main balls stay put);
+  // Thailand and Costa Rica turn their pupils on each other — both in shock, huge eyes, small «o»
   function peek(c, s, T, dx) {
-    if (s < R2) return; const u = ease.o(seg(s, R2, R2 + .45)), r = 115;
-    const b = { id: 'TH2', x: lerp(1080 + r + 20, 1030, u) + dx, y: 1235 + r, r, t: T, shadow: 0, sx: 1 + breathe(T, 9), sy: 1 - breathe(T, 9), rot: -.12 * (1 - u) + .03 * sin(T * 3),
-      flagDraw: flagOnBall('thailand', fullView('thailand'), 0), look: [-1, .2], brow: 'up', wide: 1, lid: 0, dots: true, mouth: 'oSmallP', jit: [1.5 * sin(T * 70), 0], props: [], over: [] };
+    if (s < R2) return; const u = ease.o(seg(s, R2, R2 + .3)), r = .6 * R;
+    const b = { id: 'TH2', x: 528 + dx, y: lerp(1160 + 330, 1160, u) + r, r, t: T, shadow: 0, sx: 1 + breathe(T, 9) + .04 * pulse(s - R2 - .3, .03, .12), sy: 1 - breathe(T, 9) - .05 * pulse(s - R2 - .3, .03, .12), rot: -.04 + .02 * sin(T * 3),
+      flagDraw: flagOnBall('thailand', fullView('thailand'), 0), look: [-1, .9], brow: 'up', wide: 1, lid: 0, dots: true, mouth: 'oSmallP', jit: [1.5 * sin(T * 70), 0], props: [], over: [] };
     b.props.push(ownMouth('oSmallP'));
     FUF.ball(c, b);
   }
 
   function pairActors(c, i, s, T, dx) {
     const p = PAIRS[i];
+    if (i === 3) peek(c, s, T, dx);   // behind the row and both balls
     row(c, p, s, dx);
     ballA(c, p, i, s, T, dx);
     ballB(c, p, i, s, T, dx);
-    if (i === 3) peek(c, s, T, dx);
   }
 
   // ================= title =================
   function title(c, ks) {
     c.save(); c.setTransform(ks, 0, 0, ks, 0, 0);
-    ART.txt(c, 'FLAGS ZOOMED IN', 492, 70, { size: 72, stroke: 15, fill: '#FFFFFF' });
-    c.save(); c.translate(955, 62); c.rotate(-.25); c.scale(.62, .62); c.lineCap = 'round';   // magnifier (vector — no emoji font in the cloud)
+    ART.txt(c, 'FLAGS ZOOMED IN', 470, 135, { size: 62, stroke: 13, fill: '#FFFFFF' });   // fix1: top of the title = 5 % of the height
+    c.save(); c.translate(896, 132); c.rotate(-.25); c.scale(.5, .5); c.lineCap = 'round';   // magnifier (vector — no emoji font in the cloud)
     c.strokeStyle = INK; c.lineWidth = 30; c.beginPath(); c.moveTo(36, 36); c.lineTo(78, 78); c.stroke(); c.strokeStyle = '#8A4B16'; c.lineWidth = 18; c.stroke();
     c.fillStyle = 'rgba(170,220,255,.6)'; c.strokeStyle = INK; c.lineWidth = 22; c.beginPath(); c.arc(0, 0, 46, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = '#E8EEF5'; c.lineWidth = 11; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-16, -16, 13, 7, -.8, 0, TAU); c.fill(); c.restore();
-    if (window.TL) TL.overlay(c, 'magnifier', 915, 20, 1010, 112);
+    if (window.TL) TL.overlay(c, 'magnifier', 866, 102, 946, 170);
     c.restore();
   }
 

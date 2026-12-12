@@ -46,7 +46,7 @@ window.LIFTS1 = (() => {
     CUTS = []; for (const w of ORDER) for (const [a, , f] of D[w].warp) if (f === Infinity) CUTS.push(vOf(w, a));
     buildCam(); buildBursts();
     return DUR; }
-  let CUTS = [];
+  let CUTS = [], CAMCUTS = [];
   const vLen = (S, g) => { let v = g; for (const [a, b, f] of S.warp) v += (Math.min(g, b) - Math.min(g, a)) * (1 / f - 1); return v; };
   function gOfW(S, dv) { let g = 0, v = 0; for (const [a, b, f] of S.warp) { if (dv < v + (a - g)) return g + (dv - v); v += a - g; g = a; if (f === Infinity) { g = b; continue; }
       const L = (b - a) / f; if (dv < v + L) return a + (dv - v) * f; v += L; g = b; } return g + (dv - v); }
@@ -90,10 +90,13 @@ window.LIFTS1 = (() => {
     const ps = ids.map(id => heroAt(w, id, g)), x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
     return { x: x + (b && b.dx != null ? b.dx : 70), y: y - 40, z: b ? b.z || ZF : 1.35 }; }
   function buildCam() { BEATS = {}; for (const w of ORDER) BEATS[w] = beats(w);
-    TRACK = []; let c = null, d = null, seg0 = null; const n = Math.ceil(DUR * CFPS) + 2, a = 1 - Math.exp(-2 / CFPS / TAU_C), mv = (p, T) => { p.x += (T.x - p.x) * a; p.y += (T.y - p.y) * a; p.z += (T.z - p.z) * a; };
+    TRACK = []; CAMCUTS = []; let c = null, d = null, seg0 = null, pT = null, lastCut = -9; const n = Math.ceil(DUR * CFPS) + 2, a = 1 - Math.exp(-2 / CFPS / TAU_C), mv = (p, T) => { p.x += (T.x - p.x) * a; p.y += (T.y - p.y) * a; p.z += (T.z - p.z) * a; };
     for (let i = 0; i < n; i++) { const v = i / CFPS, A = at(v); if (A.kind !== 'game' || A.g == null) { TRACK.push(null); c = d = null; continue; }
       const cut = CUTS.some(t => t > v - 1 / CFPS && t <= v) || seg0 !== A.v0; seg0 = A.v0;
-      const T = target(A.w, A.g); if (!c || cut) { c = { ...T }; d = { ...T }; } else { const p = { ...d }; mv(c, T); mv(d, c);
+      const T = target(A.w, A.g), dT = pT ? Math.hypot(T.x - pT.x, T.y - pT.y) : 0, soon = [...CUTS, ...SEGS.map(q => q.v0)].some(t => t > v && t < v + 3.5),
+        jump = d && pT && !soon && ((dT > 420 && v - lastCut > 5) || (dT > 140 && v - lastCut > 8.5));   // a new hero far away: a hard cut, not a long pan (scene length)
+      if (jump) { CAMCUTS.push(v); lastCut = v; } if (cut) lastCut = v; pT = T;
+      if (!c || cut || jump) { c = { ...T }; d = { ...T }; } else { const p = { ...d }; mv(c, T); mv(d, c);
         const m = Math.hypot(d.x - p.x, d.y - p.y) * d.z, lim = 32 * 60 / CFPS; if (m > lim) { d.x = p.x + (d.x - p.x) * lim / m; d.y = p.y + (d.y - p.y) * lim / m; } }   // a pan never faster than 32 screen px per 60-fps frame
       TRACK.push({ ...d }); } }
   function cam(v) { const f = cl(v * CFPS, 0, TRACK.length - 1), i0 = Math.floor(f), A = TRACK[i0] || TRACK[i0 + 1] || { x: 960, y: 540, z: 1 }, B = TRACK[i0 + 1] || A, u = f - i0;
@@ -220,7 +223,7 @@ window.LIFTS1 = (() => {
     c.fillStyle = '#FFE65A'; c.beginPath(); c.arc(-20, -28, 9, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK; c.fillRect(-21, -35, 3, 14); c.restore(); }
   // ---------------- «N LEFT!» after a world: the fallen of that world in a row (with the world's mark), the survivors on the far shore ----------------
   function drawRecap(c, sg, v, s) { const w = sg.w, W_ = D[w], u = v - sg.v0, g = W_.gEnd;
-    drawGame(c, w, g, v, s, { x: 960, y: 540, z: 1 }); c.setTransform(s, 0, 0, s, 0, 0);
+    drawGame(c, w, g, v, s, { x: 960 + 40 * sin(u * .35), y: 540, z: 1 + .018 * u }); c.setTransform(s, 0, 0, s, 0, 0);   // a slow push-in: no frozen frames (STATIKA)
     c.fillStyle = `rgba(14,8,24,${.62 * eo(seg(u, 0, .5))})`; c.fillRect(0, 0, 1920, 1080);
     const left = CARD.filter(id => !WOUT[id] || ORDER.indexOf(WOUT[id]) > ORDER.indexOf(w)).length, fallen = Object.keys(W_.OUT).sort((a, b) => W_.OUT[a] - W_.OUT[b]);
     const ts = .6 + .4 * eo(seg(u, .2, .6)) + .05 * sin(PI * seg(u, .2, .8)); c.save(); c.globalAlpha = seg(u, .2, .4); c.translate(960, 250); c.scale(ts, ts);
@@ -238,7 +241,7 @@ window.LIFTS1 = (() => {
     if (u < .14) { c.fillStyle = `rgba(255,248,236,${.5 * (1 - u / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
   // ---------------- transition: the survivors walk onto the new world's shore (marked by the world they passed) ----------------
   function drawTrans(c, sg, v, s) {
-    const w = sg.w, W_ = D[w], u = v - sg.v0; c.setTransform(s, 0, 0, s, 0, 0); LFA.bg(c, w); LFW.rails(c, W_.R, 0);
+    const w = sg.w, W_ = D[w], u = v - sg.v0, zt = 1 + .02 * u; c.setTransform(s * zt, 0, 0, s * zt, s * 960 * (1 - zt), s * 700 * (1 - zt)); LFA.bg(c, w);   // a slow push-in towards the shore LFW.rails(c, W_.R, 0);
     for (const p of C.platforms(W_.R, 0)) LFW.platform(c, p, 0, w);
     const mk = MARK[sg.from];
     W_.P.ids.forEach((id, j) => { const st = bs(w, id, 0).slice(), del = .25 * j, k = eo(seg(u, del, del + 2.6)); st[0] = lerp(-160 - 40 * j, st[0], k); st[1] -= abs(sin((u - del) * 9)) * 18 * (1 - k) * (k > 0 ? 1 : 0);
@@ -273,18 +276,19 @@ window.LIFTS1 = (() => {
     outs.forEach((id, j) => { const row = j < 15 ? 0 : 1, n = row ? j - 15 : j, bx = 120 + n * (row ? 125 : 120) + (row ? 60 : 0), by = row ? 1010 : 905, i = CARD.indexOf(id);
       const [x, y, sc] = place(bx, by), rr = (row ? 46 : 42) * sc; if (y - 2 * rr > 1080 || x < -rr || x > 1920 + rr) return;
       const fit = CLIB.outfit(id, v), mk = MARK[WOUT[id]], hop = abs(sin(v * 4 + i)) * 8 * sc;
-      c.save(); c.translate(x, y - rr - hop); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: [cl((958 - bx) / 600, -1, 1), -.6], lid: blink(i, v), brow: 'up', mouth: ['smileT', 'smugP', 'pressP', 'hmP', 'puffP', 'chewT'][i % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+      c.save(); c.translate(x, y - rr - hop); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: [cl((958 - bx) / 600, -1, 1), -.6], lid: blink(i, v), brow: 'up', mouth: ['smileT', 'smugP', 'pressP', 'hmP', 'puffP', 'chewT'][(i + Math.floor((v + i * .37) / 4.5)) % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,220,120,.5)', under: fit.under || [], inside: [LFW.mark(mk)], props: [...(fit.props || []), arms(i % 3 ? 'cheer' : 'wave', v + i)], over: fit.over || [] }); c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - rr - hop) * s, r: rr * s, mouth: 'award', brow: '' }); });
     for (const [id, [bx, by, br]] of Object.entries(POD)) { const fit = CLIB.outfit(id, v), i = CARD.indexOf(id), win = id === 'NP';
       let [x, y, sc] = place(bx, by); if (!still) { const p = awPin(f, id); if (p) { const q = P.kind === 'dis' ? [lerp(p[0], bx, k), lerp(p[1], by, k), lerp(p[2], 1, k)] : p; [x, y, sc] = q; } }
       const rr = br * sc; if (y - 2 * rr > 1080) continue;
       const props = [...(fit.props || []), medal(win ? '#FFD23A' : id === 'BR' ? '#D8DDE6' : '#D08A4A')]; if (win) props.push(trophy); else props.push(arms('cheer', v + i));
-      const mo = speaking(id, v) ? 'yellT' : win ? 'smileT' : id === 'BR' ? 'smugP' : 'pressP';
+      const cyc = (L, p) => L[Math.floor((v + i) / p) % L.length], mo = speaking(id, v) ? 'yellT' : win ? cyc(['smileT', 'smugP', 'smileT', 'pressP'], 5.5) : id === 'BR' ? cyc(['smugP', 'hmP', 'smileT', 'pressP'], 6.5) : cyc(['pressP', 'smileT', 'chewT', 'smugP'], 6);
       c.save(); c.translate(x, y - rr); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: win ? [.2, -.3] : [cl((958 - bx) / 300, -1, 1), -.3], lid: win ? .3 : 0, brow: 'up', mouth: mo, mouthK: mo === 'yellT' ? .65 + .35 * abs(sin(v * 17)) : 1, sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,220,120,.6)', under: fit.under || [], inside: id === 'NP' ? [] : [LFW.mark(id === 'BR' || id === 'JP' ? 'stars' : 'frost')], props, over: fit.over || [] }); c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - rr) * s, r: rr * s, mouth: 'award', brow: '' }); }
     c.save(); c.globalCompositeOperation = ov ? 'source-over' : 'lighter'; const conf = P.kind === 'vid' && P.hold ? .5 : 1;
+    if (P.kind === 'vid' && P.hold) for (let i = 0; i < 40; i++) { const tw = .5 + .5 * sin(v * (3 + 2 * hash(i * 2.3)) + i); c.globalAlpha = tw; c.fillStyle = '#FFF4C8'; c.beginPath(); c.arc(80 + hash(i * 5.1) * 1760, 40 + hash(i * 8.7) * 560, 3 + 4 * tw, 0, TAU); c.fill(); } c.globalAlpha = 1;   // twinkles: the end screen never freezes
     for (let i = 0; i < 60 * conf; i++) { const x = hash(i * 3.1) * 1920, y = ((hash(i * 1.9) * 1200 + v * (80 + 60 * hash(i))) % 1200) - 60; c.fillStyle = ['#FFD23A', '#FF5AA0', '#5AD2FF', '#9BFF6A'][i % 4]; c.save(); c.translate(x, y); c.rotate(v * 3 + i); c.fillRect(-5, -2.5, 10, 5); c.restore(); }
     if (P.kind === 'vid' && (P.hold || u > AW.C0 + 5)) for (let b = 0; b < 5; b++) { const per = 2.6, ph = (u + b * .53) % per, bx = 300 + 330 * b + 60 * hash(b * 7 + Math.floor((u + b * .53) / per)), byy = 170 + 90 * hash(b * 3.3 + Math.floor((u + b * .53) / per));   // fireworks by code on the top frame
       if (ph > 1.3) continue; const q = ph / 1.3, col = ['#FFD23A', '#FF6AB0', '#6AE0FF', '#B8FF6A', '#FFA040'][b];
@@ -325,9 +329,9 @@ window.LIFTS1 = (() => {
     if (fl != null) { c.fillStyle = `rgba(255,248,236,${.55 * (1 - fl / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
   function montage() { return SEGS.map(q => ({ kind: q.kind, w: q.w, v0: +q.v0.toFixed(2), v1: +q.v1.toFixed(2) })); }
   // ---------------- meta for the checks (lifts1_checks.mjs) and the stop-list timeline (d2/timeline.js) ----------------
-  function meta() { return { end: DUR, cuts: CUTS, segs: montage(), pick: [PICK0, PICK1], holds: ORDER.flatMap(w => D[w].HOLD.map(h => ({ w, v0: vOf(w, h.g0), v1: vOf(w, h.g1), line: h.line }))) }; }
+  function meta() { return { end: DUR, cuts: [...CUTS, ...CAMCUTS].sort((a, b) => a - b), camcuts: CAMCUTS, segs: montage(), pick: [PICK0, PICK1], holds: ORDER.flatMap(w => D[w].HOLD.map(h => ({ w, v0: vOf(w, h.g0), v1: vOf(w, h.g1), line: h.line }))) }; }
   function tlMeta() {
-    const actions = [], effects = [], mustSee = [], scenes = [PICK0, PICK1, ...SEGS.slice(1).map(s => s.v0), ...CUTS];
+    const actions = [], effects = [], mustSee = [], aw0 = SEGS[SEGS.length - 1].v0, scenes = [PICK0, PICK1, ...SEGS.slice(1).map(s => s.v0), ...CUTS, ...CAMCUTS, aw0 + AW.LA + AW.DIS, aw0 + AW.C0];   // the award: dissolve into the still, the crane piece
     for (const w of ORDER) { const W_ = D[w];
       for (const e of W_.JUMPS) { const l = (W_.LAND[e.id] || []).find(q => q.t > e.t) || (W_.FIN[e.id] != null && W_.FIN[e.id] > e.t ? { t: W_.FIN[e.id] } : null);
         if (l && vOf(w, l.t) - vOf(w, e.t) >= .3 && !CUTS.some(c => c > vOf(w, e.t) && c < vOf(w, l.t) + .3)) actions.push({ start: vOf(w, e.t), end: vOf(w, l.t) + .3, name: `${w} ${e.id} jump + landing` }); }
