@@ -79,12 +79,12 @@ for (const [w, W] of Object.entries(T.worlds)) { for (const [id, t] of Object.en
 // ---- music per section ----
 const LIB = n => join('music_lib', readdirSync('music_lib').find(x => x.startsWith(n)));
 const MUS = [{ name: 'On The Eve', v0: 0, v1: seg('trans', 'jungle').v0, from: 0 }, { name: 'You Know Me', v0: seg('trans', 'jungle').v0, v1: seg('trans', 'ice').v0, from: 0 },
-  { name: 'Matterhorn', v0: seg('trans', 'ice').v0, v1: seg('trans', 'space').v0, from: 0 }, { name: 'Sagas', v0: seg('trans', 'space').v0, v1: A.v0, from: 0 }, { name: 'Helios', v0: A.v0, v1: DUR, from: 188 }];
+  { name: 'Matterhorn', v0: seg('trans', 'ice').v0, v1: seg('trans', 'space').v0, from: 0 }, { name: 'Sagas', v0: seg('trans', 'space').v0, v1: A.v0, from: 0 }, { name: 'Helios', v0: A.v0, v1: DUR, from: 175 }];
 const tmp = join(OUT, '_tmp'); mkdirSync(tmp, { recursive: true });
 const lev = (inp, out, I) => ff(['-i', inp, '-af', `aresample=44100,aformat=channel_layouts=stereo,loudnorm=I=${I}:TP=-2:LRA=11,aresample=44100`, '-c:a', 'pcm_s16le', out]);
 const XF = 2, ins = [], fl = [], tags = [];
 MUS.forEach((m, i) => { const len = m.v1 - m.v0 + (i < MUS.length - 1 ? XF : 0), o = join(tmp, `mus${i}.wav`);
-  ff(['-ss', String(m.from), '-i', LIB(m.name), '-t', len.toFixed(3), '-af', `aresample=44100,aformat=channel_layouts=stereo,loudnorm=I=-30:TP=-6:LRA=11,aresample=44100${i ? `,afade=t=in:d=${XF}` : ''}${i < MUS.length - 1 ? `,afade=t=out:st=${(len - XF).toFixed(3)}:d=${XF}` : `,afade=t=out:st=${(len - 3).toFixed(3)}:d=3`}`, '-c:a', 'pcm_s16le', o]);
+  ff(['-ss', String(m.from), '-i', LIB(m.name), '-t', len.toFixed(3), '-af', `aresample=44100,aformat=channel_layouts=stereo,loudnorm=I=-30:TP=-6:LRA=11,aresample=44100${i ? `,afade=t=in:d=${XF}` : ''}${i < MUS.length - 1 ? `,afade=t=out:st=${(len - XF).toFixed(3)}:d=${XF}` : `,afade=t=out:st=${(len - 1.2).toFixed(3)}:d=1.2`}`, '-c:a', 'pcm_s16le', o]);
   ins.push('-i', o); fl.push(`[${ins.length / 2 - 1}]adelay=${Math.round(m.v0 * 1000)}:all=1[m${i}]`); tags.push(`[m${i}]`); });
 fl.push(`${tags.join('')}amix=inputs=${tags.length}:normalize=0:duration=longest[mm]`);
 const duck = lines.map(L => `between(t,${(L.start - .15).toFixed(2)},${(L.end + .25).toFixed(2)})`).join('+');

@@ -152,7 +152,7 @@ window.LIFTS1 = (() => {
     if (BURST[w][id] && BURST[w][id].some(q => g >= q[0] && g < q[1])) return o;
     const c = CLOSE[o.mouth] || 'F'; o.mouth = c === 'H' ? HAPPYC[i % HAPPYC.length] : c === 'F' ? FEARC[(i + Math.floor(v / 3)) % FEARC.length] : c; o.mouthK = 1; return o; }
   const FAM = [['smileT', 'smugP', 'pressP', 'hmP', 'chewT', 'puffP', 'tightT', 'flatP', 'wavyP'], ['gaspP', 'ohP', 'yellT', 'gulpT', 'biteT', 'clenchP'], ['laughP', 'wheeP', 'grinT', 'tongueP', 'lickP', 'smirkT']];
-  function dedupe(list) { const used = new Set(), vis = list.filter(q => q.vis).sort((a, b) => a.pri - b.pri); if (vis.length < 4) return;
+  function dedupe(list) { const used = new Set(), vis = list.filter(q => q.vis).sort((a, b) => a.pri - b.pri); if (vis.length < 2) return;
     for (const q of vis) { if (q.m.mouth === 'yellT' && speaking(q.id, q.v)) { used.add('yellT'); continue; } if (!used.has(q.m.mouth)) { used.add(q.m.mouth); continue; }
       const fam = FAM.find(F => F.includes(q.m.mouth)) || FAM[0], alt = fam.find(x => !used.has(x)); if (alt) { q.m.mouth = alt; used.add(alt); } } }
   // ---------------- the board never hides a ball (probe fix1): see-through where a ball is under it ----------------
@@ -214,7 +214,7 @@ window.LIFTS1 = (() => {
     if (st[3] === 3 || st[3] === 5) { o.mouth = how === 'hole' ? 'dizzyP' : 'yellT'; o.brow = 'worried'; o.wide = 1; o.lid = 0; o.fear = .6; o.look = [0, -1]; o.arms = 'flail';
       if (id === 'US' && w === 'volcano' && g - out > .45) { o.mouth = 'smugP'; o.brow = 'up'; o.arms = null; o.props.push(chute(seg(g - out, .45, .7))); } }
     if (st[3] === 4) { const u = g - W_.FIN[id], sh = shoreAt(w, id, g) || {}, ph = Math.floor(g * .55 + hash(i * 2.9) * 3) % 3;   // the shore: alive — cheering, waving to the jumpers, clapping
-      o.mouth = u < .4 ? 'gaspP' : (i % 2 ? 'laughP' : 'smileT'); o.brow = 'up'; o.happy = 1; o.look = [-.8, -.15 + .1 * sin(v * 1.3 + i)];
+      o.mouth = u < .4 ? 'gaspP' : ['smileT', 'smugP', 'chewT', 'hmP'][(i + Math.floor(g / 3.3)) % 4]; o.brow = 'up'; o.happy = 1; o.look = [-.8, -.15 + .1 * sin(v * 1.3 + i)];
       o.arms = u < 1.2 ? 'cheer' : ['cheer', 'waveL', 'clap'][ph];
       if (sh.act) { const a = sh.act; o.arms = a.kind === 'five' ? (a.side > 0 ? 'fiveR' : 'fiveL') : (a.side > 0 ? 'hugR' : 'hugL'); o.mouth = 'laughP'; o.look = [a.side * .9, -.1]; o.lid = 0; o.tilt = sh.tilt; }
       if (sh.mv && sh.mv.leave) { o.arms = 'waveL'; o.look = [-.9, -.1]; o.mouth = 'smileT'; o.tilt = -.12 * sin(v * 9); } }
@@ -279,11 +279,11 @@ window.LIFTS1 = (() => {
     const per = Math.min(8, fallen.length), RR = fallen.length > 8 ? 54 : 62, step = Math.min(.26, 2.7 / Math.max(1, fallen.length)), FLY = .55;
     fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x1 = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y1 = 610 + row * RR * 3.5, i = CARD.indexOf(id);
       const t0 = .6 + step * j, q = seg(u, t0, t0 + FLY); if (q <= 0) return; const fit = CLIB.outfit(id, v), bob = q >= 1 ? sin(v * 2.4 + i) * 4 : 0;
-      const k = eo(q), x0 = x1 + (hash(i * 3.3) - .5) * 520, y0 = 1180, x = lerp(x0, x1, k), y = lerp(y0, y1, k) - 160 * sin(PI * Math.min(1, q * 1.1)) * (1 - q * .4), land = seg(u, t0 + FLY, t0 + FLY + .25);
+      const k = eo(q), x0 = x1 + (hash(i * 3.3) - .5) * 520, y0 = 1180, x = lerp(x0, x1, k), y = lerp(y0, y1, k) - 60 * sin(PI * Math.min(1, q * 1.1)) * (1 - q * .4), land = seg(u, t0 + FLY, t0 + FLY + .25);
       const sq = land > 0 && land < 1 ? 1 + .16 * sin(PI * land) : 1, rot = (1 - k) * (hash(i) > .5 ? 1 : -1) * 2.4;
       c.save(); c.translate(x, y + bob); c.rotate(rot); c.scale(.7 + .3 * k, (.7 + .3 * k)); c.scale(sq, 2 - sq);
       FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look: q < 1 ? [0, -.8] : [.35 * sin(v * .9 + i), -.3 + .2 * cos(v * 1.1 + i)], lid: q < 1 ? 0 : .3 + .25 * blink(i, v), brow: q < 1 ? 'up' : 'worried', wide: q < 1 ? 1 : 0,
-        mouth: ['flatP', 'wavyP', 'puffP', 'tightT', 'pressP'][(i + Math.floor((v + i * .31) / 1.4)) % 5], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+        mouth: ['flatP', 'wavyP', 'puffP', 'tightT'][(j + Math.floor(v / 1.4)) % 4], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,200,160,.35)', under: fit.under || [], inside: [LFW.mark(MARK[w])], props: [...(fit.props || [])], over: fit.over || [] }); c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - RR) * s, r: RR * s, mouth: 'recap', brow: '' });
       if (land <= 0) return; c.save(); c.globalAlpha = land; c.font = '900 18px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#1A0610'; const nm = CLIB.NAME[id]; c.strokeText(nm, x1, y1 + RR + 26); c.fillStyle = '#FFE6C8'; c.fillText(nm, x1, y1 + RR + 26); c.restore(); });
@@ -305,9 +305,9 @@ window.LIFTS1 = (() => {
   // bg_award (one transform for the picture and the balls → zero relative shake). 60 s: the «crane» comes down from the arch (0–5.5 s); the
   // wide stage with its moments (Brazil's samba, Japan's bow, confetti cannons, the crowd wave); the last 11.5 s — the podium CLOSE, Nepal in
   // the centre with the trophy raised, the sides calm for the end screen; fireworks by code.
-  const POD = { NP: [958, 626, 70], BR: [575, 680, 64], JP: [1339, 708, 62] };
+  const POD = { NP: [958, 626, 70], BR: [617, 680, 64], JP: [1297, 708, 62] };   // owner 12.12 final: BR/JP 42 px closer to Nepal (≈4 % of the close frame) — room for the end screen
   const AWT = { DESC: 5.5, SAMBA: 16.8, BOW: 21, CANNON: 33, WAVE: 40, CLOSE: 48.5, STEP: .6, LIFT: 49.6, FW: [52.2, 55.0, 57.8],
-    lines: { E28: 6.0, NP_whole: 9.6, Q4_gogo: 17.0, E29: 24.0, Q3_whoa: 33.1, Q1_go: 40.2 } };
+    lines: { E28: 1.0, NP_whole: 9.6, Q4_gogo: 17.0, E29: 24.0, Q3_whoa: 33.1, Q1_go: 40.2 } };
   const sstep = x => x * x * (3 - 2 * x);
   function awCam(u) { const TOP = { x: 960, y: 345, z: 1.6 }, CLOSE = { x: 958, y: 585, z: 1.9 }, mix = (A, B, k) => ({ x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k) });
     const wide = t => { const k = seg(t, AWT.DESC, AWT.CLOSE); return { x: 958, y: 540 + 20 * k, z: 1 + .07 * k }; };   // always inside the frame limits (no clamp kink)   // a slow push-in in the calm part
@@ -329,7 +329,7 @@ window.LIFTS1 = (() => {
       const wv = seg(u, AWT.WAVE + x / 1920 * 2.2, AWT.WAVE + x / 1920 * 2.2 + .6), hop = abs(sin(v * 4 + i)) * 8 + 60 * sin(PI * wv), fit = CLIB.outfit(id, v), mk = MARK[WOUT[id]];
       const arm = wv > 0 && wv < 1 ? 'up' : i % 3 ? 'cheer' : 'wave';
       c.save(); c.translate(x, y - rr - hop); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: [cl((958 - x) / 600, -1, 1), -.6], lid: blink(i, v), brow: 'up', wide: wv > 0 && wv < 1 ? 1 : 0,
-        mouth: ['smileT', 'smugP', 'pressP', 'hmP', 'puffP', 'chewT'][(i + Math.floor((v + i * .37) / 4.5)) % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+        mouth: ['chewT', 'puffP', 'smileT', 'hmP', 'smugP', 'pressP'][(j + Math.floor(v / 4.5)) % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,220,120,.5)', under: fit.under || [], inside: [LFW.mark(mk)], props: [...(fit.props || []), arms(arm, v + i)], over: fit.over || [] }); c.restore();
       face(id, x, y - rr - hop, rr); });
     // the podium: Brazil's samba, Japan's bow, Nepal raises the trophy in the close
@@ -339,7 +339,7 @@ window.LIFTS1 = (() => {
       const props = [...(fit.props || []), medal(win ? '#FFD23A' : id === 'BR' ? '#D8DDE6' : '#D08A4A')];
       if (win) { props.push(trophyAt(lift)); if (lift > 0) props.push(arms('trophyUp', v)); } else props.push(arms(sb ? 'samba' : bw ? 'hug' : i % 2 ? 'cheer' : 'clap', v + i));
       const cyc = (L, p) => L[Math.floor((v + i) / p) % L.length];
-      const mo = speaking(id, v) ? 'yellT' : win ? cyc(['smileT', 'smugP', 'smileT', 'pressP'], 5.5) : id === 'BR' ? (sb ? 'smileT' : cyc(['smugP', 'hmP', 'smileT', 'pressP'], 6.5)) : cyc(['pressP', 'smileT', 'chewT', 'smugP'], 6);
+      const ph = Math.floor(v / 5.5) % 3, mo = speaking(id, v) ? 'yellT' : win ? ['smugP', 'hmP', 'pressP'][ph] : id === 'BR' ? (sb ? 'chewT' : ['smileT', 'smugP', 'hmP'][ph]) : ['pressP', 'smileT', 'smugP'][ph];   // the three podium mouths always differ
       const tilt = sb ? .3 * sin(v * 9) : bw ? -.42 * sin(PI * bow) : 0;
       c.save(); c.translate(x, y - rr); c.rotate(tilt); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: win ? (u > AWT.CLOSE ? [0, 0] : [.2, -.3]) : [cl((958 - x) / 300, -1, 1), -.3], lid: bw ? .85 : win ? .3 : blink(i, v), brow: 'up',
         mouth: mo, mouthK: mo === 'yellT' ? .65 + .35 * abs(sin(v * 17)) : 1, sx: 1, sy: 1, mouthY: fit.mouthY || 0,
