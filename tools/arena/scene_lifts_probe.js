@@ -1,0 +1,169 @@
+// tools/arena/scene_lifts_probe.js — long_lifts_probe (30–60 s probe of «ЛИФТЫ НАД ПРОПАСТЬЮ»): video time v ↔ game time g
+// (the PICK YOUR COUNTRY card 3–8 s is an insert: the game waits under it), camera = a still wide shot + steps on the events,
+// emotions from the physics events (positions.json — the physics is never run here), the card, captions and the board.
+window.LIFTS = (() => {
+  const { ease, cl, lerp, INK } = ART, { hash, TAU } = FRA, sin = Math.sin, cos = Math.cos, PI = Math.PI, abs = Math.abs;
+  const C = LIFTS_CORE, eo = ease.o, eio = ease.io, seg = (t, a, b) => cl((t - a) / (b - a));
+  const PICK0 = 3, PICK1 = 8, INS = PICK1 - PICK0;
+  const CARD = ['JP', 'BR', 'CH', 'CA', 'MX', 'IN', 'KR', 'TR', 'EG', 'KE', 'ZA', 'JM', 'GR', 'SE', 'GB', 'FR', 'ES', 'DE', 'US', 'CN', 'AR', 'NP', 'SA', 'VN', 'PT', 'UA', 'BT', 'MA', 'PH', 'NG', 'MN', 'LK'];
+  const gOf = v => v < PICK0 ? v : v < PICK1 ? null : v - INS, vOf = g => g < PICK0 ? g : g + INS;
+  let P = null, R = null, W = null, idx = {}, EV = [], OUT = {}, OUTV = {}, PLOP = {}, LAND = {}, JUMPS = [], HOW = {}, r = 36, DUR = 0, SHOTS = [], BUMPS = [];
+  function setData(pos) {
+    P = pos; r = P.r; W = LIFTS_WORLDS[P.world]; R = { world: P.world, phase: P.phase, cracked: P.cracked, splash: P.splash, breaks: P.breaks };
+    idx = Object.fromEntries(P.ids.map((id, i) => [id, i])); EV = P.events; DUR = vOf(P.dur);
+    for (const e of EV) { if (e.type === 'out') { OUT[e.id] = e.t; OUTV[e.id] = vOf(e.t) + .35; HOW[e.id] = e.how; } if (e.type === 'plop') PLOP[e.id] = e; if (e.type === 'land') (LAND[e.id] = LAND[e.id] || []).push(e); if (e.type === 'jump') JUMPS.push(e); }
+    buildShots();
+  }
+  function bs(id, g) {
+    const f = cl(g * P.fps, 0, P.frames.length - 1), i0 = Math.floor(f), i1 = Math.min(P.frames.length - 1, i0 + 1), u = f - i0, k = idx[id], a = P.frames[i0][k], b = P.frames[i1][k];
+    if (a[3] !== b[3]) return a; return a.map((x, j) => typeof x === 'number' && j !== 3 ? x + (b[j] - x) * u : x);
+  }
+  const evOf = (type, id) => EV.find(e => e.type === type && e.id === id);
+
+  // ================= camera: still wide; a step (0.3–0.45 s) in on every fall / near miss, then back =================
+  function buildShots() {
+    const S = [], at = (id, g, dx = 0, dy = 0) => { const s = bs(id, g); return { x: s[0] + dx, y: s[1] + dy }; };
+    const step = (v0, tin, hold, tout, f, z) => S.push({ v0, tin, v1: v0 + tin + hold, tout, f, z });
+    // 1) MX «just made it» (the hook)
+    { const g1 = LAND.MX[0].t, p = at('MX', g1); step(g1 - .3, .35, 1.2, .45, () => ({ x: p.x + 30, y: p.y + 10 }), 1.5); }
+    // 2) every fall: in on the ball, follow it down a little, back
+    for (const id of Object.keys(OUT)) { const g0 = OUT[id], v0 = vOf(g0), how = HOW[id];
+      const lead = how === 'lava' ? 1.0 : how === 'tip' ? .8 : .35;   // the lava warning / the tipping are part of the event: step in before
+      const p = at(id, g0 - (how === 'lava' ? .3 : 0)), z = how === 'tip' || how === 'pushed' ? 1.45 : 1.35;
+      step(v0 - lead, .35, lead + 1.15, .5, v => { const g = gOf(v) ?? g0; const q = at(id, Math.min(g, g0 + .9)); return { x: lerp(p.x, q.x, .5), y: lerp(p.y, q.y, .55) + (how === 'lava' ? 60 : 0) }; }, z); }
+    // 3) the finish: MX lands on the far ledge
+    { const g1 = evOf('finish', 'MX').t, p = at('MX', g1); step(vOf(g1) - .35, .4, 2.0, .6, () => ({ x: p.x - 120, y: p.y - 20 }), 1.4); }
+    SHOTS = S.sort((a, b) => a.v0 - b.v0);
+    BUMPS = [...Object.keys(OUT).map(id => vOf(OUT[id])), ...Object.values(PLOP).map(e => vOf(e.t))];
+  }
+  function cam(v) {
+    let c = { x: 960, y: 540, z: 1 };
+    for (const s of SHOTS) { if (v < s.v0 || v > s.v1 + s.tout) continue; const k = v < s.v0 + s.tin ? eo(seg(v, s.v0, s.v0 + s.tin)) : v <= s.v1 ? 1 : 1 - eio(seg(v, s.v1, s.v1 + s.tout));
+      const f = s.f(v); c = { x: lerp(c.x, f.x, k), y: lerp(c.y, f.y, k), z: lerp(c.z, s.z, k) }; }
+    let sx = 0, sy = 0; for (const tb of BUMPS) { const u = v - tb; if (u < 0 || u > .3) continue; const k = (1 - u / .3) * 7; sx += k * sin(u * 150); sy += k * cos(u * 120); }
+    return { ...c, sx, sy };
+  }
+  const camSet = (c, s, k) => { const z = Math.max(1, k.z), hw = 960 / z, hh = 540 / z, cx = cl(k.x, hw, 1920 - hw), cy = cl(k.y, hh, 1080 - hh);
+    c.setTransform(s * z, 0, 0, s * z, s * (960 - cx * z + k.sx), s * (540 - cy * z + k.sy)); };
+
+  // ================= arms (gloves) =================
+  function arms(kind, t) { return (c, rr) => { const s = .42 * rr, g = (...q) => FUF.glove(c, ...q);
+    if (kind === 'flail') for (const sd of [-1, 1]) g(sd * .8 * rr, -.1 * rr, sd * (1.15 + .1 * sin(t * 11 + sd)) * rr, (-.75 + .15 * sin(t * 15 + sd * 2)) * rr, .34 * rr, sd * .4 + sin(t * 13 + sd) * .5, 'open');
+    else if (kind === 'up') { g(.9 * rr, 0, 1.1 * rr, -.95 * rr, s, -.2, 'open'); g(-.9 * rr, 0, -1.1 * rr, -.95 * rr, s, .2, 'open'); }
+    else if (kind === 'cheer') { const w = sin(t * 12) * .2; g(.9 * rr, 0, 1.15 * rr, (-1 + w) * rr, s, -.2, 'fist'); g(-.9 * rr, 0, -1.15 * rr, (-1 - w) * rr, s, .2, 'fist'); }
+    else if (kind === 'pushL') { g(-.9 * rr, -.05 * rr, -1.45 * rr, -.15 * rr, s * 1.1, 1.4, 'open'); g(-.9 * rr, .3 * rr, -1.4 * rr, .28 * rr, s * 1.1, 1.5, 'open'); }
+    else if (kind === 'wave') { const w = sin(t * 9) * .25; g(.9 * rr, .05 * rr, 1.25 * rr, -.6 * rr, s, -.4 + w, 'open'); }
+    else if (kind === 'balance') { const w = sin(t * 9) * .3; g(.85 * rr, 0, 1.4 * rr, (-.2 + w) * rr, s, -.2, 'open'); g(-.85 * rr, 0, -1.4 * rr, (-.2 - w) * rr, s, .2, 'open'); }
+    else if (kind === 'hug') { g(.9 * rr, .2 * rr, .45 * rr, .55 * rr, s, -1.4, 'fist'); g(-.9 * rr, .2 * rr, -.45 * rr, .55 * rr, s, 1.4, 'fist'); } }; }
+  const drop = (c, x, y, s, a = 1) => { c.save(); c.globalAlpha *= a; c.fillStyle = '#9FE4FF'; c.strokeStyle = INK; c.lineWidth = .18 * s; c.beginPath(); c.moveTo(x, y - 1.4 * s); c.quadraticCurveTo(x + .9 * s, y, x, y + .55 * s); c.quadraticCurveTo(x - .9 * s, y, x, y - 1.4 * s); c.fill(); c.stroke(); c.restore(); };
+  const sweat = t => (c, rr) => { for (let i = 0; i < 2; i++) { const u = (t * 1.6 + i / 2) % 1; drop(c, (i ? 1 : -.9) * (.5 + .45 * u) * rr, (-.8 + .95 * u * u) * rr, .11 * rr, 1 - u * .6); } };
+  const soot = k => (c, rr) => { if (k <= 0) return; c.fillStyle = `rgba(40,30,35,${.55 * k})`; c.fillRect(-rr, -rr, 2 * rr, 2 * rr); for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(20,15,20,${.5 * k})`; c.beginPath(); c.arc((hash(i * 3) - .5) * 1.4 * rr, (hash(i * 7) - .5) * 1.4 * rr, (.12 + .1 * hash(i)) * rr, 0, TAU); c.fill(); } };
+  const anger = k => (c, rr) => { if (k <= 0) return; const g = c.createLinearGradient(0, -rr, 0, rr * .5); g.addColorStop(0, `rgba(235,20,20,${.9 * k})`); g.addColorStop(1, 'rgba(235,20,20,0)'); c.fillStyle = g; c.fillRect(-rr, -rr, 2 * rr, 2 * rr); };
+  const warm = (c, rr) => { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,214,190,.55)'; c.fillRect(-rr, -rr, 2 * rr, 2 * rr); c.restore(); };   // match the warm volcano light
+
+  // ================= emotions from the physics events =================
+  const blink = (i, t) => { const p = 2.6 + 2.2 * hash(i * 3.3), u = (t + hash(i * 7.1) * p) % p; return u < .13 ? sin(u / .13 * PI) : 0; };
+  const FALLM = { SE: 'yellT', PT: 'wavyP', KE: 'gaspP', KR: 'yellT' };
+  function mood(id, g, st, v) {
+    const i = idx[id], fit = CLIB.outfit(id, g), o = { mouth: fit.mouth || 'smileT', brow: fit.brow || 'flat', lid: blink(i, v), look: [.5 + .2 * sin(v * .6 + i), .1 * cos(v * .5 + i * 2)], wide: 0, fear: 0, jit: [0, 0], arms: null, tilt: 0, anger: 0, sweat: 0, soot: 0, happy: 0 };
+    const land = (LAND[id] || []).filter(e => e.t <= g).pop(), jmp = JUMPS.filter(e => e.id === id && e.t <= g).pop();
+    // everybody reacts to a fall nearby in time: gasp + look at it
+    for (const e of EV) { if (e.type !== 'out' || e.id === id) continue; const u = g - e.t; if (u < 0 || u > 1.4) continue; const q = bs(e.id, g);
+      const k = u < .1 ? u / .1 : 1 - seg(u, 1.0, 1.4); o.mouth = hash(i * 5.1) < .5 ? 'gaspP' : 'ohP'; o.brow = 'up'; o.wide = k; o.lid = 0; o.fear = .3 * k; o.look = [cl((q[0] - st[0]) / 220, -1, 1), cl((q[1] - st[1]) / 220, -1, 1)]; }
+    if (st[3] === 0) {   // waiting on the ledge: watch the action; the front one is nervous
+      const front = P.ids.filter(j => bs(j, g)[3] === 0)[0] === id;
+      const act = P.ids.filter(j => { const s = bs(j, g); return s[3] === 1 || s[3] === 2; }).map(j => bs(j, g)).sort((a, b) => a[0] - b[0])[0];
+      if (act && o.mouth !== 'gaspP' && o.mouth !== 'ohP') o.look = [cl((act[0] - st[0]) / 300, -1, 1), cl((act[1] - st[1]) / 300, -1, 1)];
+      if (front && o.mouth !== 'gaspP') { o.mouth = 'wavyP'; o.brow = 'worried'; o.fear = .25; o.look = [.9, .5]; o.jit = [1.2 * sin(v * 40), 0]; }
+    }
+    if (st[3] === 1 && jmp) { const tgtLeft = jmp.to !== 'fin'; o.mouth = id === 'MX' ? 'wheeP' : 'clenchP'; o.brow = id === 'MX' ? 'up' : 'angry'; o.lid = 0; o.look = [1, tgtLeft ? .3 : .6]; o.arms = 'up'; }
+    if (st[3] === 2 && land) { const u = g - land.t;
+      if (u < .6) { o.mouth = 'smileT'; o.brow = 'up'; o.look = [.8, .2]; } }
+    // ---- per-country beats
+    if (id === 'MX') { const L0 = LAND.MX[0].t, sh = EV.find(e => e.type === 'shove' && e.id === 'MX'), fin = evOf('finish', 'MX');
+      if (g >= L0 && g < L0 + .75) { const u = seg(g, L0, L0 + .75); o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.lid = 0; o.look = [-.6, .9]; o.arms = 'balance'; o.tilt = -.32 * sin(g * 15) * (1 - u) - .12 * (1 - u); o.jit = [2 * sin(g * 60), 0]; }
+      else if (g >= L0 + .75 && g < L0 + 1.9) { o.mouth = 'smileT'; o.brow = 'up'; o.lid = .35; o.look = [.2, -.5]; o.sweat = 1; }
+      if (st[3] === 2 && g > LAND.MX[2].t + .6 && g < sh.t - .3) { o.mouth = g % 6 < 3 ? 'smugP' : 'grinT'; o.brow = 'sly'; }
+      if (sh && g > sh.t - .25 && g < sh.t + .35) { o.mouth = 'clenchP'; o.brow = 'angry'; o.anger = .6; o.lid = 0; o.look = [-1, 0]; o.arms = 'pushL'; }
+      if (fin && g >= fin.t) { const u = g - fin.t; o.mouth = u < .5 ? 'gaspP' : 'laughP'; o.happy = u > .5 ? 1 : 0; o.brow = 'up'; o.arms = u < .5 ? 'balance' : 'cheer'; o.look = [-.6, -.2]; o.sweat = u > .5 && u < 2.5 ? 1 : 0; } }
+    if (id === 'SE' && LAND.SE) { const L0 = LAND.SE[0].t; if (g >= L0 + .25 && g < OUT.SE) { o.mouth = 'ohP'; o.brow = 'up'; o.wide = seg(g, L0 + .25, L0 + .45); o.look = [0, 1]; o.lid = 0; o.fear = .4; } }
+    if (id === 'PT' && LAND.PT) { const sp = P.splash[0].t; if (g >= sp && g < OUT.PT) { const k = seg(g, sp, sp + .3); o.mouth = g < sp + .35 ? 'ohP' : 'gaspP'; o.brow = 'up'; o.wide = k; o.fear = .6 * k; o.lid = 0; o.look = [.2, 1]; o.jit = [2.5 * k * sin(g * 70), 0]; } }
+    if (id === 'KE' && LAND.KE && LAND.KE[2]) { const L2 = LAND.KE[2].t; if (g >= L2 + .3 && g < OUT.KE) { const k = seg(g, L2 + .3, L2 + 1.2); o.mouth = 'biteT'; o.mouthK = .8 + .2 * sin(g * 40); o.brow = 'worried'; o.fear = .75 * k; o.lid = 0; o.wide = .4; o.look = [.9, .9]; o.jit = [3 * k * sin(g * 85), 1.5 * k * cos(g * 70)]; o.sweat = 1; o.arms = 'hug'; } }
+    if (id === 'KR' && LAND.KR && LAND.KR[2]) { const L2 = LAND.KR[2].t; if (g >= L2 && g < OUT.KR) { o.mouth = 'smugP'; o.brow = 'sly'; o.look = [1, 0]; o.lid = .35; } }
+    if (st[3] === 3) { const u = g - OUT[id], how = HOW[id];
+      if (how === 'crack' && u < .22) { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.lid = 0; o.look = [-.2, -.1]; }   // the cartoon «uh-oh» before the drop
+      else { o.mouth = FALLM[id] || 'yellT'; o.brow = 'worried'; o.wide = 1; o.lid = 0; o.fear = .6; o.look = [0, -1]; o.arms = 'flail'; }
+      if (how === 'lava') o.soot = 1; }
+    return o;
+  }
+  function drawBall(c, id, g, st, v, o = {}) {
+    const m = Object.assign(mood(id, g, st, v), o.mood || {}), fit = CLIB.outfit(id, v), i = idx[id];
+    const props = [...(fit.props || [])]; if (m.arms) props.push(arms(m.arms, v + i)); if (m.sweat) props.push(sweat(v));
+    const br = sin(v * 2.4 + i * 1.3), lowLight = cl((st[1] - 250) / 750);
+    const b = { x: 0, y: r, r, id, t: v, shadow: 0, look: m.look, lid: m.lid, brow: m.brow, wide: m.wide, jit: m.jit, fear: m.fear, mouth: m.mouth, mouthK: m.mouthK ?? 1, happy: m.happy,
+      sx: st[4] * (1 + .025 * br), sy: st[5] * (1 - .025 * br), mouthY: fit.mouthY || 0, rim: `rgba(255,120,40,${(.35 + .4 * lowLight).toFixed(2)})`,
+      under: fit.under || [], inside: [warm, soot(m.soot), anger(m.anger)], props, over: fit.over || [] };
+    // contact shadow on the ground (ledge / platform), not in the air
+    if (st[3] === 0 || st[3] === 2 || st[3] === 4) { c.save();
+      // the shadow lies only on what the ball stands on (the glass / the ledge), never in the air beside it
+      if (st[3] === 2 && st[6]) { const p = C.plat(R, st[6], g); c.beginPath(); c.rect(p.x - p.w / 2, p.y - 30, p.w, 60); c.clip(); }
+      else if (st[3] === 0) { c.beginPath(); c.rect(-100, 0, W.ledgeL.edge + 100, 1080); c.clip(); } else { c.beginPath(); c.rect(W.ledgeR.edge, 0, 600, 1080); c.clip(); }
+      c.translate(st[0], st[1] + r * .98); c.rotate(st[2]); c.fillStyle = 'rgba(20,4,10,.45)'; c.beginPath(); c.ellipse(0, 0, r * 1.0, r * .2, 0, 0, TAU); c.fill(); c.restore(); }
+    c.save(); c.translate(st[0], st[1]); c.rotate(st[2] + m.tilt); FUF.ball(c, b); c.restore();
+    if (window.LIFTS_FACES) { const T = c.getTransform(); LIFTS_FACES.push({ id, x: T.a * st[0] + T.e, y: T.d * st[1] + T.f, r: r * T.a, mouth: m.mouth, brow: m.brow }); }
+  }
+
+  // ================= the game frame =================
+  function drawGame(c, v, s) {
+    const g = gOf(v), k = cam(v); camSet(c, s, k);
+    LFA.bg(c, P.world);
+    LFA.rails(c, R, g);
+    const spl = C.splashes(R, g);
+    for (const sp of spl) if (sp.phase === 'warn') LFA.lavaWarn(c, sp, g);
+    // platforms: crack spread under the cracked one after its landing
+    for (const p of C.platforms(R, g)) { const brk = R.breaks[p.id], o = {}; if (p.cracked && brk != null && g > brk - .5) { o.spread = seg(g, brk - .38, brk); o.crackK = .55 + .4 * o.spread; } LFA.platform(c, p, g, o); }
+    // balls: ledge queue (only those in frame), riding, jumping, out; the finished ones
+    const order = P.ids.map(id => ({ id, st: bs(id, g) })).filter(q => q.st[3] !== 5 && q.st[0] > -60 && q.st[0] < 1980).sort((a, b) => (a.st[3] === 3) - (b.st[3] === 3));
+    for (const sp of spl) if (sp.phase !== 'warn') LFA.lavaJet(c, sp, g);   // the jet BEHIND the balls: the knocked ball is seen flying out of it
+    for (const q of order) drawBall(c, q.id, g, q.st, v);
+    // smoke / lava splash where a ball fell in; a soot puff where the jet hit
+    for (const e of Object.values(PLOP)) LFA.puff(c, e.x, e.y - 20, (g - e.t) / 1.1, 1.3, true);
+    for (const id of Object.keys(OUT)) if (HOW[id] === 'lava') { const q = bs(id, OUT[id]); LFA.puff(c, q[0], q[1], (g - OUT[id]) / .9, .9, false); }
+    LFA.embers(c, v);
+    // screen space: caption + board
+    c.setTransform(s, 0, 0, s, 0, 0);
+    if (v < PICK0) { const u = seg(v, .12, .45), p = eo(u), sc = .6 + .4 * p + .08 * sin(PI * u);
+      c.save(); c.globalAlpha = cl(u * 3) * (1 - seg(v, 2.75, 2.98)); c.translate(880, 190); c.scale(sc, sc);
+      LFA.label(c, '32 COUNTRIES.', 0, -46, 82, { glow: 'rgba(255,120,40,.5)' }); LFA.label(c, '1 SURVIVOR.', 0, 46, 82, { fill: '#FFD21A', glow: 'rgba(255,120,40,.5)' }); c.restore(); }
+    LFA.board(c, CARD, OUTV, v);
+    if (v >= PICK1 && v < PICK1 + .14) { c.fillStyle = `rgba(255,240,220,${.6 * (1 - (v - PICK1) / .14)})`; c.fillRect(0, 0, 1920, 1080); }
+  }
+  // ================= PICK YOUR COUNTRY! (all 32, rows on basalt steps, alive) =================
+  function drawPick(c, v, s) {
+    c.setTransform(s, 0, 0, s, 0, 0); const L = v - PICK0;
+    LFA.bg(c, P.world, { blur: 5, dim: .62 });
+    c.fillStyle = 'rgba(40,6,20,.25)'; c.fillRect(0, 0, 1920, 1080);
+    const RR = 56, rowY = [392, 566, 740, 914];
+    rowY.forEach((y, row) => { const x0 = 960 - 4 * 176 - 40, x1 = 960 + 4 * 176 + 40;   // a basalt step under each row, lava cracks
+      c.fillStyle = CLIB.U.grad(c, 0, y - 6, 0, y + 46, [[0, '#4A3440'], [.2, '#2E1E28'], [1, '#160A12']]); FRA.rrect(c, x0, y - 6, x1 - x0, 50, 12); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,140,40,.55)'; c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i < 9; i++) { const xx = x0 + 40 + i * 160 + 40 * hash(i + row * 9); c.moveTo(xx, y + 2); c.lineTo(xx + 18, y + 20); c.lineTo(xx + 6, y + 40); } c.stroke(); c.restore(); });
+    CARD.forEach((id, n) => { const row = Math.floor(n / 8), col = n % 8, x = 960 + (col - 3.5) * 176, y = rowY[row], i = n;
+      const pop = eo(seg(L, .05 + .02 * n, .3 + .02 * n)), sc = pop + .12 * sin(PI * seg(L, .05 + .02 * n, .45 + .02 * n));
+      if (sc <= 0) return; const fit = CLIB.outfit(id, v), h = hash(i * 3.7), br = sin(v * 2.6 + i);
+      const look = [.25 * sin(v * .9 + i * 1.3), .25 + .15 * cos(v * .7 + i)], wave = h < .28 && L > .8, hop = h > .82 ? abs(sin(v * 5 + i)) * 10 : 0;
+      c.save(); c.translate(x, y - hop); c.scale(sc, sc);
+      c.fillStyle = 'rgba(10,0,6,.5)'; c.beginPath(); c.ellipse(0, hop + 2, RR * .95, RR * .18, 0, 0, TAU); c.fill();
+      const props = [...(fit.props || [])]; if (wave) props.push(arms('wave', v + i));
+      FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look, lid: blink(i, v), brow: fit.brow || 'up', mouth: h < .5 ? (fit.mouth || 'grinT') : ['wheeP', 'grinT', 'smileT', 'laughP'][Math.floor(h * 8) % 4],
+        sx: 1 + .03 * br, sy: 1 - .03 * br, mouthY: fit.mouthY || 0, rim: 'rgba(255,120,40,.45)', under: fit.under || [], inside: [warm], props, over: fit.over || [] });
+      c.restore();
+      if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - RR - hop) * s, r: RR * s, mouth: 'pick', brow: '' });
+      c.save(); c.globalAlpha = pop; c.font = '900 19px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#1A0610'; const nm = CLIB.NAME[id]; c.strokeText(nm, x, y + 30); c.fillStyle = '#FFE6C8'; c.fillText(nm, x, y + 30); c.restore(); });
+    const u = seg(L, 0, .3), ts = .5 + .5 * eo(u) + .06 * sin(PI * u) + .02 * sin(v * 5);
+    c.save(); c.translate(960, 150); c.scale(ts, ts); LFA.label(c, 'PICK YOUR COUNTRY!', 0, 0, 92, { fill: '#FFD21A', glow: 'rgba(255,120,40,.55)' }); c.restore();
+    if (L < .14) { c.fillStyle = `rgba(255,240,220,${.6 * (1 - L / .14)})`; c.fillRect(0, 0, 1920, 1080); }
+  }
+  function draw(c, v, s = 1) { if (v >= PICK0 && v < PICK1) drawPick(c, v, s); else drawGame(c, v, s); }
+  function meta() { return { end: DUR, outs: OUTV, shots: SHOTS.map(x => ({ t: x.v0, d: x.v1 + x.tout - x.v0, z: x.z })), pick: [PICK0, PICK1] }; }
+  return { setData, draw, cam, bs, meta, gOf, vOf, CARD, get DUR() { return DUR; } };
+})();

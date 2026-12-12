@@ -13,7 +13,7 @@ window.SEV = (() => {
   const SB = [0, B(5), B(13), B(20), B(28), END];
   // events
   const G5 = B(0), WHIP = B(2), FALL = B(3), TEAR = 3.0, WUP = 4.2, K6 = 4.62, N6 = 5.84, ROLL7 = 5.55, K7 = B(11), N7 = 6.85, SIT = 7.6, STOP3 = B(14), HUG = B(16),
-    HANKY = B(18), HONK = 10.62, ROLL8 = 10.3, UP = B(20), KICK = B(22), N8 = B(24), POINT = SB[4] + .05, LOOK = B(29), WH0 = 17.3;
+    HANKY = B(18), HONK = 10.62, ROLL8 = 10.3, UP = B(20), KICK = B(22) - .15, N8 = B(24), POINT = SB[4] + .05, LOOK = B(29), WH0 = 17.3;
   const ob = (c, id, x, y, r) => { if (window.TL) TL.obj(c, id, x, y, r); };
   const bx = (c, id, x0, y0, x1, y1) => { if (window.TL) TL.box(c, id, x0, y0, x1, y1); };
   const pulse = (u, a = .04, d = .12) => u < 0 ? 0 : u < a ? u / a : exp(-(u - a) / d);
@@ -579,7 +579,7 @@ window.SEV = (() => {
   }
   const ballAt = T => ballsAt(T)[0] || null;
   function drawBall(c, T, b) {
-    const [x, y, s] = P3(b.X, b.D, b.H), r = b.long ? Math.max(RBALL * s, 40) : b.far ? Math.max(RBALL * s, 9) : RBALL * s, [gx, gy] = P3(b.X, b.D, 0);
+    const [x, y, s] = P3(b.X, b.D, b.H), r = b.long ? Math.max(RBALL * s, 40) : b.far ? Math.max(RBALL * s, T < CUT8 ? 30 : 9) : RBALL * s, [gx, gy] = P3(b.X, b.D, 0);
     shadow(c, gx, gy, Math.max(RBALL * s, 4) * 1.3, .4 * cl(1 - b.H / 8), flatAt(b.X, b.D));
     let trail = null;
     if (b.long && T > KICK + .05) { trail = []; for (let i = 6; i >= 0; i--) { const bb = longBall(Math.max(KICK, T - i * .035)), p = P3(bb.X, bb.D, bb.H); if (p[3] > NEAR) trail.push([p[0], p[1]]); } }
@@ -596,22 +596,22 @@ window.SEV = (() => {
     return { e: [ox - dist * sin(p) * cos(l), od - dist * cos(p) * cos(l), oh + dist * sin(l)], psi, th: -el + Math.atan2(oy, F) / D2R, F, roll };
   }
   const C0 = [.1, 7.2, 3.3, 0, 0, 3.95, 760, 0];
-  const MIDF = [.3, 113, 7], TP0 = [-5.8, 11.2, 1.3], TP1 = [-3.2, 1.5, 6.6];
-  const TRK = [];
-  for (let i = 1; i <= 11; i++) { const t = KICK + (N8 - KICK) * i / 11, b = longBall(Math.min(t + .05, N8 - .001)), w = ease.io(seg(t, 12.85, 13.25)), m = ease.io(seg(t, KICK, N8 - .15));
-    const F = Math.exp(lerp(Math.log(950), Math.log(3400), ease.io(seg(t, KICK + .15, N8 - .2))));
-    TRK.push({ t, L: [...TP0.map((v, j) => lerp(v, TP1[j], m)), lerp(b.X, MIDF[0], w), lerp(b.D, MIDF[1], w), lerp(b.H, MIDF[2], w), F, 0], e: i === 1 ? 'i' : 'lin' }); }
+  // fix3 (12.12): the 1:7 goal — close kick (face, wind-up) → the camera flies right behind the ball (it stays big) → the net close, board 1:7 above it
+  const KP = [-3.6, 9.8, 1.2], KA = [.5, 5.9, 1.3], CHO = [-2.4, -3.4, .7], NETP = [-1.0, 97.0, .8], NETA = [-.2, 106, 3.4], CUT8 = B(26);
+  const L3 = (a, b, k) => a.map((v, j) => lerp(v, b[j], k)), TRK = [];
+  for (let i = 1; i <= 40; i++) { const t = KICK + (N8 - KICK) * i / 40, b = longBall(t), bp = [b.X, b.D, b.H], k = ease.io(seg(t, KICK, KICK + .2)), ka = ease.o(seg(t, KICK, KICK + .1)), m = ease.io(seg(t, N8 - .4, N8));
+    TRK.push({ t, L: [...L3(L3(KP, bp.map((v, j) => v + CHO[j]), k), NETP, m), ...L3(L3(KA, bp, ka), NETA, m), lerp(900, 980, m), 0], e: 'lin' }); }
   const CAMK = [
     { t: 0, L: C0 }, { t: G5, L: C0 },
     { t: G5 + .32, L: [.1, 7.2, 7.5, 0, -20.5, BHC, 900, 0], e: 'o' }, { t: WHIP, L: [.1, 7.2, 7.7, 0, -20.5, BHC, 960, 0] },
     { t: WHIP + .3, L: [8.5, 2.2, 1.0, -2.6, 2.4, .9, 1150, 0], e: 'o' }, { t: SB[1] - .001, L: [7.6, 2.6, .8, -2.6, 2.4, 1.0, 1300, 0] },
     { t: SB[1], O: [-.4, 2.4, 2.0, 196, -22, 4.6, 1050, 260, 0] }, { t: 3.45, O: [-.4, 2.4, 2.0, 199, -19, 4.2, 1050, 240, 0] },
     { t: 4.6, O: [3.2, 9.5, 2.3, 322, -2, 5.2, 1000, 120, 0] }, { t: 5.2, O: [3.2, 9.5, 2.4, 290, -4, 5.6, 950, 80, 0] }, { t: 5.5, O: [3.2, 9.5, 2.5, 235, -4, 5.8, 950, 60, 0], e: 'i' },
-    { t: 5.85, L: [.5, 15, 3.0, .2, -2, 5, 950, 0], e: 'o' }, { t: 7.3, L: [.5, 14, 3.1, .2, -2, 5, 950, 0] }, { t: SIT, L: [.5, 13.8, 3.1, .2, -2, 5, 950, 0] },
-    { t: 8.8, O: [-.2, 1.6, 1.6, 202, -3, 6.5, 1050, 60, 0] }, { t: 11.0, O: [-.3, 1.6, 1.6, 166, -3, 5.6, 1050, 60, 0] }, { t: 11.9, L: [-5.6, 10.8, 1.3, -.6, 4.6, 1.0, 950, 0] },
-    { t: KICK, L: [-5.8, 11.2, 1.3, -.5, 5.3, 1.0, 950, 0] },
-    ...TRK, { t: 14.3, L: TRK[TRK.length - 1].L, e: 'lin' },
-    { t: 14.85, O: [-.4, 5.8, 1.9, 20, -10, 6.0, 950, 0, 3] }, { t: LOOK, O: [.6, 6.0, 2.6, 190, -6, 10, 900, 0, -2] },
+    { t: 5.85, L: [1.7, 19.5, 4.4, .1, -2, 3.6, 1000, 0], e: 'o' }, { t: 7.3, L: [1.7, 18.6, 4.5, .1, -2, 3.6, 1000, 0] }, { t: SIT, L: [1.7, 18.4, 4.5, .1, -2, 3.6, 1000, 0] },
+    { t: 8.8, O: [-.2, 1.6, 1.6, 202, -3, 6.5, 1050, 60, 0] }, { t: 11.0, O: [-.3, 1.6, 1.6, 166, -3, 5.6, 1050, 60, 0] }, { t: 11.9, L: [-3.7, 9.7, 1.25, .4, 5.4, 1.2, 900, 0] },
+    { t: KICK, L: [...KP, ...KA, 900, 0] },
+    ...TRK, { t: 14.0, L: [-.9, 97.4, 1.0, -.2, 108, 6.0, 990, 0] }, { t: CUT8 - .001, L: [-.8, 97.6, 1.1, -.1, 110, 7.0, 1000, 0] },
+    { t: CUT8, O: [-.4, 5.8, 1.9, 20, -10, 6.0, 950, 0, 3] }, { t: LOOK, O: [.6, 6.0, 2.6, 190, -6, 10, 900, 0, -2] },
     { t: WH0, O: [0, -20.5, 14.1, 180, 0, 13, 1100, 0, 0] }, { t: END, L: C0, e: 'i' }];
   function camPose(T) {
     const ks = CAMK; if (T <= ks[0].t) return poseOf(ks[0]);
@@ -663,9 +663,10 @@ window.SEV = (() => {
     const n = T > WH0 ? 4 : pileN(T);
     for (const [x, d] of PILE.slice(0, n)) items.push({ z: toCam(x, d, RBALL)[2], f: () => { const [px, py, s] = P3(x, d, RBALL), [gx, gy] = P3(x, d, 0); shadow(c, gx, gy, RBALL * s * 1.2, .35, flatAt(x, d)); fball(c, px, py, RBALL * s, x * 3, null); } });
     goalItems(c, items, 0, -1, netBulge(T)); goalItems(c, items, 105, 1, farBulge(T));
-    { const dive = ease.o(seg(T, N8 - .35, N8 + .1)), kx = lerp(.3, -2.6, dive), kh = .9 + 1.1 * sin(PI * dive);   // the far German keeper dives late
-      items.push({ z: toCam(kx, 105.6, kh)[2], f: () => { const [x, y, s] = P3(kx, 105.6, kh), kr = .9 * s; if (kr < 1) return; c.save(); c.translate(x, y); c.rotate(-1.2 * dive); c.beginPath(); c.arc(0, 0, kr, 0, TAU); c.save(); c.clip(); flagDE(c, -kr, -kr, 2 * kr, 2 * kr); c.restore(); c.strokeStyle = INK; c.lineWidth = Math.max(1, .12 * kr); c.stroke();
-        c.fillStyle = '#FFF'; c.beginPath(); c.arc(-.3 * kr, -.1 * kr, .25 * kr, 0, TAU); c.arc(.3 * kr, -.1 * kr, .25 * kr, 0, TAU); c.fill(); c.restore(); } }); }
+    { const dive = ease.o(seg(T, N8 - .35, N8 + .1)), K = { id: 'GK', t: T, flagDraw: deFlag, sock: '#141414', shorts: '#FFFFFF', bootCol: '#E8E8E8', props: [deHair], mid: [deShirt], lid: blink(T, 3.1),
+        X: lerp(3.6, 5.4, dive), D: 104.6, airM: .9 * sin(PI * dive), rot: .9 * dive, sx: 1, sy: 1, feet: dive > .05 ? airFeet(.6) : STAND, face: 180,
+        mouth: T < N8 ? 'pressP' : 'wavyP', brow: 'worried', browK: 1, squint: .2, look: [.4, -.2], over: [kGlove(-1, -1.0, -.6 - .4 * dive, -.5), kGlove(1, 1.1, -.9 - .3 * dive, .4)], under: [] };   // fix3: the far keeper is a real ball now (seen close at the net)
+      place(K, 1.25); if (K.Z > .8) items.push({ z: K.Z, f: () => person(c, K) }); }
     for (const [X, D] of [[-34, 0], [34, 0], [-34, 105], [34, 105]]) items.push({ z: toCam(X, D, 1)[2], f: () => { const [x0, y0, s] = P3(X, D, 0), [x1, y1] = P3(X, D, 1.6), [x2, y2] = P3(X + .7 * (1 + .2 * sin(T * 8)), D, 1.35), [x3, y3] = P3(X, D, 1.1);
       c.strokeStyle = '#EEE'; c.lineWidth = Math.max(1.5, .06 * s); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.fillStyle = '#FFD21F'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath(); c.fill(); } });
     items.filter(i => i.z > NEAR).sort((a, b) => b.z - a.z).forEach(i => i.f());
@@ -698,13 +699,13 @@ window.SEV = (() => {
   const SPEECH = [{ who: 'BR', start: -.9, end: .45 }, { who: 'BR', start: FALL, end: FALL + .55 }, { who: 'BR', start: K6 + .5, end: K7 + .1 }, { who: 'BR', start: K7 + .1, end: SIT },
     { who: 'BR', start: SIT, end: HANKY + .05 }, { who: 'BR', start: HONK - .05, end: UP + .6 }, { who: 'BR', start: KICK - .1, end: KICK + .35 }, { who: 'BR', start: N8, end: LOOK },
     { who: 'BR', start: LOOK, end: LOOK + .55 }, { who: 'BR', start: WH0, end: END + 1 }];
-  const tlMeta = () => ({ end: END, cuts: [SB[1]], firstEvent: G5, title: { present: false, required: false }, speech: SPEECH,
+  const tlMeta = () => ({ end: END, cuts: [SB[1], B(26)], scenes: [SB[1], SB[2], SB[3], SB[4]], firstEvent: G5, title: { present: false, required: false }, speech: SPEECH,
     actions: [{ start: 0, end: WHIP, name: 'goal5_board' }, { start: WHIP, end: SB[1], name: 'br_falls' }, { start: SB[1], end: K6, name: 'tear_orbit_watch' }, { start: K6, end: N6, name: 'lazy_goal6' },
       { start: K7 - .3, end: SIT, name: 'goal7_enough' }, { start: SIT, end: HUG, name: 'de_walks_over' }, { start: HUG, end: HANKY, name: 'hug' }, { start: HANKY, end: UP, name: 'hanky' },
       { start: UP, end: KICK, name: 'br_run' }, { start: KICK, end: N8, name: 'long_shot' }, { start: N8, end: SB[4], name: 'samba_party' }, { start: SB[4], end: LOOK + .5, name: 'de_points' }, { start: LOOK, end: WH0, name: 'board_push' }],
-    effects: [{ start: G5, end: G5 + .32, name: 'whip_up_board' }, { start: WHIP, end: WHIP + .3, name: 'whip_down' }, { start: 14.3, end: 14.85, name: 'reframe_party' }, { start: WH0, end: END, name: 'whip_loop' }],
-    mustSee: [{ id: 'BR', from: 1.6, to: 3.5 }, { id: 'BR', from: 5.9, to: 12.2 }, { id: 'BR', from: 14.9, to: LOOK + .3 },
-      { id: 'board', from: G5 + .35, to: WHIP, inFrame: true }, { id: 'board', from: N6 + .1, to: N7, inFrame: true }, { id: 'board', from: N7 + .1, to: SIT + .1, inFrame: true }, { id: 'board', from: N8 + .1, to: 14.3, inFrame: true }, { id: 'board', from: 15.95, to: 16.6, inFrame: true },
-      { id: 'tear', from: TEAR + .2, to: 3.6 }, { id: 'watch', from: 4.45, to: 4.95 }, { id: 'DE', from: 4.3, to: 5.0 }, { id: 'shirt10', from: SIT + .1, to: HANKY }, { id: 'hanky', from: HANKY, to: UP }, { id: 'ball', from: KICK + .05, to: N8 }] });
+    effects: [{ start: G5, end: G5 + .32, name: 'whip_up_board' }, { start: WHIP, end: WHIP + .3, name: 'whip_down' }, { start: WH0, end: END, name: 'whip_loop' }],
+    mustSee: [{ id: 'BR', from: 1.6, to: 3.5 }, { id: 'BR', from: 5.9, to: KICK + .1 }, { id: 'BR', from: 14.9, to: LOOK + .3 },
+      { id: 'board', from: G5 + .35, to: WHIP, inFrame: true }, { id: 'board', from: N6 + .1, to: N7, inFrame: true }, { id: 'board', from: N7 + .1, to: SIT + .1, inFrame: true }, { id: 'board', from: N8 + .1, to: CUT8, inFrame: true }, { id: 'board', from: 15.95, to: 16.6, inFrame: true },
+      { id: 'tear', from: TEAR + .2, to: 3.6 }, { id: 'watch', from: 4.45, to: 4.95 }, { id: 'DE', from: 4.3, to: 5.0 }, { id: 'shirt10', from: SIT + .6, to: HANKY }, { id: 'hanky', from: HANKY, to: UP }, { id: 'ball', from: KICK + .05, to: N8 }] });
   return { draw, END, B, SB, tlMeta, ballAt, ballsAt, camAt, stBR, stDE, P3 };
 })();

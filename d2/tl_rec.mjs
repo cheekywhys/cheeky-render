@@ -47,6 +47,7 @@ export function tlRecorder(fps, size = { w: 1080, h: 1920 }) {
       if (fr.some(f => f.boxes && f.boxes.length)) out.boxes = fr.map(f => f.boxes || []);
       if (fr.some(f => f.overlays && f.overlays.length)) out.overlays = fr.map(f => f.overlays || []);
       if (meta.mustSee) out.mustSee = meta.mustSee;
+      if (meta.scenes) out.scenes = meta.scenes.map(t => Math.ceil(t * fps - 1e-6));   // (12.12, seven_one_1) one-take camera: scene starts without a cut — stop-list p.3 counts these instead of cuts
       if (meta.speech) out.speech = meta.speech;   // [{who, start, end}] voice lines — stop-list p.10 (an open mouth only while speaking)
       // all balls with a face that are NOT heroes of the frame (small keeper behind a big kicker…) — must_see needs them too
       out.balls = fr.map((f, i) => f.balls.filter(b => b.face && !heroes[i].includes(b)).map(b => ({ id: b.id, x: b.c[0], y: b.c[1], r: b.r, face: b.face, ...(b.n != null ? { n: b.n } : {}) })));
