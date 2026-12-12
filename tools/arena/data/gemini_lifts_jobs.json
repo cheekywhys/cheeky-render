@@ -1,23 +1,96 @@
 {
  "pieces": [
   {
-   "name": "KE_nonono_a",
-   "voice": "Fenrir",
-   "style": "terrified, trembling, backing away from a ledge, quick nervous breaths between the words",
-   "say": "No, no, no, no...",
-   "check": "No, no, no, no...",
+   "name": "E1",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast",
+   "say": "Thirty-two countries. Only one gets across.",
+   "check": "Thirty-two countries. Only one gets across.",
    "soft": [
-    "no"
+    "thirty",
+    "two",
+    "countries",
+    "only",
+    "one",
+    "gets",
+    "across"
    ]
   },
   {
-   "name": "KE_nonono_b",
-   "voice": "Fenrir",
-   "style": "scared and whiny, voice shaking, pleading",
-   "say": "No, no, no...",
-   "check": "No, no, no...",
+   "name": "E2",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, inviting the viewer",
+   "say": "Pick your country!",
+   "check": "Pick your country!",
    "soft": [
-    "no"
+    "pick",
+    "your",
+    "country"
+   ]
+  },
+  {
+   "name": "E3",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, a sympathetic wince",
+   "say": "Ooh, that glass was cracked!",
+   "check": "Ooh, that glass was cracked!",
+   "soft": [
+    "ooh",
+    "that",
+    "glass",
+    "was",
+    "cracked"
+   ]
+  },
+  {
+   "name": "E4",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, an urgent warning",
+   "say": "Watch out below!",
+   "check": "Watch out below!",
+   "soft": [
+    "watch",
+    "out",
+    "below"
+   ]
+  },
+  {
+   "name": "E5",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, teasing",
+   "say": "Too slow! The lift won't wait.",
+   "check": "Too slow! The lift won't wait.",
+   "soft": [
+    "too",
+    "slow",
+    "the",
+    "lift",
+    "won't",
+    "wait"
+   ]
+  },
+  {
+   "name": "E6",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, a referee shouting, half laughing",
+   "say": "Hey! No pushing!",
+   "check": "Hey! No pushing!",
+   "soft": [
+    "hey",
+    "no",
+    "pushing"
+   ]
+  },
+  {
+   "name": "E7",
+   "voice": "Puck",
+   "style": "excited TV game-show host, big, warm and fast, relieved and cheering",
+   "say": "Made it... barely!",
+   "check": "Made it... barely!",
+   "soft": [
+    "made",
+    "it",
+    "barely"
    ]
   }
  ],
@@ -25,8 +98,13 @@
   {
    "name": "j00",
    "pieces": [
-    "KE_nonono_a",
-    "KE_nonono_b"
+    "E1",
+    "E2",
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "E7"
    ]
   }
  ],

@@ -64,12 +64,14 @@ out.fallRed = out.falls.filter(f => f.dur == null || f.dur < 1.2).map(f => `${f.
   const cam = await p.evaluate(q => { window.setData(q); const m = LIFTS.meta(), z = [], g = []; let prev = null;
     for (let i = 0; i < m.end * 60; i++) { const v = i / 60; if (v >= m.pick[0] && v < m.pick[1]) { z.push(1); prev = null; continue; } const k = LIFTS.cam(v); z.push(k.z);
       const inStep = m.shots.some(s => v >= s.t - .02 && v <= s.t + s.d + .02), e = { v, z: k.z }; if (prev && !inStep) e.mv = Math.hypot(k.x - prev.x, k.y - prev.y) * k.z; g.push(e); prev = k; }
-    return { z, g, shots: m.shots, pick: m.pick }; }, P0);
+    // board over a ball (owner 12.12): at every game frame with a ball under the board, the board alpha must be ≤ .3
+    const bad = []; let under = 0; for (let i = 0; i < m.end * 30; i++) { const v = i / 30; if (v >= m.pick[0] && v < m.pick[1]) continue; if (LIFTS.underBoard(v)) { under++; const a = 1 - .78 * LIFTS.boardCover(v); if (a > .3) bad.push(v.toFixed(2)); } }
+    return { z, g, shots: m.shots, pick: m.pick, board: { under, bad } }; }, P0);
   await b.close();
   out.camera = { minZ: +Math.min(...cam.z).toFixed(3), maxZ: +Math.max(...cam.z).toFixed(3), shots: cam.shots.length };
   const G = cam.g, hook = G.filter(q => q.v < cam.pick[0]), mvs = G.filter(q => q.mv != null).map(q => q.mv), avg = a => a.reduce((s, q) => s + P0.r * q.z, 0) / a.length;
   out.ballR = { avg: +avg(G).toFixed(1), hook: +avg(hook).toFixed(1), hookMin: +Math.min(...hook.map(q => P0.r * q.z)).toFixed(1), close: Math.round(G.filter(q => q.z >= 1.4).length / G.length * 100), wide: Math.round(G.filter(q => q.z < 1.2).length / G.length * 100) };
-  out.camera.maxMove = +Math.max(...mvs).toFixed(1);
+  out.camera.maxMove = +Math.max(...mvs).toFixed(1); out.board = cam.board;
   out.cameraRed = [...(out.camera.minZ < 1 ? [`zoom ${out.camera.minZ} < 1.00`] : []), ...(out.camera.maxMove > 40 ? [`a jerk: ${out.camera.maxMove} px in one frame`] : [])]; }
 const lines = [
   `TRAP_CHECK  ${out.trap.red.length ? 'КРАСНОЕ — ' + out.trap.red.length : 'OK'} (${out.trap.frames} ball-frames in play)${out.trap.red.length ? ': ' + out.trap.red.join('; ') : ''}`,
@@ -77,6 +79,7 @@ const lines = [
   `FALLS ≥1.2s ${out.fallRed.length ? 'КРАСНОЕ — ' + out.fallRed.join('; ') : 'OK — ' + out.falls.map(f => `${f.id} ${f.how} ${f.dur} s`).join(', ')}`,
   `CAMERA      ${out.cameraRed.length ? 'КРАСНОЕ — ' + out.cameraRed.join('; ') : 'OK'} — zoom ${out.camera.minZ}…${out.camera.maxZ}, ${out.camera.shots} steps, close (≥1.4) ${out.ballR.close} % / wide (<1.2) ${out.ballR.wide} % of the game, max move ${out.camera.maxMove} px/frame outside steps`,
   `COLUMN 4    ${out.col4Red.length ? 'КРАСНОЕ — ' + out.col4Red.join('; ') : 'OK'} — shore in reach ${out.col4.reach} % of the time; ${out.col4.dwell.map(q => `${q.id} ${q.d} s${q.scuffle ? ' (scuffle)' : ''}`).join(', ')}`,
+  `BOARD       ${out.board.bad.length ? 'КРАСНОЕ — board opaque over a ball at ' + out.board.bad.slice(0, 8).join(', ') : 'OK'} — a ball under the board in ${out.board.under} frames (30 fps), the board see-through there`,
   `BALL R      ${out.ballR.avg} px on screen at 1920 on average (game frames), hook 0–3 s ${out.ballR.hook} px (min ${out.ballR.hookMin})` ];
 console.log(lines.join('\n'));
 if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify(out, null, 1));

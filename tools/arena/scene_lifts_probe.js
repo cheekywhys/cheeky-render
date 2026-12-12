@@ -71,6 +71,14 @@ window.LIFTS = (() => {
     let sx = 0, sy = 0; for (const tb of BUMPS) { const u2 = v - tb; if (u2 < 0 || u2 > .3) continue; const k = (1 - u2 / .3) * 7; sx += k * sin(u2 * 150); sy += k * cos(u2 * 120); }
     return { ...c, sx, sy };
   }
+  // ================= board vs balls (owner 12.12): the board never hides a ball — where a ball is under it (screen space, ±0.3 s look-around
+  // so it fades in/out smoothly) the board goes see-through (alpha .22). BOARD_R = the board rect + a margin (LFA.board: 1436, 58, 388 × 216).
+  const BOARD_R = [1436 - 8, 58 - 8, 1824 + 8, 274 + 8];
+  const toScreen = (k, x, y) => { const z = Math.max(1, k.z), hw = 960 / z, hh = 540 / z, cx = cl(k.x, hw, 1920 - hw), cy = cl(k.y, hh, 1080 - hh); return [960 + (x - cx) * z + (k.sx || 0), 540 + (y - cy) * z + (k.sy || 0), z]; };
+  function underBoard(v) { const g = gOf(v); if (g == null) return 0; const k = window.CAM_FIX || cam(v);
+    for (const id of P.ids) { const st = bs(id, g); if (st[3] === 5) continue; const [x, y, z] = toScreen(k, st[0], st[1]), rr = r * z * 1.25;
+      if (x + rr > BOARD_R[0] && x - rr < BOARD_R[2] && y + rr > BOARD_R[1] && y - rr < BOARD_R[3]) return 1; } return 0; }
+  function boardCover(v) { let m = 0; for (const d of [-.3, -.2, -.1, 0, .1, .2, .3]) m = Math.max(m, underBoard(v + d) * (1 - Math.abs(d) / .4)); return m; }
   const camSet = (c, s, k) => { const z = Math.max(1, k.z), hw = 960 / z, hh = 540 / z, cx = cl(k.x, hw, 1920 - hw), cy = cl(k.y, hh, 1080 - hh);
     c.setTransform(s * z, 0, 0, s * z, s * (960 - cx * z + k.sx), s * (540 - cy * z + k.sy)); };
 
@@ -172,7 +180,7 @@ window.LIFTS = (() => {
     if (v < PICK0) { const u = seg(v, .12, .45), p = eo(u), sc = .6 + .4 * p + .08 * sin(PI * u);
       c.save(); c.globalAlpha = cl(u * 3) * (1 - seg(v, 2.75, 2.98)); c.translate(880, 190); c.scale(sc, sc);
       LFA.label(c, '32 COUNTRIES.', 0, -46, 82, { glow: 'rgba(255,120,40,.5)' }); LFA.label(c, '1 SURVIVOR.', 0, 46, 82, { fill: '#FFD21A', glow: 'rgba(255,120,40,.5)' }); c.restore(); }
-    LFA.board(c, CARD, OUTV, v);
+    LFA.board(c, CARD, OUTV, v, { alpha: 1 - .78 * boardCover(v) });
     if (v >= PICK1 && v < PICK1 + .14) { c.fillStyle = `rgba(255,240,220,${.6 * (1 - (v - PICK1) / .14)})`; c.fillRect(0, 0, 1920, 1080); }
   }
   // ================= PICK YOUR COUNTRY! (all 32, rows on basalt steps, alive) =================
@@ -202,5 +210,5 @@ window.LIFTS = (() => {
   }
   function draw(c, v, s = 1) { if (v >= PICK0 && v < PICK1) drawPick(c, v, s); else drawGame(c, v, s); }
   function meta() { return { end: DUR, outs: OUTV, shots: SHOTS.map(x => ({ t: x.v0, d: x.v1 + x.tout - x.v0, z: x.z })), pick: [PICK0, PICK1] }; }
-  return { setData, draw, cam, bs, meta, gOf, vOf, CARD, get DUR() { return DUR; } };
+  return { setData, draw, cam, bs, meta, underBoard, boardCover, gOf, vOf, CARD, get DUR() { return DUR; } };
 })();
