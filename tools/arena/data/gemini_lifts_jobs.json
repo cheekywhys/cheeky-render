@@ -1,0 +1,36 @@
+{
+ "pieces": [
+  {
+   "name": "KE_nonono_a",
+   "voice": "Fenrir",
+   "style": "terrified, trembling, backing away from a ledge, quick nervous breaths between the words",
+   "say": "No, no, no, no...",
+   "check": "No, no, no, no...",
+   "soft": [
+    "no"
+   ]
+  },
+  {
+   "name": "KE_nonono_b",
+   "voice": "Fenrir",
+   "style": "scared and whiny, voice shaking, pleading",
+   "say": "No, no, no...",
+   "check": "No, no, no...",
+   "soft": [
+    "no"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "KE_nonono_a",
+    "KE_nonono_b"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

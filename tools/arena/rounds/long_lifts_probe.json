@@ -1,12 +1,13 @@
 {
-  "_": "long_lifts_probe — game time (the video adds the 5 s PICK YOUR COUNTRY card at 3 s: video = game for g < 3, game + 5 after). Phases put the platforms; the plan says only who jumps when and where — the hazards decide the rest (lifts_physics.mjs).",
+  "_": "long_lifts_probe fix1 — 4 columns (1 up, 2 down, 3 up, 4 down). Game time (the video adds the 5 s PICK card at 3 s). Column 4: the shore is in reach, nobody waits there except the scuffle (MX + KR land on one platform together). The plan says who jumps when and where; the hazards decide the rest (lifts_physics.mjs).",
   "world": "volcano", "outDir": "out/long_lifts_probe/physics", "fps": 60, "dur": 26.6, "r": 44,
-  "phase": [33.7, -192.8, 446.6],
+  "phase": [33.7, -192.8, 446.6, 69.8],
   "cracked": ["0:1"],
   "splash": [{ "col": 0, "t": 8.75 }],
+  "scuffle": [{ "plat": "3:-4", "ids": ["MX", "KR"] }],
   "queue": ["MX", "SE", "KE", "PT", "KR", "JP", "BR", "CH", "CA", "IN", "TR", "EG", "ZA", "JM", "GR", "GB", "FR", "ES", "DE", "US", "CN", "AR", "NP", "SA", "VN", "UA", "BT", "MA", "PH", "NG", "MN", "LK"],
   "jumps": [
-    { "id": "MX", "t": 0.40, "to": 0, "plat": "0:0", "off": -76, "T": 0.75 },
+    { "id": "MX", "t": 0.40, "to": 0, "plat": "0:0", "off": -80, "T": 0.75 },
     { "id": "MX", "t": 3.30, "to": 1, "plat": "1:0", "off": 0 },
     { "id": "SE", "t": 3.40, "to": 0, "plat": "0:1", "off": 4 },
     { "id": "KE", "t": 4.15, "to": 0, "plat": "0:0", "off": -8 },
@@ -15,15 +16,16 @@
     { "id": "PT", "t": 7.00, "to": 0, "plat": "0:2", "off": -10 },
     { "id": "KE", "t": 10.00, "to": 2, "plat": "2:-1", "off": -4 },
     { "id": "KR", "t": 13.00, "to": 0, "plat": "0:2", "off": -6 },
-    { "id": "KR", "t": 18.90, "to": 1, "plat": "1:-3", "off": 0 },
-    { "id": "KR", "t": 20.50, "to": 2, "plat": "2:0", "off": -46 },
-    { "id": "MX", "t": 21.85, "to": "fin" }
+    { "id": "KR", "t": 16.50, "to": 1, "plat": "1:-2", "off": 0 },
+    { "id": "KR", "t": 19.00, "to": 2, "plat": "2:1", "off": 0 },
+    { "id": "MX", "t": 20.60, "to": 3, "plat": "3:-4", "off": 44 },
+    { "id": "KR", "t": 20.64, "to": 3, "plat": "3:-4", "off": -46 },
+    { "id": "MX", "t": 22.00, "to": "fin" }
   ],
   "moves": [
-    { "id": "MX", "t": 1.55, "d": 0.7, "off": -18 },
-    { "id": "MX", "t": 19.4, "d": 0.9, "off": 44 },
-    { "id": "KE", "t": 11.6, "d": 0.8, "off": 28 },
+    { "id": "MX", "t": 1.55, "d": 0.7, "off": -22 },
+    { "id": "KE", "t": 11.6, "d": 0.8, "off": 30 },
     { "id": "KE", "t": 13.3, "d": 0.6, "off": 2 }
   ],
-  "shoves": [{ "id": "MX", "t": 21.45, "v": -290 }]
+  "shoves": [{ "id": "KR", "t": 21.45, "v": 160 }, { "id": "MX", "t": 21.75, "v": -300 }]
 }

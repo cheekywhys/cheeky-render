@@ -1,5 +1,5 @@
 // tools/arena/scene_lifts_probe.js — long_lifts_probe (30–60 s probe of «ЛИФТЫ НАД ПРОПАСТЬЮ»): video time v ↔ game time g
-// (the PICK YOUR COUNTRY card 3–8 s is an insert: the game waits under it), camera = a still wide shot + steps on the events,
+// (the PICK YOUR COUNTRY card 3–8 s is an insert: the game waits under it), camera = a close follow of the hero (fix1) + steps on the events,
 // emotions from the physics events (positions.json — the physics is never run here), the card, captions and the board.
 window.LIFTS = (() => {
   const { ease, cl, lerp, INK } = ART, { hash, TAU } = FRA, sin = Math.sin, cos = Math.cos, PI = Math.PI, abs = Math.abs;
@@ -20,27 +20,55 @@ window.LIFTS = (() => {
   }
   const evOf = (type, id) => EV.find(e => e.type === type && e.id === id);
 
-  // ================= camera: still wide; a step (0.3–0.45 s) in on every fall / near miss, then back =================
+  // ================= camera (fix1 12.12, card «КАМЕРА»): CLOSE ×1.5 and FOLLOWING the hero; a wide shot only at the start of the game
+  // and briefly between events; a step in (0.35 s) on every fall / near miss and back; zoom ≥ 1. The follow is a precomputed smooth
+  // track (exponential, τ 0.4 s) over the hero schedule HERO — so the camera never jerks, except the event steps and the cuts (0 s, 8 s).
+  const ZF = 1.5, ZW = 1.0, TAU_C = .4, CFPS = 60;
+  let HERO = [], TRACK = [];
+  function heroAt(id, g) { const s = bs(id, g); let x = s[0], y = s[1];
+    if (s[3] === 3 || s[3] === 5) { const o = OUT[id] ?? g, q = bs(id, o); y = lerp(q[1], Math.min(y, 1000), .55); x = lerp(q[0], x, .7); }   // a fall: follow it down only half way
+    return { x, y }; }
+  function target(v) {
+    const g = gOf(v) ?? 0, h = HERO.find(q => v >= q.v0 && v < q.v1) || HERO[HERO.length - 1];
+    if (h.wide) return { x: h.x ?? 960, y: h.y ?? 540, z: h.z ?? ZW };
+    const ps = h.ids.map(id => heroAt(id, g)), x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+    return { x: x + (h.dx ?? 90), y: y - 40 + (h.dy ?? 0), z: h.z ?? ZF }; }
   function buildShots() {
     const S = [], at = (id, g, dx = 0, dy = 0) => { const s = bs(id, g); return { x: s[0] + dx, y: s[1] + dy }; };
     const step = (v0, tin, hold, tout, f, z) => S.push({ v0, tin, v1: v0 + tin + hold, tout, f, z });
-    // 1) MX «just made it» (the hook)
-    { const g1 = LAND.MX[0].t, p = at('MX', g1); step(g1 - .3, .35, 1.2, .45, () => ({ x: p.x + 30, y: p.y + 10 }), 1.5); }
-    // 2) every fall: in on the ball, follow it down a little, back
+    const V = vOf, fin = evOf('finish', 'MX').t;
+    // the hero schedule (video time): who the camera follows
+    HERO = [
+      { v0: 0, v1: PICK0, ids: ['MX'], z: 1.55, dx: 120, cut: 1 },                                   // the hook: MX big from the first frame
+      { v0: PICK1, v1: PICK1 + .9, wide: 1, cut: 1 },                                                   // the game starts: the whole abyss
+      { v0: PICK1 + .9, v1: V(PLOP.SE.t) - .2, ids: ['SE'], dx: 60 },                                   // SE: the cracked glass
+      { v0: V(PLOP.SE.t) - .2, v1: V(PLOP.SE.t) + .7, wide: 1, z: 1.15, x: 760, y: 560 },               // a breath between events
+      { v0: V(PLOP.SE.t) + .7, v1: V(PLOP.PT.t) + .1, ids: ['PT'], dx: 70 },                            // PT: the lava jet
+      { v0: V(PLOP.PT.t) + .1, v1: V(OUT.KE) + 1.6, ids: ['KE'], dx: -40, dy: 40 },                     // KE: the coward on column 3, tips off
+      { v0: V(OUT.KE) + 1.6, v1: V(OUT.KE) + 2.4, wide: 1, z: 1.15, x: 1060, y: 560 },
+      { v0: V(OUT.KE) + 2.4, v1: V(fin) + .3, ids: ['MX', 'KR'], dx: 60, z: 1.45 },                     // the scuffle on column 4
+      { v0: V(fin) + .3, v1: 1e9, ids: ['MX'], dx: -80, z: 1.5 } ];
+    // the smooth track
+    // two exponential stages in a row (τ/2 each): the pan starts and ends softly, no sudden start when the hero changes
+    TRACK = []; let c = null, d = null; const n = Math.ceil(DUR * CFPS) + 2, a = 1 - Math.exp(-2 / CFPS / TAU_C), mv = (p, T) => { p.x += (T.x - p.x) * a; p.y += (T.y - p.y) * a; p.z += (T.z - p.z) * a; };
+    for (let i = 0; i < n; i++) { const v = i / CFPS; if (v >= PICK0 && v < PICK1) { TRACK.push(null); c = d = null; continue; }
+      const T = target(v); if (!c) { c = { ...T }; d = { ...T }; } else { mv(c, T); mv(d, c); } TRACK.push({ ...d }); }
+    // event steps: in on the hook landing, every fall and the finish (relative: ×1.15 on top of the follow)
+    { const g1 = LAND.MX[0].t, p = at('MX', g1); step(g1 - .3, .35, 1.0, .45, () => ({ x: p.x + 40, y: p.y - 10 }), 1.18); }
     for (const id of Object.keys(OUT)) { const g0 = OUT[id], v0 = vOf(g0), how = HOW[id];
-      const lead = how === 'lava' ? 1.0 : how === 'tip' ? .8 : .35;   // the lava warning / the tipping are part of the event: step in before
-      const p = at(id, g0 - (how === 'lava' ? .3 : 0)), z = how === 'tip' || how === 'pushed' ? 1.45 : 1.35;
-      step(v0 - lead, .35, lead + 1.15, .5, v => { const g = gOf(v) ?? g0; const q = at(id, Math.min(g, g0 + .9)); return { x: lerp(p.x, q.x, .5), y: lerp(p.y, q.y, .55) + (how === 'lava' ? 60 : 0) }; }, z); }
-    // 3) the finish: MX lands on the far ledge
-    { const g1 = evOf('finish', 'MX').t, p = at('MX', g1); step(vOf(g1) - .35, .4, 2.0, .6, () => ({ x: p.x - 120, y: p.y - 20 }), 1.4); }
+      const lead = how === 'lava' ? .8 : how === 'tip' ? .6 : .3, p = at(id, g0 - (how === 'lava' ? .3 : 0));
+      step(v0 - lead, .35, lead + .9, .5, v => { const g = gOf(v) ?? g0; const q = at(id, Math.min(g, g0 + .8)); return { x: lerp(p.x, q.x, .5), y: lerp(p.y, q.y, .5) - 20 }; }, 1.15); }
+    { const p = at('MX', fin); step(vOf(fin) - .3, .35, 1.4, .6, () => ({ x: p.x - 60, y: p.y - 30 }), 1.12); }
     SHOTS = S.sort((a, b) => a.v0 - b.v0);
     BUMPS = [...Object.keys(OUT).map(id => vOf(OUT[id])), ...Object.values(PLOP).map(e => vOf(e.t))];
   }
   function cam(v) {
-    let c = { x: 960, y: 540, z: 1 };
+    const f = cl(v * CFPS, 0, TRACK.length - 1), i0 = Math.floor(f), A = TRACK[i0] || TRACK[i0 + 1] || { x: 960, y: 540, z: 1 }, B = TRACK[i0 + 1] || A, u = f - i0;
+    let c = { x: lerp(A.x, B.x, u), y: lerp(A.y, B.y, u), z: lerp(A.z, B.z, u) };
     for (const s of SHOTS) { if (v < s.v0 || v > s.v1 + s.tout) continue; const k = v < s.v0 + s.tin ? eo(seg(v, s.v0, s.v0 + s.tin)) : v <= s.v1 ? 1 : 1 - eio(seg(v, s.v1, s.v1 + s.tout));
-      const f = s.f(v); c = { x: lerp(c.x, f.x, k), y: lerp(c.y, f.y, k), z: lerp(c.z, s.z, k) }; }
-    let sx = 0, sy = 0; for (const tb of BUMPS) { const u = v - tb; if (u < 0 || u > .3) continue; const k = (1 - u / .3) * 7; sx += k * sin(u * 150); sy += k * cos(u * 120); }
+      const p = s.f(v); c = { x: lerp(c.x, p.x, .6 * k), y: lerp(c.y, p.y, .6 * k), z: c.z * lerp(1, s.z, k) }; }
+    c.z = Math.min(c.z, 1.85);
+    let sx = 0, sy = 0; for (const tb of BUMPS) { const u2 = v - tb; if (u2 < 0 || u2 > .3) continue; const k = (1 - u2 / .3) * 7; sx += k * sin(u2 * 150); sy += k * cos(u2 * 120); }
     return { ...c, sx, sy };
   }
   const camSet = (c, s, k) => { const z = Math.max(1, k.z), hw = 960 / z, hh = 540 / z, cx = cl(k.x, hw, 1920 - hw), cy = cl(k.y, hh, 1080 - hh);
@@ -51,6 +79,7 @@ window.LIFTS = (() => {
     if (kind === 'flail') for (const sd of [-1, 1]) g(sd * .8 * rr, -.1 * rr, sd * (1.15 + .1 * sin(t * 11 + sd)) * rr, (-.75 + .15 * sin(t * 15 + sd * 2)) * rr, .34 * rr, sd * .4 + sin(t * 13 + sd) * .5, 'open');
     else if (kind === 'up') { g(.9 * rr, 0, 1.1 * rr, -.95 * rr, s, -.2, 'open'); g(-.9 * rr, 0, -1.1 * rr, -.95 * rr, s, .2, 'open'); }
     else if (kind === 'cheer') { const w = sin(t * 12) * .2; g(.9 * rr, 0, 1.15 * rr, (-1 + w) * rr, s, -.2, 'fist'); g(-.9 * rr, 0, -1.15 * rr, (-1 - w) * rr, s, .2, 'fist'); }
+    else if (kind === 'pushR') { g(.9 * rr, -.05 * rr, 1.45 * rr, -.15 * rr, s * 1.1, -1.4, 'open'); g(.9 * rr, .3 * rr, 1.4 * rr, .28 * rr, s * 1.1, -1.5, 'open'); }
     else if (kind === 'pushL') { g(-.9 * rr, -.05 * rr, -1.45 * rr, -.15 * rr, s * 1.1, 1.4, 'open'); g(-.9 * rr, .3 * rr, -1.4 * rr, .28 * rr, s * 1.1, 1.5, 'open'); }
     else if (kind === 'wave') { const w = sin(t * 9) * .25; g(.9 * rr, .05 * rr, 1.25 * rr, -.6 * rr, s, -.4 + w, 'open'); }
     else if (kind === 'balance') { const w = sin(t * 9) * .3; g(.85 * rr, 0, 1.4 * rr, (-.2 + w) * rr, s, -.2, 'open'); g(-.85 * rr, 0, -1.4 * rr, (-.2 - w) * rr, s, .2, 'open'); }
@@ -89,7 +118,15 @@ window.LIFTS = (() => {
     if (id === 'SE' && LAND.SE) { const L0 = LAND.SE[0].t; if (g >= L0 + .25 && g < OUT.SE) { o.mouth = 'ohP'; o.brow = 'up'; o.wide = seg(g, L0 + .25, L0 + .45); o.look = [0, 1]; o.lid = 0; o.fear = .4; } }
     if (id === 'PT' && LAND.PT) { const sp = P.splash[0].t; if (g >= sp && g < OUT.PT) { const k = seg(g, sp, sp + .3); o.mouth = g < sp + .35 ? 'ohP' : 'gaspP'; o.brow = 'up'; o.wide = k; o.fear = .6 * k; o.lid = 0; o.look = [.2, 1]; o.jit = [2.5 * k * sin(g * 70), 0]; } }
     if (id === 'KE' && LAND.KE && LAND.KE[2]) { const L2 = LAND.KE[2].t; if (g >= L2 + .3 && g < OUT.KE) { const k = seg(g, L2 + .3, L2 + 1.2); o.mouth = 'biteT'; o.mouthK = .8 + .2 * sin(g * 40); o.brow = 'worried'; o.fear = .75 * k; o.lid = 0; o.wide = .4; o.look = [.9, .9]; o.jit = [3 * k * sin(g * 85), 1.5 * k * cos(g * 70)]; o.sweat = 1; o.arms = 'hug'; } }
-    if (id === 'KR' && LAND.KR && LAND.KR[2]) { const L2 = LAND.KR[2].t; if (g >= L2 && g < OUT.KR) { o.mouth = 'smugP'; o.brow = 'sly'; o.look = [1, 0]; o.lid = .35; } }
+    if (id === 'KR' && LAND.KR && LAND.KR[2]) { const L2 = LAND.KR[2].t, L3 = LAND.KR[3] ? LAND.KR[3].t : OUT.KR; if (g >= L2 && g < Math.min(L3 - .75, OUT.KR)) { o.mouth = 'smugP'; o.brow = 'sly'; o.look = [1, 0]; o.lid = .35; } }
+    // ---- the scuffle on column 4 (fix1): both jump almost together, land on one platform, KR shoves first (MX slides, balances),
+    // MX shoves back — KR goes over the edge — and MX jumps to the shore at once (joy). All of it is the physics (shoves in the round plan).
+    { const sc = P.scuffle && P.scuffle[0], shK = EV.find(e => e.type === 'shove' && e.id === 'KR'), shM = EV.find(e => e.type === 'shove' && e.id === 'MX');
+      if (sc && shK && shM && sc.ids.includes(id)) { const jM = JUMPS.find(e => e.id === 'MX' && e.to === sc.plat), other = id === 'MX' ? 'KR' : 'MX', q = bs(other, g);
+        if (jM && g >= jM.t && g < shK.t) { o.look = [cl((q[0] - st[0]) / 120, -1, 1), 0]; o.lid = 0; if (st[3] === 1) { o.mouth = 'clenchP'; o.brow = 'angry'; } else { o.mouth = 'gaspP'; o.brow = 'angry'; o.wide = .5; } }
+        if (id === 'KR' && g >= shK.t - .12 && g < shM.t) { o.mouth = 'clenchP'; o.brow = 'angry'; o.anger = .5; o.lid = 0; o.look = [1, 0]; o.arms = g < shK.t + .3 ? 'pushR' : null; }
+        if (id === 'MX' && g >= shK.t && g < shM.t - .2) { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.lid = 0; o.arms = 'balance'; o.tilt = .25 * sin((g - shK.t) * 18); o.look = [-.8, 0]; }
+        if (id === 'KR' && g >= shM.t && st[3] === 2) { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.fear = .6; o.lid = 0; o.arms = 'balance'; o.look = [-1, .3]; } } }
     if (st[3] === 3) { const u = g - OUT[id], how = HOW[id];
       if (how === 'crack' && u < .22) { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.lid = 0; o.look = [-.2, -.1]; }   // the cartoon «uh-oh» before the drop
       else { o.mouth = FALLM[id] || 'yellT'; o.brow = 'worried'; o.wide = 1; o.lid = 0; o.fear = .6; o.look = [0, -1]; o.arms = 'flail'; }
@@ -115,7 +152,7 @@ window.LIFTS = (() => {
 
   // ================= the game frame =================
   function drawGame(c, v, s) {
-    const g = gOf(v), k = cam(v); camSet(c, s, k);
+    const g = gOf(v), k = window.CAM_FIX || cam(v); camSet(c, s, k);   // CAM_FIX: a fixed camera for review stills only (lifts_closeup.mjs)
     LFA.bg(c, P.world);
     LFA.rails(c, R, g);
     const spl = C.splashes(R, g);

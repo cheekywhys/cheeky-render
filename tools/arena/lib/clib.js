@@ -3,7 +3,7 @@
 // + THEMES (which outfit set a video wears: national, winter, football, historical …). A drawn country stays forever;
 // new outfits are added with CLIB.wear(id, theme, fn). Load order: d2/art.js, d2/fr_art.js, d2/fu_art.js, d2/fu_face.js,
 // then this file, then lib/flags_*.js and lib/<theme>_*.js, then arena_art.js.
-//   CLIB.add(id, { name, code, flag, asp, ballw, mouth, brow, mouthY, r, halo })   — base (flag registered into FUA.FLAG)
+//   CLIB.add(id, { name, code, flag, asp, ballw, mouth, brow, mouthY, r, halo, face:[dx,dy] })   — base (flag registered into FUA.FLAG)
 //   CLIB.wear(id, theme, t => ({ under:[], over:[], props:[] }))                 — one outfit of the wardrobe
 //   CLIB.outfit(id, t, theme?) → { under, over, props, mouth, brow, mouthY }       — what a scene draws (falls back to 'national')
 window.CLIB = (() => {
@@ -15,6 +15,7 @@ window.CLIB = (() => {
     base[id] = Object.assign(base[id] || {}, o);
     if (o.name) NAME[id] = o.name; if (o.code) CODE[id] = o.code;
     if (o.flag) FUA.FLAG[id] = o.flag; if (o.asp) FUA.ASP[id] = o.asp; if (o.ballw) FUA.BALLW[id] = o.ballw;
+    if (o.face) (FUA.FACEOFF = FUA.FACEOFF || {})[id] = o.face;   // 12.12: face moved off the flag's emblem ([dx, dy]·r, d2/fu_face.js)
   }
   function wear(id, th, fn) { (ward[id] = ward[id] || {})[th] = fn; }
   function outfit(id, t, th = theme) {

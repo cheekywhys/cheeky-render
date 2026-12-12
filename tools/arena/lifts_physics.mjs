@@ -13,7 +13,7 @@ const W = C.W_(cfg), r = cfg.r, FPS = cfg.fps || 60, DT = 1 / 240, DUR = cfg.dur
 const GF = 560, FRIC = 420, JT = .72;                       // fall gravity px/s², friction on the glass px/s², jump time s
 const R = { world: cfg.world, phase: cfg.phase, cracked: cfg.cracked, splash: cfg.splash, breaks: {} };
 const L = W.ledgeL, RR = W.ledgeR, ids = cfg.queue, events = [], ev = (t, type, o = {}) => events.push({ t: +t.toFixed(3), type, ...o });
-const slotX = j => L.edge - r - 6 - j * (2 * r + 4), finX = j => RR.edge + r + 26 + j * (2 * r + 8);
+const slotX = j => L.edge - r - 2 - j * (2 * r + 4), finX = j => RR.edge + r + 4 + j * (2 * r + 8);   // the jumps ledge→1 and 4→shore ≈ one column step
 // --- ball state
 const B = {}; ids.forEach((id, j) => B[id] = { id, st: 0, slot: j, x: slotX(j), y: L.stand - r, rot: 0, sx: 1, sy: 1, plat: null, off: 0, v: 0, vx: 0, vy: 0, spin: 0, landT: -9, hop: null });
 const jumps = [...cfg.jumps].sort((a, b) => a.t - b.t), moves = cfg.moves || [], shoves = cfg.shoves || [];
@@ -92,7 +92,7 @@ for (let step = 0; tt <= DUR + 1e-9; step++, tt = step * DT) {
   if (t >= nextRec / FPS - 1e-9 && nextRec <= NF) { frames.push(ids.map(id => { const b = B[id]; return [+b.x.toFixed(1), +b.y.toFixed(1), +b.rot.toFixed(3), b.st, +b.sx.toFixed(3), +b.sy.toFixed(3), b.plat]; })); nextRec++; }
 }
 mkdirSync(cfg.outDir, { recursive: true });
-const out = { world: cfg.world, fps: FPS, dur: DUR, r, ids, phase: cfg.phase, cracked: cfg.cracked, splash: cfg.splash, breaks: R.breaks, events, frames };
+const out = { world: cfg.world, fps: FPS, dur: DUR, r, ids, phase: cfg.phase, cracked: cfg.cracked, splash: cfg.splash, scuffle: cfg.scuffle || [], breaks: R.breaks, events, frames };
 writeFileSync(join(cfg.outDir, 'positions.json'), JSON.stringify(out));
 for (const e of events) if (e.type !== 'hit' || e.v > 30) console.log(e.t.toFixed(2).padStart(6), e.type.padEnd(7), JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => k !== 't' && k !== 'type'))));
 console.log('frames', frames.length, '→', join(cfg.outDir, 'positions.json'));

@@ -9,6 +9,10 @@ on:
       budget_alt:
         description: 'max requests to each fallback model'
         required: true
+      jobs:
+        description: 'jobs file (default: the fusion one)'
+        required: false
+        default: 'tools/arena/data/gemini_fusion_jobs.json'
 
 jobs:
   gemini:
@@ -24,6 +28,7 @@ jobs:
       - name: voices
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JOBS: ${{ inputs.jobs }}
         run: python tools/cloud/gemini_fusion.py "${{ inputs.budget_main }}" "${{ inputs.budget_alt }}"
       - uses: actions/upload-artifact@v4
         if: always()

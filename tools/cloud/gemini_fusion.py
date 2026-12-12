@@ -10,7 +10,7 @@ OUT = pathlib.Path('out/gemf'); (OUT / 'raw').mkdir(parents=True, exist_ok=True)
 API = 'https://generativelanguage.googleapis.com/v1beta'
 KEY = os.environ.get('GEMINI_API_KEY', '').strip().lstrip('﻿')
 MAIN = 'gemini-3.8-flash-tts'; ALTS = ['gemini-3.1-flash-tts', 'gemini-2.5-flash-tts']
-SPEC = json.loads(pathlib.Path('tools/arena/data/gemini_fusion_jobs.json').read_text(encoding='utf-8'))
+SPEC = json.loads(pathlib.Path(os.environ.get('JOBS') or 'tools/arena/data/gemini_fusion_jobs.json').read_text(encoding='utf-8'))   # env JOBS (12.12, lifts): another jobs file; default = fusion
 PIECES = {p['name']: p for p in SPEC['pieces']}          # name → {name, voice, style, say, check, soft[]}
 COMMON = set(SPEC.get('common', []))
 LOG = {'requests': {}, 'items': [], 'pieces': {}, 'abort': None}

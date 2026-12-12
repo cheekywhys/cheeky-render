@@ -13,18 +13,18 @@
       ledgeL: { x0: 0, edge: Math.round(372 * S), stand: 676, back: Math.round(705 * S), front: Math.round(725 * S) },
       ledgeR: { x1: 1920, edge: Math.round(1670 * S), stand: 676, back: Math.round(707 * S), front: Math.round(722 * S) },
       lava: 1012,                     // world y of the lava surface at the bottom of the frame (a fall ends here: «plop»)
-      cols: 3, speed: 38, gap: 270,   // columns, platform speed px/s, vertical spacing of the platforms px
-      dirs: [-1, 1, -1],              // −1 = up, +1 = down (neighbours opposite)
-      plat: { kind: 'glass', w: 180, h: 26 },
+      cols: 4, speed: 38, gap: 270,   // columns (4 in EVERY world, card 12.12), platform speed px/s, vertical spacing px
+      dirs: [-1, 1, -1, 1],           // −1 = up, +1 = down (neighbours opposite)
+      plat: { kind: 'glass', w: 190, h: 32 },   // a thick slab for 2 balls (r 44)
       special: 'cracked',             // platform special: cracked glass breaks 0.5 s after a landing
       threat: { kind: 'lava', warn: .7, hit: .8, top: 690, half: 110 },   // lava splash from below: bubbles .7 s, the jet fills y ≥ top for .8 s
       tint: [255, 120, 40], particles: 'embers' },
-    jungle: { bg: 'notes/bg/bg_jungle.png', round: [16, 8], ledgeL: null, ledgeR: null, cols: 4, speed: 52, gap: 260, dirs: [-1, 1, -1, 1],
-      plat: { kind: 'stone', w: 150, h: 26 }, special: null, threat: { kind: 'parrots', warn: .8, band: 'any' }, tint: [120, 220, 120], particles: 'leaves' },
-    ice: { bg: 'notes/bg/bg_ice.png', round: [8, 3], ledgeL: null, ledgeR: null, cols: 4, speed: 52, gap: 260, dirs: [1, -1, 1, -1],
-      plat: { kind: 'ice', w: 150, h: 24 }, special: 'slippery', threat: { kind: 'icicles', warn: .7, band: 'top' }, tint: [150, 210, 255], particles: 'snow' },
-    space: { bg: 'notes/bg/bg_space.png', round: [3, 1], ledgeL: null, ledgeR: null, cols: 5, speed: [40, 60, 48, 66, 44], gap: 260, dirs: [-1, 1, -1, 1, -1],
-      plat: { kind: 'glow', w: 150, h: 20 }, special: null, threat: { kind: 'blackhole', warn: .8, band: 'any' }, tint: [170, 140, 255], particles: 'stardust' } };
+    jungle: { bg: 'notes/bg/bg_jungle.png', round: [16, 8], ledgeL: null, ledgeR: null, cols: 4, speed: 52, gap: 270, dirs: [-1, 1, -1, 1],
+      plat: { kind: 'stone', w: 190, h: 32 }, special: null, threat: { kind: 'parrots', warn: .8, band: 'any' }, tint: [120, 220, 120], particles: 'leaves' },
+    ice: { bg: 'notes/bg/bg_ice.png', round: [8, 3], ledgeL: null, ledgeR: null, cols: 4, speed: 64, gap: 270, dirs: [-1, 1, -1, 1],
+      plat: { kind: 'ice', w: 190, h: 32 }, special: 'slippery', threat: { kind: 'icicles', warn: .7, band: 'top' }, tint: [150, 210, 255], particles: 'snow' },
+    space: { bg: 'notes/bg/bg_space.png', round: [3, 1], ledgeL: null, ledgeR: null, cols: 4, speed: [44, 70, 52, 78], gap: 270, dirs: [-1, 1, -1, 1],
+      plat: { kind: 'glow', w: 190, h: 32 }, special: null, threat: { kind: 'blackhole', warn: .8, band: 'any' }, tint: [170, 140, 255], particles: 'stardust' } };
   // the columns sit evenly over the abyss between the two ledge corners
   for (const w of Object.values(W)) if (w.ledgeL && w.ledgeR) { const a = w.ledgeL.edge, b = w.ledgeR.edge; w.colX = Array.from({ length: w.cols }, (_, k) => Math.round(a + (b - a) * (k + 1) / (w.cols + 1))); }
   G.LIFTS_WORLDS = W;

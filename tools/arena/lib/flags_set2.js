@@ -76,7 +76,8 @@
     GB(c, x, y, w, h) { unionJack(c, x, y, w, h); },
     ES(c, x, y, w, h, o = {}) { c.fillStyle = '#AA151B'; c.fillRect(x, y, w, h); c.fillStyle = '#F1BF00'; c.fillRect(x, y + h / 4, w, h / 2);
       esArms(c, x + w * (o.ball ? .4 : 1 / 3), y + h / 2, h * (o.ball ? .4 : .42)); },
-    PT(c, x, y, w, h, o = {}) { c.fillStyle = '#046A38'; c.fillRect(x, y, w * .4, h); c.fillStyle = '#DA291C'; c.fillRect(x + w * .4, y, w * .6 + 1, h); ptArms(c, x + w * .4, y + h / 2, h * (o.ball ? .48 : .5)); },
+    // 12.12 (lifts fix1): on a BALL the border + arms move left by .36 r (arms a bit smaller) and the face (CLIB face offset) moves right onto the red field — the arms read whole
+    PT(c, x, y, w, h, o = {}) { const dx = o.ball ? -h * .18 : 0; c.fillStyle = '#046A38'; c.fillRect(x, y, w * .4 + dx, h); c.fillStyle = '#DA291C'; c.fillRect(x + w * .4 + dx, y, w * .6 - dx + 1, h); ptArms(c, x + w * .4 + dx, y + h / 2, h * (o.ball ? .4 : .5)); },
     MA(c, x, y, w, h) { c.fillStyle = '#C1272D'; c.fillRect(x, y, w, h); const cx = x + w / 2, cy = y + h / 2, R = h * .33;
       c.strokeStyle = '#006233'; c.lineWidth = h * .045; c.lineJoin = 'miter'; c.beginPath();
       for (let i = 0; i <= 5; i++) { const a = -PI / 2 + i * 2 * TAU / 5; c[i ? 'lineTo' : 'moveTo'](cx + cos(a) * R, cy + sin(a) * R); } c.closePath(); c.stroke(); },
@@ -99,6 +100,7 @@
     PT: ['PT', 1.5, 1.25, 'PORTUGAL', 'POR', 'wobble', 'worried'], MA: ['MA', 1.5, 1.05, 'MOROCCO', 'MAR', 'lickP', 'sly'] };
   for (const [id, [f, asp, ballw, name, code, mouth, brow]] of Object.entries(B))
     CLIB.add(id, Object.assign({ name, code, mouth, brow, set: 2 }, f ? { flag: NEW[f] } : {}, asp ? { asp } : {}, ballw ? { ballw } : {}));
+  CLIB.add('PT', { face: [.34, .04] });   // 12.12: the face right, onto the red field, off the arms (d2/fu_face.js faceOff)
   // the Australian canton now uses the exact Union Jack too
   CLIB.U.unionJack = unionJack; CLIB.U.unionJackOld = CLIB.U.unionJackOld || null;
   const au = FUA.FLAG.AU; FUA.FLAG.AU = (c, x, y, w, h, o) => { au(c, x, y, w, h, o); unionJack(c, x, y, w / 2, h / 2); };

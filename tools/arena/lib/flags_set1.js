@@ -58,7 +58,10 @@
     c.restore();
   }
   const NEWF = {
-    BR(c, x, y, w, h) { c.fillStyle = '#009C3B'; c.fillRect(x, y, w, h);
+    // 12.12 (lifts fix1): on a BALL the whole flag is drawn smaller with the globe up-right (face on the yellow-green part, the globe with its stars
+    // and band fully seen — the stars under the mouth read as teeth); CLIB face offset BR below. The plain flag (boards) is unchanged.
+    BR(c, x, y, w, h, o = {}) { if (o.ball) { c.fillStyle = '#009C3B'; c.fillRect(x, y, w, h); const r = h / 2, s = .72; return NEWF.BR(c, x + w / 2 + .44 * r - w * s / 2, y + r - .4 * r - h * s / 2, w * s, h * s); }
+      c.fillStyle = '#009C3B'; c.fillRect(x, y, w, h);
       c.fillStyle = '#FFDF00'; c.beginPath(); c.moveTo(x + w * .085, y + h / 2); c.lineTo(x + w / 2, y + h * .12); c.lineTo(x + w * .915, y + h / 2); c.lineTo(x + w / 2, y + h * .88); c.closePath(); c.fill();
       const R = h * .25, cx = x + w / 2, cy = y + h / 2; c.fillStyle = '#002776'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
       c.save(); c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.clip(); c.strokeStyle = '#FFFFFF'; c.lineWidth = R * .2; c.beginPath(); c.arc(cx - R * .5, cy + R * 2.2, R * 2.45, -PI * .62, -PI * .22); c.stroke();
@@ -95,5 +98,6 @@
     JM: [2, 1.15, 'JAMAICA', 'JAM', 'grinT', 'up'] };
   for (const [id, [asp, ballw, name, code, mouth, brow, mouthY]] of Object.entries(B))
     CLIB.add(id, Object.assign({ name, code, mouth, brow, set: 1 }, NEWF[id] ? { flag: NEWF[id] } : {}, asp ? { asp } : {}, ballw ? { ballw } : {}, mouthY ? { mouthY } : {}));
+  CLIB.add('BR', { face: [-.24, .24] });   // 12.12: the face down-left, off the globe (d2/fu_face.js faceOff)
   Object.assign(CLIB.U, { unionJack, sunOfMay, starN, egEagle });
 })();

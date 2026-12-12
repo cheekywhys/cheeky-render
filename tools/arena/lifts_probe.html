@@ -17,7 +17,7 @@
     const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
     const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
     window.setData = pos => { LIFTS.setData(pos); return LIFTS.DUR; };
-    window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); window.LIFTS_FACES = []; const t0 = performance.now(); LIFTS.draw(c, o.t, w / 1920);
+    window.shot = o => { const w = o.w || 1920; size(w); window.CAM_FIX = o.cam || null; c.setTransform(1, 0, 0, 1, 0, 0); window.LIFTS_FACES = []; const t0 = performance.now(); LIFTS.draw(c, o.t, w / 1920);
       const faces = window.LIFTS_FACES; window.LIFTS_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
     window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); LIFTS.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
       return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };

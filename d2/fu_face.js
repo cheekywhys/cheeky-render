@@ -17,7 +17,9 @@ window.FUF = (() => {
     c.save(); c.translate(b.x, b.y - (b.air || 0)); c.rotate(rot); c.scale(sx, sy); c.translate(0, -r);
     if (window.TL && !b.keyMode) TL.ball(c, { id: b.id, r, face: !b.noFace, key: [b.x, b.y - (b.air || 0), r, sx, sy, rot, look[0], look[1], ...(b.jit || [0, 0]), b.lid || 0, b.lidL ?? -1, b.lidR ?? -1, b.mouthK ?? 1, b.mt ?? 0].map(v => +(+v || 0).toFixed(4)).join(',') + (b.mouth || ''),
       mouth: b.noFace ? null : b.mouth || '', eyes: b.noFace ? null : [b.brow || '', b.wide ? 'wide' : '', b.happy ? 'happy' : '', b.dizzy ? 'dizzy' : '', (b.squint || 0) > .3 ? 'squint' : ''].join('|') });
-    if (window.FU_GEO && !b.keyMode) { const m = c.getTransform(), P = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+    // b.faceOff / FUA.FACEOFF[id] (arena library, 12.12): the whole face moved by [dx, dy]·r for flags whose emblem sits under the face (BR, PT); default none
+    const fo = b.faceOff || (window.FUA && FUA.FACEOFF && FUA.FACEOFF[b.id]) || null, fdx = fo ? fo[0] : 0, fdy = fo ? fo[1] : 0;
+    if (window.FU_GEO && !b.keyMode) { const m = c.getTransform(), P = (x, y) => [m.a * (x + fdx * r) + m.c * (y + fdy * r) + m.e, m.b * (x + fdx * r) + m.d * (y + fdy * r) + m.f];
       window.FU_GEO.push({ id: b.id, c: P(0, 0), r: r * Math.hypot(m.a, m.b), face: b.noFace ? [] : [P(-.3 * r, -.12 * r), P(.3 * r, -.12 * r), P(0, .45 * r)] }); }
     for (const pr of b.under || []) pr(c, r, b);
     c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip();
@@ -47,7 +49,7 @@ window.FUF = (() => {
     c.fillStyle = INK; c.beginPath(); c.arc(0, 0, r * 1.035, 0, TAU); c.arc(-.012 * r, -.014 * r, r * .992, 0, TAU, true); c.fill();
     for (const pr of b.mid || []) pr(c, r, b);
     // b.faceX (owner arena fix1): the face turned sideways (eyes + mouth shifted by faceX·r, a little narrower); b.halo: light underlay + thicker lines (dark flags)
-    const fT = (f) => { if (!b.faceX) return f(); c.save(); c.translate(b.faceX * r, 0); c.scale(1 - .25 * Math.abs(b.faceX), 1); f(); c.restore(); };
+    const fT = (f) => { if (!b.faceX && !fo) return f(); c.save(); if (fo) c.translate(fdx * r, fdy * r); if (b.faceX) { c.translate(b.faceX * r, 0); c.scale(1 - .25 * Math.abs(b.faceX), 1); } f(); c.restore(); };
     if (!b.noFace && !b.keyMode) fT(() => eyes(c, r, b, look));
     for (const pr of b.props || []) pr(c, r, b);
     if (b.mouth && !b.noFace && !b.keyMode) fT(() => { if (b.halo) { const x0 = (b.look || [0, 0])[0] * .08 * r, y0 = .36 * r + (b.mouthY || 0) * r + .05 * r; c.fillStyle = 'rgba(255,252,235,.62)'; c.beginPath(); c.ellipse(x0, y0, .33 * r, .19 * r, 0, 0, TAU); c.fill(); } mouth(c, r, b.mouth, b, b.t || 0); });

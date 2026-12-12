@@ -30,40 +30,58 @@ window.LFA = (() => {
       c.restore(); }
   }
 
-  // ---------------- one glass platform ----------------
-  const CRACKS = [[[-.38, -.9], [-.16, -.2], [-.28, .55], [-.1, 1]], [[.05, -1], [.18, -.1], [.42, .3], [.6, 1]], [[-.16, -.2], [.18, -.1]]];
+  // ---------------- one glass platform (fix1 12.12: a THICK see-through slab) ----------------
+  // body: pale blue volume, the lava/background shows through; a bright rim along the top edge; inner refraction streaks;
+  // warm lava light on the lower half and a glow under it. Cracks: thin, faint from afar (1 px, alpha .3), readable close up.
+  const CRACKS = [[[-.38, -1], [-.2, -.35], [-.3, .2], [-.12, .9]], [[.05, -1], [.16, -.3], [.36, .15], [.5, .85]], [[-.2, -.35], [.16, -.3]], [[.16, -.3], [.3, -.7]]];
   function platform(c, p, t, o = {}) {
-    if (p.gone && t - p.breakT > 1.4) return;
-    const { x, y, w, h } = p, fadeLow = 1 - seg(y, 960, 1030), fadeIn = p.tilt ? 1 : 1;
+    if (p.gone && t - p.breakT > 1.6) return;
+    const { x, y, w, h } = p, fadeLow = 1 - seg(y, 960, 1030);
     if (fadeLow <= 0) return;
     if (p.gone) { shards(c, p, t - p.breakT); return; }
-    c.save(); c.translate(x, y + h / 2); c.rotate(p.tilt); c.globalAlpha *= fadeLow * fadeIn;
-    // bracket to the rail (behind the glass)
-    c.fillStyle = '#2A1820'; c.fillRect(-16, -2, 32, h / 2 + 14); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-16, -2, 32, h / 2 + 14);
-    // glass slab: see-through cyan body (the lava behind shows through), a thick bright top face, warm underside, glints
-    const hw = w / 2, hh = h / 2;
-    c.fillStyle = grad(c, 0, -hh, 0, hh, [[0, 'rgba(170,240,255,.38)'], [.5, 'rgba(90,200,235,.26)'], [1, 'rgba(255,160,90,.42)']]);
-    FRA.rrect(c, -hw, -hh, w, h, 6); c.fill();
-    c.fillStyle = grad(c, 0, -hh, 0, -hh + 9, [[0, 'rgba(235,255,255,.95)'], [1, 'rgba(160,235,255,.55)']]); FRA.rrect(c, -hw + 2, -hh + 1, w - 4, 9, 4); c.fill();   // top face
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(200,250,255,.30)';
-    for (let i = 0; i < 3; i++) { const sx = -hw + 26 + i * 52 + 5 * sin(t * .7 + i); c.beginPath(); c.moveTo(sx, -hh + 11); c.lineTo(sx + 16, -hh + 11); c.lineTo(sx + 4, hh - 3); c.lineTo(sx - 12, hh - 3); c.closePath(); c.fill(); }
-    c.strokeStyle = 'rgba(160,240,255,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-hw + 4, hh - 2); c.lineTo(hw - 4, hh - 2); c.stroke(); c.restore();
-    // cracked glass: thin white lines, visible if you look (ENGINE card: not too obvious)
-    if (p.cracked) { const k = o.crackK ?? .55; c.strokeStyle = `rgba(255,255,255,${k})`; c.lineWidth = 1.6; for (const L of CRACKS) { c.beginPath(); L.forEach(([u, v], j) => c[j ? 'lineTo' : 'moveTo'](u * hw, v * hh)); c.stroke(); }
-      if (o.spread > 0) { c.strokeStyle = `rgba(255,255,255,${.9 * o.spread})`; c.lineWidth = 2.2; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3, L = (20 + 40 * hash(i * 3.1)) * o.spread; c.beginPath(); c.moveTo(o.cx || 0, -hh + 3); c.lineTo((o.cx || 0) + cos(a) * L, -hh + 3 + Math.abs(sin(a)) * L * .25); c.stroke(); } } }
-    c.strokeStyle = 'rgba(20,40,60,.9)'; c.lineWidth = 3; FRA.rrect(c, -hw, -hh, w, h, 6); c.stroke();
-    // small iron clips at the ends (the glass is held, not a metal bar)
-    for (const s of [-1, 1]) { c.fillStyle = '#3A2A30'; FRA.rrect(c, s * hw - (s > 0 ? 7 : 0), -hh + 4, 7, h - 8, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+    const hw = w / 2, hh = h / 2, warm = .35 + .65 * seg(y, 500, 980);
+    c.save(); c.translate(x, y + hh); c.rotate(p.tilt); c.globalAlpha *= fadeLow;
+    // bracket to the rail, behind the glass and seen through it
+    c.fillStyle = '#2A1820'; c.fillRect(-14, hh - 2, 28, 16); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-14, hh - 2, 28, 16);   // the bracket under the slab (not inside the glass)
+    const body = new Path2D(), rr = 7; body.moveTo(-hw + rr, -hh); body.arcTo(hw, -hh, hw, hh, rr); body.arcTo(hw, hh, -hw, hh, rr); body.arcTo(-hw, hh, -hw, -hh, rr); body.arcTo(-hw, -hh, hw, -hh, rr); body.closePath();
+    // the volume: light cyan at the top → deeper blue → lava-warm at the bottom (low alpha: the background shows through)
+    c.fillStyle = grad(c, 0, -hh, 0, hh, [[0, 'rgba(150,230,255,.50)'], [.3, 'rgba(70,190,240,.36)'], [.75, 'rgba(40,150,220,.34)'], [1, `rgba(255,${140 - 30 * warm | 0},70,${.30 + .25 * warm})`]]); c.fill(body);
+    c.save(); c.clip(body); c.globalCompositeOperation = 'lighter';
+    // refraction streaks inside the glass (slow drift), a darker inner edge band for thickness
+    c.fillStyle = 'rgba(210,250,255,.10)';
+    for (let i = 0; i < 2; i++) { const sx = -hw + 40 + i * 80 + 6 * sin(t * .6 + i * 1.7); c.beginPath(); c.moveTo(sx, -hh); c.lineTo(sx + 14, -hh); c.lineTo(sx - 4, hh); c.lineTo(sx - 16, hh); c.closePath(); c.fill(); }
+    c.fillStyle = `rgba(255,140,50,${.22 * warm})`; c.fillRect(-hw, hh - 9, w, 9);   // lava light caught in the lower edge
     c.restore();
-    // lava glow under the low platforms
-    const gl = seg(y, 700, 1000); if (gl > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, x, y + h, 0, 110, [[0, `rgba(255,120,30,${.35 * gl})`], [1, 'rgba(255,120,30,0)']]); c.fillRect(x - 120, y - 40, 240, 170); c.restore(); }
+    // the top face (a thin lit strip) + the bright rim highlight along the top edge, brightest at the left third
+    c.fillStyle = 'rgba(190,245,255,.45)'; FRA.rrect(c, -hw + 2, -hh + 1, w - 4, 6, 3); c.fill();
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = grad(c, -hw, 0, hw, 0, [[0, 'rgba(255,255,255,.55)'], [.3, 'rgba(255,255,255,1)'], [.55, 'rgba(230,255,255,.7)'], [1, 'rgba(255,255,255,.45)']]);
+    c.lineWidth = 2.6; c.beginPath(); c.moveTo(-hw + 6, -hh + 1.5); c.lineTo(hw - 6, -hh + 1.5); c.stroke();
+    const gx = -hw * .35 + hw * .12 * sin(t * .5); c.fillStyle = rgrad(c, gx, -hh + 2, 0, 16, [[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(gx - 16, -hh - 10, 32, 22);   // the glint
+    c.strokeStyle = 'rgba(160,235,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-hw + 5, hh - 1.5); c.lineTo(hw - 5, hh - 1.5); c.stroke(); c.restore();
+    // cracks: thin and faint (k .3) — a close-up reads them, the wide shot hardly does; on the break they run out from the foot
+    if (p.cracked) { const k = o.crackK ?? .42; c.save(); c.clip(body); c.strokeStyle = `rgba(255,255,255,${k})`; c.lineWidth = 1;
+      for (const L of CRACKS) { c.beginPath(); L.forEach(([u, v], j) => c[j ? 'lineTo' : 'moveTo'](u * hw, v * hh)); c.stroke(); }
+      if (o.spread > 0) { c.strokeStyle = `rgba(255,255,255,${.95 * o.spread})`; c.lineWidth = 1.6; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, Lr = (18 + 60 * hash(i * 3.1)) * o.spread; c.beginPath(); c.moveTo(o.cx || 0, -hh + 2); c.lineTo((o.cx || 0) + cos(a) * Lr * .6, -hh + 2 + Math.abs(sin(a)) * h * .5 * o.spread); c.lineTo((o.cx || 0) + cos(a) * Lr, -hh + 2 + Math.abs(sin(a + .4)) * h * o.spread); c.stroke(); } }
+      c.restore(); }
+    c.strokeStyle = 'rgba(20,40,60,.85)'; c.lineWidth = 2.5; c.stroke(body);
+    // small iron clips at the ends
+    for (const s of [-1, 1]) { c.fillStyle = '#3A2A30'; FRA.rrect(c, s * hw - (s > 0 ? 7 : 0), -hh + 6, 7, h - 12, 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+    c.restore();
+    // the lava glow under the platform (stronger low down)
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = rgrad(c, x, y + h + 6, 0, 120, [[0, `rgba(255,120,30,${.10 + .32 * warm})`], [1, 'rgba(255,120,30,0)']]); c.fillRect(x - 130, y - 10, 260, 150); c.restore();
   }
-  function shards(c, p, u) {   // the shattered glass: 12 pieces fall and spin, fade
-    c.save(); c.globalAlpha *= 1 - seg(u, .8, 1.4);
-    for (let i = 0; i < 12; i++) { const h1 = hash(i * 2.3 + p.i), h2 = hash(i * 5.7 + p.k), sx = p.x - p.w / 2 + p.w * (i + .5) / 12, vx = (h1 - .5) * 160, vy = -60 - 120 * h2;
-      const px = sx + vx * u, py = p.y + p.h * (h2 - .2) + vy * u + 600 * u * u, a = h1 * TAU + (h1 - .5) * 14 * u, s = 8 + 10 * h2, q = hash(i * 9.1);
-      c.save(); c.translate(px, py); c.rotate(a); c.fillStyle = 'rgba(170,235,255,.6)'; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(-s, -s * (.2 + .5 * q)); c.lineTo(s * (.5 + .5 * h1), -s * .5); c.lineTo(s * .7 * q, s * (.4 + .4 * h2)); c.lineTo(-s * .4, s * .3); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+  function shards(c, p, u) {   // the shattered glass: 16 pieces fall and spin + glitter (white flashes), fade
+    c.save(); c.globalAlpha *= 1 - seg(u, .9, 1.6);
+    for (let i = 0; i < 16; i++) { const h1 = hash(i * 2.3 + p.i), h2 = hash(i * 5.7 + p.k), sx = p.x - p.w / 2 + p.w * (i + .5) / 16, vx = (h1 - .5) * 180, vy = -70 - 130 * h2;
+      const px = sx + vx * u, py = p.y + p.h * (h2 - .2) + vy * u + 600 * u * u, a = h1 * TAU + (h1 - .5) * 14 * u, s = 6 + 10 * h2, q = hash(i * 9.1);
+      c.save(); c.translate(px, py); c.rotate(a); c.fillStyle = 'rgba(170,235,255,.55)'; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(-s, -s * (.2 + .5 * q)); c.lineTo(s * (.5 + .5 * h1), -s * .5); c.lineTo(s * .7 * q, s * (.4 + .4 * h2)); c.lineTo(-s * .4, s * .3); c.closePath(); c.fill(); c.stroke();
+      const fl = Math.max(0, sin(u * 22 + i * 2.1)); if (fl > .6) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,255,255,${(fl - .6) * 2.2})`; const g = s * .9; c.beginPath(); c.moveTo(0, -g); c.lineTo(g * .18, 0); c.lineTo(0, g); c.lineTo(-g * .18, 0); c.closePath(); c.moveTo(-g, 0); c.lineTo(0, g * .18); c.lineTo(g, 0); c.lineTo(0, -g * .18); c.closePath(); c.fill(); }
+      c.restore(); }
+    // fine glitter dust
+    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const h1 = hash(i * 1.9 + p.k * 3), h2 = hash(i * 4.4 + p.i), px = p.x + (h1 - .5) * p.w * (1 + u), py = p.y + h2 * 20 + 300 * u * u - 40 * u * h1, tw = Math.max(0, sin(u * 30 + i));
+      c.fillStyle = `rgba(255,255,240,${.8 * tw})`; c.fillRect(px - 1.5, py - 1.5, 3, 3); }
     c.restore();
   }
 

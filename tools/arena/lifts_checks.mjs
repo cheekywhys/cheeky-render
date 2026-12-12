@@ -6,7 +6,9 @@
 //    Also: every landing on cracked glass breaks it exactly 0.5 s later (same rule for everybody).
 //    --selftest: the same check on a doctored copy (SE kept riding after its glass broke, PT kept riding in the jet) — it MUST find both.
 // 2) FALLS: from «out» to the plop in the lava ≥ 1.2 s (ENGINE card / LONG_RULES 2б).
-// 3) CAMERA (scene meta, tools/arena/lifts_probe.html): zoom ≥ 1.00 always; every step in 0.3–0.5 s.
+// 3) CAMERA (scene meta, tools/arena/lifts_probe.html): zoom ≥ 1.00 always; no jerk (> 40 px/frame at 60 fps) outside the steps; close/wide share.
+// 4) COLUMN 4: shore reach ≥ 90 % of the time; landing → shore jump ≤ 0.6 s (not the scuffle); no fall from it except lava / a shove.
+// 5) BALL R: the ball radius on screen at 1920 — average over the game frames and in the hook.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -44,18 +46,37 @@ if (argv.includes('--selftest')) {   // doctor a copy: the check must catch thes
 // falls
 out.falls = P0.events.filter(e => e.type === 'out').map(e => { const p = P0.events.find(q => q.type === 'plop' && q.id === e.id); return { id: e.id, how: e.how, t: e.t, dur: p ? +(p.t - e.t).toFixed(2) : null }; });
 out.fallRed = out.falls.filter(f => f.dur == null || f.dur < 1.2).map(f => `${f.id} fall ${f.dur} s < 1.2`);
+// column 4 (ENGINE card 12.12): the shore in reach almost always; a ball on column 4 jumps to the shore within 0.6 s of landing
+// (except the scuffle platform: there the shoves decide). Reach = a usable platform (no tilt / sink / break) within ±200 px of the shore top.
+{ const R = { world: P0.world, phase: P0.phase, cracked: P0.cracked, splash: P0.splash, breaks: P0.breaks }, W = globalThis.LIFTS_WORLDS[P0.world], last = W.cols - 1;
+  let ok = 0, n = 0; for (let t = 0; t < P0.dur; t += .05) { n++; if (C.platforms(R, t).some(p => p.k === last && !p.tilt && !p.sink && !p.gone && Math.abs(p.y - W.ledgeR.stand) <= 200)) ok++; }
+  const sc = new Set((P0.scuffle || []).map(q => q.plat)), lands = P0.events.filter(e => e.type === 'land' && String(e.plat).startsWith(last + ':'));
+  out.col4 = { reach: +(ok / n * 100).toFixed(1), dwell: lands.map(e => { const j = P0.events.find(q => q.type === 'jump' && q.id === e.id && q.t > e.t), o = P0.events.find(q => q.type === 'out' && q.id === e.id && q.t > e.t);
+    return { id: e.id, plat: e.plat, scuffle: sc.has(e.plat), d: j ? +(j.t - e.t).toFixed(2) : null, out: o ? o.how : null }; }) };
+  out.col4Red = [...(out.col4.reach < 90 ? [`shore reach ${out.col4.reach} % < 90`] : []), ...out.col4.dwell.filter(q => !q.scuffle && (q.d == null || q.d > .6)).map(q => `${q.id} waits ${q.d} s on ${q.plat}`),
+    ...out.col4.dwell.filter(q => q.out && !['pushed', 'lava'].includes(q.out)).map(q => `${q.id} falls from column 4 (${q.out})`)]; }
 // camera (from the scene)
 { const puppeteer = createRequire(resolve('package.json'))('puppeteer-core');
   const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--allow-file-access-from-files'] });
   const p = await b.newPage(); await p.goto(pathToFileURL(resolve('tools/arena/lifts_probe.html')).href); await p.waitForFunction('window.ready', { timeout: 60000 });
-  const cam = await p.evaluate(q => { window.setData(q); const m = LIFTS.meta(), z = []; for (let i = 0; i < m.end * 30; i++) { const v = i / 30; z.push(v >= m.pick[0] && v < m.pick[1] ? 1 : LIFTS.cam(v).z); } return { z, shots: m.shots }; }, P0);
+  // + the ball radius on screen at 1920 (= r·zoom; game frames only), the close / wide share and the smoothness: the biggest
+  //   frame-to-frame move of the view centre in screen px (60 fps) outside the cuts (0 s, 8 s) and the event steps
+  const cam = await p.evaluate(q => { window.setData(q); const m = LIFTS.meta(), z = [], g = []; let prev = null;
+    for (let i = 0; i < m.end * 60; i++) { const v = i / 60; if (v >= m.pick[0] && v < m.pick[1]) { z.push(1); prev = null; continue; } const k = LIFTS.cam(v); z.push(k.z);
+      const inStep = m.shots.some(s => v >= s.t - .02 && v <= s.t + s.d + .02), e = { v, z: k.z }; if (prev && !inStep) e.mv = Math.hypot(k.x - prev.x, k.y - prev.y) * k.z; g.push(e); prev = k; }
+    return { z, g, shots: m.shots, pick: m.pick }; }, P0);
   await b.close();
   out.camera = { minZ: +Math.min(...cam.z).toFixed(3), maxZ: +Math.max(...cam.z).toFixed(3), shots: cam.shots.length };
-  out.cameraRed = [...(out.camera.minZ < 1 ? [`zoom ${out.camera.minZ} < 1.00`] : [])]; }
+  const G = cam.g, hook = G.filter(q => q.v < cam.pick[0]), mvs = G.filter(q => q.mv != null).map(q => q.mv), avg = a => a.reduce((s, q) => s + P0.r * q.z, 0) / a.length;
+  out.ballR = { avg: +avg(G).toFixed(1), hook: +avg(hook).toFixed(1), hookMin: +Math.min(...hook.map(q => P0.r * q.z)).toFixed(1), close: Math.round(G.filter(q => q.z >= 1.4).length / G.length * 100), wide: Math.round(G.filter(q => q.z < 1.2).length / G.length * 100) };
+  out.camera.maxMove = +Math.max(...mvs).toFixed(1);
+  out.cameraRed = [...(out.camera.minZ < 1 ? [`zoom ${out.camera.minZ} < 1.00`] : []), ...(out.camera.maxMove > 40 ? [`a jerk: ${out.camera.maxMove} px in one frame`] : [])]; }
 const lines = [
   `TRAP_CHECK  ${out.trap.red.length ? 'КРАСНОЕ — ' + out.trap.red.length : 'OK'} (${out.trap.frames} ball-frames in play)${out.trap.red.length ? ': ' + out.trap.red.join('; ') : ''}`,
   ...(out.selftest ? [`SELFTEST    ${out.selftestOK ? 'OK — the check catches a doctored copy: ' : 'КРАСНОЕ — did not catch: '}${out.selftest.red.join('; ')}`] : []),
   `FALLS ≥1.2s ${out.fallRed.length ? 'КРАСНОЕ — ' + out.fallRed.join('; ') : 'OK — ' + out.falls.map(f => `${f.id} ${f.how} ${f.dur} s`).join(', ')}`,
-  `CAMERA      ${out.cameraRed.length ? 'КРАСНОЕ — ' + out.cameraRed.join('; ') : 'OK'} — zoom ${out.camera.minZ}…${out.camera.maxZ}, ${out.camera.shots} steps` ];
+  `CAMERA      ${out.cameraRed.length ? 'КРАСНОЕ — ' + out.cameraRed.join('; ') : 'OK'} — zoom ${out.camera.minZ}…${out.camera.maxZ}, ${out.camera.shots} steps, close (≥1.4) ${out.ballR.close} % / wide (<1.2) ${out.ballR.wide} % of the game, max move ${out.camera.maxMove} px/frame outside steps`,
+  `COLUMN 4    ${out.col4Red.length ? 'КРАСНОЕ — ' + out.col4Red.join('; ') : 'OK'} — shore in reach ${out.col4.reach} % of the time; ${out.col4.dwell.map(q => `${q.id} ${q.d} s${q.scuffle ? ' (scuffle)' : ''}`).join(', ')}`,
+  `BALL R      ${out.ballR.avg} px on screen at 1920 on average (game frames), hook 0–3 s ${out.ballR.hook} px (min ${out.ballR.hookMin})` ];
 console.log(lines.join('\n'));
 if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify(out, null, 1));
