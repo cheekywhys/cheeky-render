@@ -151,6 +151,10 @@ function commit(b, rt) {
   if (b.guestOf) scuffle.push({ plat: b.only[b.col], ids: [b._host.id, b.id] });
   expect[b.id] = rt.fall ? { how: rt.fall.how, col: b.col + 1, t: +rt.fall.t.toFixed(2), ...(rt.fall.tol ? { tol: rt.fall.tol } : {}) } : { how: 'finish', t: +rt.fin.toFixed(2) };
 }
+// ---------- owner 12.12: no two events at once — a fall ≥ 3 s from any other fall and ≥ 1.5 s from any finish (b.near: ids exempt, scripted pairs)
+const spaced = (b, cand) => { const mine = cand.fall ? { t: cand.fall.t, f: 1 } : { t: cand.fin, f: 0 };
+  for (const [id, e] of Object.entries(expect)) { if ((b.near || []).includes(id) || S.items.find(q => q.id === id)?.near?.includes(b.id)) continue;
+    const f = e.how !== 'finish', need = mine.f && f ? 3 : mine.f || f ? 1.5 : 0; if (Math.abs(e.t - mine.t) < need) { if (process.env.DBG) console.log('spaced', b.id, mine.t.toFixed(2), 'vs', id, e.t); return true; } } return false; };
 // ---------- the items, in launch order
 const queue = S.queue || S.items.map(b => b.id); let lastLaunch = -9, rankOf = id => queue.filter(q => !launched.has(q)).indexOf(id); const launched = new Set();
 for (const b of S.items) {
@@ -161,7 +165,8 @@ for (const b of S.items) {
     if (b.follow) for (let c = 0; c < b.col; c++) { const fj = jumps.find(j => j.id === b.guestOf && j.to === c), fl = fj.t + (fj.T || JT); b.only[c] = fj.plat; b.landIn[c] = [fl + b.guestWin[0], fl + b.guestWin[1]]; } }
   let tTry = Math.max(lastLaunch + (b.gap ?? 1.1), b.at ?? -9, b.fallAt != null ? b.fallAt - est - 3 : -9), rt = null;
   for (let n = 0; n < 160 && !rt; n++, tTry += .25) { const ctx = { t: tTry, rank: rankOf(b.id) }; const cand = route(b, ctx);
-    if (cand && b.fallAt != null && cand.fall && cand.fall.t < b.fallAt - 1.5) continue; rt = cand; }
+    if (cand && b.fallAt != null && cand.fall && cand.fall.t < b.fallAt - 1.5) continue;
+    if (cand && spaced(b, cand)) continue; rt = cand; }
   if (!rt) { console.log('NO ROUTE for', b.id, b.out, b.col); process.exit(2); }
   commit(b, rt); lastLaunch = rt.jumps[0].t; launched.add(b.id);
   if (b.after) b.after(rt, { jumps, shoves, moves, scuffle, chute, R, segs, occ, notes });

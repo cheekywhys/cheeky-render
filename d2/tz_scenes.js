@@ -60,11 +60,11 @@ window.TZS = (() => {
   // ---------- camera ----------
   const view = (lon, lat, w, yAt = 960, xAt = 540) => { const p = 1080 / w; return [lon - (xAt - 540) / p, -MY(lat) - (yAt - 960) / p, Math.log(p)]; };
   const HOOK = view(89.5, 76, 162, 950);   // fix1: Russia + clocks bigger and right under the counter (was 170° wide, Taymyr at y 1170)
-  const S2 = view(22, 57, 100, 1210), S2b = view(19, 55, 94, 1220);
+  const S2 = view(25, 57, 80, 1210), S2b = view(23, 56, 76, 1220);   // fix2: zoom in on the flick (was 100 / 94 deg wide)
   const FV = (i, w = 82) => view(FRP[i][0], FRP[i][1], w, 1180, 640);
   const WORLD = view(60, 80, 360, 900), WORLD2 = view(62, 78, 335, 905);
   const DV = i => view(FRP[i][0], FRP[i][1], 112, 1160, 650);
-  const HOMEW = view(320, 20, 360, 1050), S6 = view(386, 68, 130, 1180), S6b = view(388, 67, 124, 1185);
+  const HOMEW = view(320, 20, 360, 1050), S6 = view(388, 68, 130, 1180), S6b = view(389, 67.5, 126, 1185);
   const CAMK = [[0, ...HOOK], [2.95, ...view(89.5, 76, 159, 952)], [3.25, ...view(89.5, 76, 148, 968)], [3.9, ...view(89.5, 76, 146, 970)],
     [4.35, ...S2], [6.4, ...S2b],
     [6.75, ...FV(0)], [6.95, ...FV(0)], [7.44, ...FV(1)], [7.5, ...FV(1)], [8.06, ...FV(2)], [8.12, ...FV(2)], [8.67, ...FV(3)], [9.3, ...FV(3, 78)],
@@ -323,10 +323,10 @@ window.TZS = (() => {
     if (T >= HOME0) { const u = seg(T, HOME0, HOME1), e = ease.io(u); pos = lerpA(SPOT(13), HOMEP, e); air = 2.2 * 4 * e * (1 - e); fly = u; state = u < 1 ? 'fly' : 'stand'; }
     return { lon: pos[0], lat: pos[1], air, spin, fly, state };
   }
-  const RUK = [[0, 90, 76, 240, 0], [3.9, 90, 76, 245, 0], [4.35, 35, 63, 205, 0], [6.4, 35, 63, 205, 0], [9.5, 35, 63, 205, 0], [9.72, 95, 72, 150, 0], [11.5, 95, 72, 152, 0],
-    [15.9, 95, 72, 150, 0], [HOME1 + .3, 425, 66.5, 235, 0], [BACK0, 425, 66.5, 238, 0], [END, 450, 76, 240, 0]];
+  const RUK = [[0, 90, 76, 240, 0], [3.9, 90, 76, 245, 0], [4.35, 35, 63, 240, 0], [6.4, 35, 63, 240, 0], [9.5, 35, 63, 205, 0], [9.72, 95, 72, 150, 0], [11.5, 95, 72, 152, 0],
+    [15.9, 95, 72, 150, 0], [HOME1 + .3, 412, 66.5, 235, 0], [BACK0, 412, 66.5, 238, 0], [END, 450, 76, 240, 0]];
   // fix1: in the flights (scenes 3, 5) France is r 148 = ball 296 px ≥ 15 % of the frame height
-  const FRR = [[0, 70], [4.35, 74], [6.4, 74], [6.75, 148], [9.3, 148], [9.72, 92], [11.5, 94], [DROP, 148], [TWELVE, 148], [TWELVE + .22, 160], [HOME0, 160], [HOME1 + .3, 125], [END, 125]];
+  const FRR = [[0, 70], [4.35, 122], [6.4, 122], [6.75, 148], [9.3, 148], [9.72, 92], [11.5, 94], [DROP, 148], [TWELVE, 148], [TWELVE + .22, 160], [HOME0, 160], [HOME1 + .3, 150], [END, 150]];
 
   function drawRU(c, T, x, y, r0) {
     const t = T;
@@ -366,7 +366,7 @@ window.TZS = (() => {
     if (blink(t, 1.3) && !b.happy && !b.wide) b.lid = 1;
     FUF.ball(c, b);
   }
-  function frScreen(T, cam) { const P = frPose(T), r = kf(FRR, T)[0], [lx, ly] = S(cam, P.lon, P.lat), side = T < FR_T[0] - .2 ? 0 : 1, so = T >= HOME1 ? 1.3 : 1.75;
+  function frScreen(T, cam) { const P = frPose(T), r = kf(FRR, T)[0], [lx, ly] = S(cam, P.lon, P.lat), side = T < FR_T[0] - .2 ? 0 : 1, so = T >= HOME0 ? lerp(1.75, 0, ease.io(seg(T, HOME0, HOME1))) : 1.75;   // fix2: home = right on Paris, next to Russia
     const x = lx - (side ? so * r : 0), y = ly + (side ? .3 * r : 0); return { P, r, x, y, cy: y - P.air * r - r, hold: [x + 1.0 * r, y - P.air * r - 1.45 * r] }; }
   function drawFR(c, T, cam, ks) {
     if (T < FR_APPEAR) return;

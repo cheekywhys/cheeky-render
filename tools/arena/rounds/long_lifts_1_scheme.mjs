@@ -9,7 +9,7 @@ export const SCHEME = {
   volcano: { seed: 11, dur: 170, phase: [33.7, -192.8, 446.6, 69.8], emptySplash: [{ col: 2, t: 3.6 }], chute: ['US'],
     items: [
       { id: 'MX', out: 'pass', at: .4, ledgeWait: [0, 0], first: { plat: '0:0', off: -80, T: .75 }, dwell: { 0: [2.0, 4.5] } },   // the hook: «чудом успевает»
-      { id: 'SE', out: 'crack', col: 0, fallAt: 7 },
+      { id: 'SE', out: 'crack', col: 0, fallAt: 7, near: ['MX'] },
       { id: 'JP', out: 'pass', at: 6 },
       { id: 'PT', out: 'threat', col: 1, fallAt: 18 },
       { id: 'CH', out: 'pass', at: 12 },
@@ -21,11 +21,11 @@ export const SCHEME = {
       { id: 'EG', out: 'sink', col: 1, fallAt: 50, wait: [2.0, 6.0], down: 200 },
       { id: 'ZA', out: 'pass', at: 43 },
       { id: 'US', out: 'threat', col: 2, fallAt: 60 },                           // lava → the parachute in soot (joke ×1)
-      { id: 'IN', out: 'tip', col: 0, fallAt: 69, wait: [8, 14] },   // frozen on К1 while the lift carries her up (shown in 2 short looks),
+      { id: 'IN', out: 'tip', col: 0, fallAt: 64, wait: [8, 14] },   // frozen on К1 while the lift carries her up (shown in 2 short looks),
       { id: 'JM', out: 'pass', at: 54 },
-      { id: 'GB', out: 'pass', at: 58 },
       { id: 'NG', out: 'pass', at: 64, dwell: { 2: [3.0, 4.4] }, offs: { 2: 44 } },   // «My spot!» — waits on К3 for Korea
-      { id: 'KR', out: 'pushed', col: 2, guestOf: 'NG', guestWin: [.7, 1.4], offs: { 2: -46 }, dwell: { 0: [.4, 3], 1: [.4, 3] } },   // scuffle №1 (К3): «Move!»
+      { id: 'KR', out: 'pushed', col: 2, near: ['NG'], guestOf: 'NG', guestWin: [.7, 1.4], offs: { 2: -46 }, dwell: { 0: [.4, 3], 1: [.4, 3] } },   // scuffle №1 (К3): «Move!»
+      { id: 'GB', out: 'pass', at: 66 },
       { id: 'FR', out: 'pass', at: 76 },
       { id: 'GR', out: 'crack', col: 2, fallAt: 89 },
       { id: 'AR', out: 'pass', at: 82 },
@@ -44,7 +44,7 @@ export const SCHEME = {
     queue: ['FR', 'GB', 'CH', 'AR', 'CA', 'JM', 'BT', 'MX', 'UA', 'LK', 'MA', 'NG', 'ZA', 'JP', 'NP', 'BR'],
     items: [
       { id: 'FR', out: 'threat', col: 0, fallAt: 14, dir: 1 },                   // the first flock
-      { id: 'GB', out: 'pass', at: 9 },
+      { id: 'GB', out: 'pass', at: 46 },
       { id: 'CH', out: 'threat', col: 1, fallAt: 27, inFlight: true, dwell: { 1: [2.6, 4.2] } },   // the calculator: jumps «by the numbers» into the flock
       { id: 'AR', out: 'pass', at: 19 },
       { id: 'JM', out: 'pass', at: 30, H: 150 },                                  // CA lets them go first («After you…»): they jump over him
@@ -53,7 +53,7 @@ export const SCHEME = {
       { id: 'MX', out: 'threat', col: 2, fallAt: 57 },                           // parrots → the crocodile snaps past (joke ×1)
       { id: 'UA', out: 'pass', at: 47 },
       { id: 'LK', out: 'sink', col: 1, fallAt: 70, wait: [3.2, 5.8], down: 220, offs: { 1: 40 } },   // scuffle №2 (К2): Morocco lunges, Sri Lanka hops …
-      { id: 'MA', out: 'lunge', col: 1, guestOf: 'LK', guestWin: [.4, 1.2], offs: { 1: -46 } },   // … Morocco slides off himself; Sri Lanka then sinks
+      { id: 'MA', out: 'lunge', col: 1, near: ['LK'], guestOf: 'LK', guestWin: [.4, 1.2], offs: { 1: -46 } },   // … Morocco slides off himself; Sri Lanka then sinks
       { id: 'NG', out: 'tip', col: 2, fallAt: 80, wait: [2.0, 8.0], reach: 110 },
       { id: 'ZA', out: 'threat', col: 3, fallAt: 90 },                           // parrots right at the shore
       { id: 'JP', out: 'pass', at: 88 },                                          // «Japan, smooth as always.» …
@@ -68,11 +68,11 @@ export const SCHEME = {
       { id: 'AR', out: 'slip', col: 1, fallAt: 50 },                             // tries Brazil's dance — slides off
       { id: 'UA', out: 'threat', col: 1, fallAt: 63, reach: 115 },
       { id: 'NP', out: 'pass', at: 67, offs: { 0: 15, 1: 15, 2: 15 }, slips: { 0: 1, 1: 1, 2: 1 } },        // neighbours: Nepal and Bhutan on one floe …
-      { id: 'BT', out: 'slip', col: 2, guestOf: 'NP', guestWin: [.15, .65], follow: true, offs: { 0: -75, 1: -75, 2: -75 }, slips: { 0: 1, 1: 1, 2: 1 }, gap: .35, H: 140 } ] },   // … Bhutan slides off: «Go on, friend.»
+      { id: 'BT', out: 'slip', col: 2, near: ['NP'], guestOf: 'NP', guestWin: [.15, .65], follow: true, offs: { 0: -75, 1: -75, 2: -75 }, slips: { 0: 1, 1: 1, 2: 1 }, gap: .35, H: 140 } ] },   // … Bhutan slides off: «Go on, friend.»
   space: { seed: 3, dur: 50, phase: [0, -100, 200, 50], empty: [{ t: 2.5, band: 'mid' }],
     items: [
       { id: 'JP', out: 'threat', col: 1, fallAt: 16 },                           // precise jumps — the pull catches her on К2
       { id: 'BR', out: 'threat', col: 3, at: 24, offs: { 0: 40, 1: 40, 2: 40, 3: 40 }, leads: [.9, 1.0, 1.1, 1.2, 1.3, 1.45] },   // the duel (scuffle №3, К4): Brazil lands first …
-      { id: 'NP', out: 'pass', guestOf: 'BR', col: 3, guestWin: [.1, .45], follow: true, offs: { 0: -50, 1: -50, 2: -50, 3: -50 }, dwell: { 3: [.3, .4] }, gap: .35, H: 140 } ],   // … Nepal right behind; Brazil lunges, Nepal ducks and hops to the shore
+      { id: 'NP', out: 'pass', near: ['BR'], guestOf: 'BR', col: 3, guestWin: [.1, .45], follow: true, offs: { 0: -50, 1: -50, 2: -50, 3: -50 }, dwell: { 3: [.3, .4] }, gap: .35, H: 140 } ],   // … Nepal right behind; Brazil lunges, Nepal ducks and hops to the shore
     post: P => { const j = P.jumps.find(q => q.id === 'NP' && q.to === 'fin'); P.shoves.push({ id: 'BR', t: j.t, v: -300 }); } },
 };
