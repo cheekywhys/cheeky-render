@@ -1,13 +1,13 @@
 <!doctype html>
 <!-- tools/arena/lifts_1.html — long_lifts_1 (the whole video): window.setData({volcano, jungle, ice, space} positions) then window.shot({t, w}) → PNG dataURL (+ window.LIFTS_FACES = face boxes of that frame),
-     window.frame(T, w) → raw RGBA (dataURL) for a renderer. World 1920×1080. -->
+     window.frame(T, w) → raw RGBA (dataURL) for a renderer; window.oframe(T, w) → the award ball layer (premultiplied colour over alpha, 2× tall). World 1920×1080. -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
 @font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
 <canvas id="out" width="1920" height="1080"></canvas>
 <script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
 <script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
 <script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/lifts_wear.js"></script>
-<script src="lifts_worlds.js"></script><script src="lifts_core.js"></script><script src="lifts_art.js"></script><script src="lifts_art_worlds.js"></script><script src="scene_lifts.js"></script>
+<script src="lifts_worlds.js"></script><script src="lifts_core.js"></script><script src="lifts_art.js"></script><script src="lifts_art_worlds.js"></script><script src="scene_lifts.js"></script><script src="data/lifts_award_track.js" onerror="window.LIFTS_AWARD = null"></script><script src="data/lifts_1_speech.js" onerror="window.LIFTS_SPEECH = []"></script>
 <script>
 (async () => {
   try {
@@ -16,11 +16,17 @@
     for (const w of ['volcano', 'jungle', 'ice', 'space']) await LFA.load(w, '../../' + LIFTS_WORLDS[w].bg); await LFA.load('award', '../../notes/bg/bg_award.png');
     const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
     const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
-    window.setData = all => LIFTS1.setData(all); window.vOf = (w, g) => LIFTS1.vOf(w, g); window.montage = () => LIFTS1.montage();
+    window.setData = all => { const d = LIFTS1.setData(all); if (window.TL && TL.setMeta) TL.setMeta(LIFTS1.tlMeta()); return d; }; window.vOf = (w, g) => LIFTS1.vOf(w, g); window.montage = () => LIFTS1.montage();
     window.shot = o => { const w = o.w || 1920; size(w); window.CAM_FIX = o.cam || null; c.setTransform(1, 0, 0, 1, 0, 0); window.LIFTS_FACES = []; const t0 = performance.now(); LIFTS1.draw(c, o.t, w / 1920);
       const faces = window.LIFTS_FACES; window.LIFTS_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
     window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); LIFTS1.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
       return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // the award ball layer for the crane pieces (ENGINE card): a frame twice as tall — top = colour premultiplied by alpha, bottom = alpha (grey)
+    window.oframe = (T, w) => { size(w); window.AWARD_OVERLAY = true; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height); LIFTS1.draw(c, T, w / 1920); window.AWARD_OVERLAY = false;
+      const px = c.getImageData(0, 0, out.width, out.height).data, n = out.width * out.height, o = new Uint8ClampedArray(n * 8);
+      for (let i = 0; i < n; i++) { const a = px[i * 4 + 3], k = i * 4, m = (n + i) * 4; o[k] = px[k] * a / 255; o[k + 1] = px[k + 1] * a / 255; o[k + 2] = px[k + 2] * a / 255; o[k + 3] = 255; o[m] = o[m + 1] = o[m + 2] = a; o[m + 3] = 255; }
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([o])); }); };
+    window.awardSpans = () => { const m = LIFTS1.cueTimes().award; return { v0: m.v0, a: [m.v0, m.v0 + m.static0], c: [m.v0 + m.crane, LIFTS1.DUR] }; };
     window.ready = true;
   } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
 })();

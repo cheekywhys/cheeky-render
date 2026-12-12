@@ -61,6 +61,8 @@ for (const w of WORLDS) { const P = ALL[w], W = globalThis.LIFTS_WORLDS[w], R = 
     for (let i = 0; i < m.end * 60; i++) { const v = i / 60, a = LIFTS1.at(v); if (a.kind !== 'game' || a.g == null) { prev = null; continue; } const k = LIFTS1.cam(v); z.push(k.z);
       const e = { v, z: k.z }; if (prev && !hard(v)) e.mv = Math.hypot(k.x - prev.x, k.y - prev.y) * k.z; g.push(e); prev = k; }
     const bad = []; let under = 0; for (let i = 0; i < m.end * 30; i++) { const v = i / 30; if (LIFTS1.underBoard(v)) { under++; const a = 1 - .78 * LIFTS1.boardCover(v); if (a > .3) bad.push(v.toFixed(2)); } }
+    const ct = LIFTS1.cueTimes(); m.award = { ...ct.award, dis: .25 }; m.plopMX = ct.worlds.jungle.plop.MX;
+    m.recap = Object.fromEntries(m.segs.filter(s => s.kind === 'recap').map(s => [s.w, s.v0])); m.trans = Object.fromEntries(m.segs.filter(s => s.kind === 'trans').map(s => [s.w, s.v0]));
     return { z, g, m, board: { under, bad } }; }, ALL);
   await b.close(); out.meta = cam.m;
   const G = cam.g, mvs = G.filter(q => q.mv != null).map(q => q.mv), hook = G.filter(q => q.v < cam.m.pick[0]), avg = a => a.reduce((s, q) => s + ALL.volcano.r * q.z, 0) / a.length;
@@ -68,7 +70,7 @@ for (const w of WORLDS) { const P = ALL[w], W = globalThis.LIFTS_WORLDS[w], R = 
   out.camera = { minZ: +Math.min(...cam.z).toFixed(3), maxZ: +Math.max(...cam.z).toFixed(3), maxMove: +Math.max(...mvs).toFixed(1), worst, close: Math.round(G.filter(q => q.z >= 1.4).length / G.length * 100), wide: Math.round(G.filter(q => q.z < 1.2).length / G.length * 100), ballR: +avg(G).toFixed(1), hookR: +avg(hook).toFixed(1) };
   out.cameraRed = [...(out.camera.minZ < 1 ? [`zoom ${out.camera.minZ} < 1.00`] : []), ...(out.camera.maxMove > 40 ? [`a jerk: ${worst.join(', ')}`] : [])]; out.board = cam.board; }
 // repeats: the scripted tricks of the whole video (scheme + scene) and the fall kinds in a row
-{ const tricks = { 'scuffle / shove': WORLDS.filter(w => (ALL[w].scuffle || []).length).length, parachute: (ALL.volcano.chute || []).length ? 1 : 0, calculator: 1, 'samba on ice': 1, '«after you» (waits on the ledge)': 1, 'Nepal quiet shot': WORLDS.length };
+{ const tricks = { 'scuffle / shove': WORLDS.filter(w => ALL[w].events.some(e => e.type === 'shove')).length, parachute: (ALL.volcano.chute || []).length ? 1 : 0, calculator: 1, 'samba on ice': 1, '«after you» (waits on the ledge)': 1, 'Nepal quiet shot': WORLDS.length };
   const SCRIPT = { 'scuffle / shove': 3, 'Nepal quiet shot': 4 };   // the owner's scheme: three scuffles (№1–3) and Nepal in every world — the running line, not a trick
   const seq = WORLDS.flatMap(w => ALL[w].events.filter(e => e.type === 'out').sort((a, b) => a.t - b.t).map(e => e.how)); let run = 1, maxRun = 1, at = ''; for (let i = 1; i < seq.length; i++) { run = seq[i] === seq[i - 1] ? run + 1 : 1; if (run > maxRun) { maxRun = run; at = seq[i]; } }
   out.repeats = { tricks, maxRun, at }; out.repeatRed = [...Object.entries(tricks).filter(([k, n]) => n > (SCRIPT[k] ?? 2)).map(([k, n]) => `${k} ×${n}`), ...(maxRun > 3 ? [`${maxRun}× «${at}» in a row`] : [])]; }

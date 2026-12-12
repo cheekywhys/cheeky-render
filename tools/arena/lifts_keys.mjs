@@ -18,7 +18,10 @@ if (await p.evaluate('window.ready') === 'fail') { console.log('page failed'); p
 const dur = await p.evaluate(q => window.setData(q), all); const mont = await p.evaluate('window.montage()'); writeFileSync(join(dir, 'montage.json'), JSON.stringify(mont, null, 1));
 console.log('video', (dur / 60 | 0) + ':' + String((dur % 60).toFixed(1)).padStart(4, '0'), mont.map(m => `${m.kind}${m.w ? ' ' + m.w : ''} ${m.v0}–${m.v1}`).join(' | '));
 const files = [], caps = [], faces = [];
-const named = { TRANS_JUNGLE: mont.find(m => m.kind === 'trans' && m.w === 'jungle').v0 + 3.2, AWARD: mont.find(m => m.kind === 'award').v0 + 12 };
+const meta = await p.evaluate('LIFTS1.meta()'), aw = mont.find(m => m.kind === 'award').v0, cueT = await p.evaluate('LIFTS1.cueTimes()');
+const named = { TRANS_JUNGLE: mont.find(m => m.kind === 'trans' && m.w === 'jungle').v0 + 3.2, AWARD: aw + 12, AWARD_A: aw + 2.5, AWARD_S: aw + 12, AWARD_H: aw + 45,
+  ...Object.fromEntries(meta.holds.map(h => ['HOLD_' + h.w, h.v0 + 1])), ...Object.fromEntries(mont.filter(m => m.kind === 'recap').map(m => ['RECAP_' + m.w, m.v0 + 6])) };
+for (const s of shots) if (typeof s.g === 'string') s.g = all[s.w].events.find(e => e.type === s.g.split('_')[0].toLowerCase() && e.id === s.g.split('_')[1]).t + .15;
 for (const [n, s] of shots.entries()) { const v = typeof s.v === 'string' ? named[s.v] : s.v ?? await p.evaluate(q => window.vOf(q.w, q.g), s);
   const r = await p.evaluate(o => window.shot(o), { t: v, w: +W, cam: s.cam || null });
   const f = join(dir, `k_${String(n + 1).padStart(2, '0')}.png`); writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64')); files.push(f);

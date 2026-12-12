@@ -168,6 +168,7 @@ for (const b of S.items) {
     if (cand && b.fallAt != null && cand.fall && cand.fall.t < b.fallAt - 1.5) continue;
     if (cand && spaced(b, cand)) continue; rt = cand; }
   if (!rt) { console.log('NO ROUTE for', b.id, b.out, b.col); process.exit(2); }
+  if (process.env.DBGC) console.log('plan', b.id, rt.jumps[0].t, rt.fall ? 'fall ' + rt.fall.t.toFixed(2) : 'fin ' + rt.fin.toFixed(2));
   commit(b, rt); lastLaunch = rt.jumps[0].t; launched.add(b.id);
   if (b.after) b.after(rt, { jumps, shoves, moves, scuffle, chute, R, segs, occ, notes });
 }

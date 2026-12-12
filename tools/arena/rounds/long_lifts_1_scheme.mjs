@@ -44,7 +44,7 @@ export const SCHEME = {
     queue: ['FR', 'GB', 'CH', 'AR', 'CA', 'JM', 'BT', 'MX', 'UA', 'LK', 'MA', 'NG', 'ZA', 'JP', 'NP', 'BR'],
     items: [
       { id: 'FR', out: 'threat', col: 0, fallAt: 14, dir: 1 },                   // the first flock
-      { id: 'GB', out: 'pass', at: 46 },
+      { id: 'GB', out: 'pass', at: 8 },
       { id: 'CH', out: 'threat', col: 1, fallAt: 27, inFlight: true, dwell: { 1: [2.6, 4.2] } },   // the calculator: jumps «by the numbers» into the flock
       { id: 'AR', out: 'pass', at: 19 },
       { id: 'JM', out: 'pass', at: 30, H: 150 },                                  // CA lets them go first («After you…»): they jump over him
