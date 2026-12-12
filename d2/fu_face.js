@@ -80,7 +80,7 @@ window.FUF = (() => {
     for (const s of [-1, 1]) {
       if ((s < 0 && b.hideL) || (s > 0 && b.hideR)) continue;
       const lid = cl(s < 0 ? (b.lidL ?? b.lid ?? 0) : (b.lidR ?? b.lid ?? 0)), kind = (s < 0 ? b.browL : b.browR) || b.brow || 'sly', bk = b.browK ?? 1;
-      const ex = s * .3 * r + look[0] * .05 * r, ey = -.12 * r + look[1] * .03 * r;
+      const ex = s * .3 * r + look[0] * .05 * r, ey = -.12 * r + look[1] * .03 * r + (b.faceY || 0) * r;   // b.faceY (seven_one_1): eyes moved down (default 0)
       const W = .15 * r * es * (1 + .18 * wide), H = .19 * r * es * (1 + .1 * wide);
       const wink = s < 0 ? b.winkL : b.winkR;
       if (b.halo) { c.fillStyle = 'rgba(255,252,235,.62)'; c.beginPath(); c.ellipse(ex, ey, W + .075 * r, H + .075 * r, 0, 0, TAU); c.fill(); }
