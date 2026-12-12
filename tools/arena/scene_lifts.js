@@ -279,7 +279,7 @@ window.LIFTS1 = (() => {
     LFA.label(c, `${left} LEFT!`, 0, 0, 120, { fill: '#FFD21A', glow: 'rgba(255,160,60,.55)' }); c.restore();
     c.save(); c.globalAlpha = seg(u, .35, .6); LFA.label(c, 'OUT:', 960, 405, 54, {}); c.restore();   // owner 12.12 final: above the hats (was 470: MX sombrero, AR cap)
     const per = Math.min(8, fallen.length), RR = fallen.length > 8 ? 54 : 62, step = Math.min(.26, 2.7 / Math.max(1, fallen.length)), FLY = .55;
-    fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x1 = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y1 = 610 + row * RR * 3.5, i = CARD.indexOf(id);
+    fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x1 = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y1 = 610 + row * RR * 4.45, i = CARD.indexOf(id);   // 12.12 final: rows further apart — row 2 hats covered row 1 names
       const t0 = .6 + step * j, q = seg(u, t0, t0 + FLY); if (q <= 0) return; const fit = CLIB.outfit(id, v), bob = q >= 1 ? sin(v * 2.4 + i) * 4 : 0;
       const k = eo(q), x0 = x1 + (hash(i * 3.3) - .5) * 520, y0 = 1180, x = lerp(x0, x1, k), y = lerp(y0, y1, k) - 60 * sin(PI * Math.min(1, q * 1.1)) * (1 - q * .4), land = seg(u, t0 + FLY, t0 + FLY + .25);
       const sq = land > 0 && land < 1 ? 1 + .16 * sin(PI * land) : 1, rot = (1 - k) * (hash(i) > .5 ? 1 : -1) * 2.4;
