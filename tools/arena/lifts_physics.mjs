@@ -30,8 +30,11 @@ function pickPlatform(k, t1, wantY) {   // the platform of column k whose top is
   for (let i = a; i <= b; i++) { const p = platAt(`${k}:${i}`, t1); if (p.gone || p.tilt) continue; const d = Math.abs(p.y - wantY); if (!best || d < best.d) best = { p, d }; }
   return best && best.p;
 }
+// every fall is seen ≥ 1.2 s from «out» to the splash (ENGINE card): a fall that starts low gets a panic pop upward first (long_lifts_1, 12.12)
+const AIR = 1.3, airVy = b => { const T = AIR - (b.hang || 0), h = W.lava + 6 - b.y; return (h - GF * T * T / 2) / T; };
 function startFall(b, t, how, o = {}) {
   if (b.st === 3) return; b.st = 3; b.plat = null; b.vx = o.vx ?? 0; b.vy = o.vy ?? -140; b.spin = o.spin ?? (b.vx >= 0 ? 4.6 : -4.6); b.hang = o.hang ?? 0;
+  if (how !== 'hole' && !CHUTE.has(b.id)) b.vy = Math.min(b.vy, airVy(b));
   b.outT = t; ev(t, 'out', { id: b.id, how, x: +b.x.toFixed(1), y: +b.y.toFixed(1) });
 }
 function rideXY(b, t) { const p = platAt(b.plat, t), [sx, sy] = C.surf(p, b.off); return [sx + Math.sin(p.tilt) * r, sy - Math.cos(p.tilt) * r, p]; }
@@ -83,7 +86,7 @@ for (let step = 0; tt <= DUR + 1e-9; step++, tt = step * DT) {
     if (b.st === 3) {
       if (b.sliding && b.plat) {   // sliding down a tipping platform: g·sin(tilt) along the glass, then off the edge
         const p = platAt(b.plat, t); b.v += 900 * Math.sin(p.tilt) * DT; b.off += b.v * DT; const xy = rideXY(b, t); b.x = xy[0]; b.y = xy[1]; b.rot = p.tilt + b.off / r;
-        if (Math.abs(b.off) > p.w / 2 || Math.abs(p.tilt) > 1.3) { b.sliding = false; b.plat = null; b.vx = b.v * Math.cos(p.tilt) * .7; b.vy = b.v * Math.sin(p.tilt) * .7; b.spin = Math.sign(b.v || 1) * 5; ev(t, 'offEdge', { id }); }
+        if (Math.abs(b.off) > p.w / 2 || Math.abs(p.tilt) > 1.3) { b.sliding = false; b.plat = null; b.vx = b.v * Math.cos(p.tilt) * .7; b.vy = b.v * Math.sin(p.tilt) * .7; b.spin = Math.sign(b.v || 1) * 5; b.vy = Math.min(b.vy, airVy(b)); ev(t, 'offEdge', { id }); }
         continue; }
       if (b.hang > 0) { b.hang -= DT; continue; }
       if (b.hole) { const u = (t - b.hole.t0) / 1.7, a0 = Math.atan2(b.hole.y0 - HOLE[1], b.hole.x0 - HOLE[0]), d0 = Math.hypot(b.hole.x0 - HOLE[0], b.hole.y0 - HOLE[1]);   // pulled in a spiral into the hole, shrinking

@@ -21,9 +21,9 @@ export const SCHEME = {
       { id: 'EG', out: 'sink', col: 1, fallAt: 50, wait: [2.0, 6.0], down: 200 },
       { id: 'ZA', out: 'pass', at: 43 },
       { id: 'US', out: 'threat', col: 2, fallAt: 60 },                           // lava → the parachute in soot (joke ×1)
-      { id: 'IN', out: 'tip', col: 0, fallAt: 64, wait: [8, 14] },   // frozen on К1 while the lift carries her up (shown in 2 short looks),
+      { id: 'IN', out: 'tip', col: 0, fallAt: 69, wait: [8, 14] },   // frozen on К1 while the lift carries her up (shown in 2 short looks),
       { id: 'JM', out: 'pass', at: 54 },
-      { id: 'NG', out: 'pass', at: 64, dwell: { 2: [3.0, 4.4] }, offs: { 2: 44 } },   // «My spot!» — waits on К3 for Korea
+      { id: 'NG', out: 'pass', at: 71, dwell: { 2: [3.0, 4.4] }, offs: { 2: 44 } },   // «My spot!» — waits on К3 for Korea
       { id: 'KR', out: 'pushed', col: 2, near: ['NG'], guestOf: 'NG', guestWin: [.7, 1.4], offs: { 2: -46 }, dwell: { 0: [.4, 3], 1: [.4, 3] } },   // scuffle №1 (К3): «Move!»
       { id: 'GB', out: 'pass', at: 66 },
       { id: 'FR', out: 'pass', at: 76 },
