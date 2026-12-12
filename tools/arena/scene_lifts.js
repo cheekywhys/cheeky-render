@@ -241,7 +241,7 @@ window.LIFTS1 = (() => {
     if (u < .14) { c.fillStyle = `rgba(255,248,236,${.5 * (1 - u / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
   // ---------------- transition: the survivors walk onto the new world's shore (marked by the world they passed) ----------------
   function drawTrans(c, sg, v, s) {
-    const w = sg.w, W_ = D[w], u = v - sg.v0, zt = 1 + .02 * u; c.setTransform(s * zt, 0, 0, s * zt, s * 960 * (1 - zt), s * 700 * (1 - zt)); LFA.bg(c, w);   // a slow push-in towards the shore LFW.rails(c, W_.R, 0);
+    const w = sg.w, W_ = D[w], u = v - sg.v0, zt = 1 + .02 * u; c.setTransform(s * zt, 0, 0, s * zt, s * 260 * (1 - zt), s * 640 * (1 - zt)); LFA.bg(c, w);   // a slow push-in towards the left shore (the survivors walk in there) LFW.rails(c, W_.R, 0);
     for (const p of C.platforms(W_.R, 0)) LFW.platform(c, p, 0, w);
     const mk = MARK[sg.from];
     W_.P.ids.forEach((id, j) => { const st = bs(w, id, 0).slice(), del = .25 * j, k = eo(seg(u, del, del + 2.6)); st[0] = lerp(-160 - 40 * j, st[0], k); st[1] -= abs(sin((u - del) * 9)) * 18 * (1 - k) * (k > 0 ? 1 : 0);

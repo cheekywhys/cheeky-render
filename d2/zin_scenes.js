@@ -65,10 +65,16 @@ window.ZIN = (() => {
     for (let k = 0; k < N; k++) { const x = (k + .5) / N, t = x * STAND, land = STAND - t < .32 ? .5 - .5 * cos(PI * (STAND - t) / .32) : 1;
       v.push(gate(t) * land * (.7 + .3 * Math.min(1, t / .25))); }    const cum = [0]; for (let k = 0; k < N; k++) cum.push(cum[k] + v[k]); return cum.map(c => c / cum[N]); };
   const TRAVELS = [mkTravel(false), mkTravel(true)];
+  const TRAVEL_PA = (() => { const N = 600, R = .45 / STAND, v = []; for (let k = 0; k < N; k++) { const x = (k + .5) / N;
+    v.push(x < R ? .5 - .5 * cos(PI * x / R) : x > 1 - R ? .5 - .5 * cos(PI * (1 - x) / R) : 1); }
+    const cum = [0]; for (let k = 0; k < N; k++) cum.push(cum[k] + v[k]); return cum.map(c => c / cum[N]); })();
   const travel = (x, TR) => { const k = cl(x) * (TR.length - 1), i = Math.min(TR.length - 2, Math.floor(k)); return lerp(TR[i], TR[i + 1], k - i); };
   function viewAt(p, s) {
     const V0 = coverView(p), Vf = standView(p);
     if (s <= 0) return V0;
+    // fix2: Panama — zoom and pan stretched over the whole pair: even log-zoom speed with soft 0.45 s ramps in and out, no stops
+    // (zpan keeps the pan even on screen). Same final window (standView).
+    if (s < STAND && p.A === 'PA') return lerpView(V0, Vf, travel(s / STAND, TRAVEL_PA), p.a, true);
     if (s < STAND) return lerpView(V0, Vf, travel(s / STAND, TRAVELS[p.A === 'RU' ? 0 : 1]), p.a, true);
     const d = (Math.min(s, PAIR) - STAND) * p.dr;   // keeps drifting along flag B's bands (the picture never freezes)
     return clampView({ ...Vf, x: Vf.x + Vf.w * d }, p.a);
@@ -234,7 +240,7 @@ window.ZIN = (() => {
 
   // ================= per-pair reactions =================
   // mouths (stop-list p.10, every ball its own set; open mouths only inside SPEECH):
-  // RU tightT/oSmallP/gaspP«я?!»/flatP · HT smileT/sideTongueP · PA tightT/oSmallP/wavyP/hmP · MC smugP/smirkF · TH smileF/oSmallP/ohP«ой»/flatP
+  // RU tightT/oSmallP/gaspP«я?!»/flatP · HT smileT/sideTongueP · PA tightT/oSmallP/wavyP/hmP · MC smugP/tightT · TH smileT/oSmallP/ohP«ой»/flatP
   // NL3 tightT→chewT · CR pressP/oSmallP/gaspP/oWideP · NL4 smileT/puffP · TH (peek) oSmallP · CR finale oTinyP (both small «o», different kinds for p.10)
   const SPEECH = [];
   const SP = (n, who, a, b) => SPEECH.push({ who, start: +(REV[n] - STAND + a).toFixed(3), end: +(REV[n] - STAND + b).toFixed(3) });
@@ -268,7 +274,7 @@ window.ZIN = (() => {
       if (ph === 4) { const dart = sin(U * 2 * PI / (BEAT * .5)) > 0; Object.assign(b, { brow: 'worried', wide: .4, lid: 0, look: dart ? [.9, -.2] : [.35, -.95] }); b.over.push(sweat(-.62, -.45, 1, T)); b.rot += .06 * sin(U * 2 * PI / (BEAT * .5)); }
       if (ph === 5) { Object.assign(b, { brow: 'worried', wide: .2, lid: .1, look: [0, 0] }); b.rot += -.1 * sm(s, R2, R2 + .3); b.over.push(sweat(-.62, -.45, 1, T)); const sh = sin(PI * seg(s, R2 + .05, R2 + .45)); b.air += 26 * sh; b.sy += .05 * sh; }
     } else if (p.A === 'TH') {
-      b.mouth = ph <= 2 ? 'smileF' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'ohP' : 'oSmallP') : 'flatP';
+      b.mouth = ph <= 2 ? 'smileT' : ph === 3 ? 'oSmallP' : ph === 4 ? (U < .44 ? 'ohP' : 'oSmallP') : 'flatP';
       if (ph === 3) Object.assign(b, shockFace);
       if (ph === 4) { Object.assign(b, shockFace, { look: [.5, -.4] }); b.x += 5 * sin(T * 95); b.inside.push(fearTop(sm(s, R1, R1 + .2))); b.over.push(shakeLines(1, T)); b.air += 34 * sin(PI * seg(U, 0, .32)); }
       if (ph === 5) { Object.assign(b, { brow: 'up', wide: .9, lid: 0, look: [0, 0], dots: true }); b.inside.push(fearTop(1 - .4 * sm(s, R2, R2 + .4))); b.sy -= .05 * sm(s, R2, R2 + .25); b.sx += .04 * sm(s, R2, R2 + .25); b.x += 1.5 * sin(T * 60); }
@@ -298,7 +304,7 @@ window.ZIN = (() => {
     } else if (p.B === 'MC') {
       // sunglasses on from the entry; adjusts them at the temple on b1 and again (into the camera) on b2
       const adj = ph === 1 ? seg(s, R1 + .05, R1 + .95) : ph === 2 ? seg(s, R2 + .05, R2 + .9) : 0, push = sin(PI * seg(adj, .3, .75));
-      b.mouth = ph < 2 ? 'smugP' : 'smirkF'; Object.assign(b, { brow: 'sly', wide: 0, lid: .3, look: ph === 2 ? [0, 0] : [-1, 0] });
+      b.mouth = ph < 2 ? 'smugP' : 'tightT'; Object.assign(b, { brow: 'sly', wide: 0, lid: .3, look: ph === 2 ? [0, 0] : [-1, 0] });
       b.rot += ph >= 1 ? -.08 * sm(s, R1, R1 + .3) : 0;   // chin up
       b.props.push(shades(.05 * push, T, seg(s, R2 + .5, R2 + .85)));
       const hx = lerp(1.15, .78, sin(PI * adj)), hy = lerp(.35, -.3, sin(PI * adj)) - .05 * push;
