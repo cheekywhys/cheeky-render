@@ -13,6 +13,7 @@ p.on('pageerror', e => console.log('[err]', e.message));
 await p.goto(pathToFileURL(resolve('d2/hide.html')).href, { waitUntil: 'load' });
 await p.waitForFunction('window.ready', { timeout: 60000 });
 if (await p.evaluate('window.ready') === 'fail') { console.log('page failed'); process.exit(1); }
+if (process.env.HIDE_BG) await p.evaluate(v => { window.HIDE_BG = v; }, process.env.HIDE_BG);   // background variant A | B (fix1)
 const files = [];
 for (const it of items) {
   const [name, ts] = it.includes('=') ? it.split('=') : [`t${it}`, it];
@@ -25,6 +26,6 @@ if (files.length > 1) {
   const pad = cols * rows - files.length; for (let i = 0; i < pad; i++) args.push('-f', 'lavfi', '-i', 'color=black:s=360x640');
   const n = cols * rows, sc = Array.from({ length: n }, (_, i) => `[${i}]scale=360:640[s${i}]`).join(';');
   const rowsF = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, k) => `[s${r * cols + k}]`).join('') + `hstack=inputs=${cols}[r${r}]`).join(';');
-  args.push('-filter_complex', `${sc};${rowsF};` + (rows > 1 ? Array.from({ length: rows }, (_, r) => `[r${r}]`).join('') + `vstack=inputs=${rows}` : '[r0]null'), '-frames:v', '1', join(dir, 'sheet.png'));
-  execFileSync('ffmpeg', args); console.log('sheet →', join(dir, 'sheet.png'));
+  args.push('-filter_complex', `${sc};${rowsF};` + (rows > 1 ? Array.from({ length: rows }, (_, r) => `[r${r}]`).join('') + `vstack=inputs=${rows}` : '[r0]null'), '-frames:v', '1', join(dir, process.env.SHEET || 'sheet.png'));
+  execFileSync('ffmpeg', args); console.log('sheet →', join(dir, process.env.SHEET || 'sheet.png'));
 }

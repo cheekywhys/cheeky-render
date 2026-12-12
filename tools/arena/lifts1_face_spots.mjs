@@ -28,7 +28,7 @@ for (const [a, z] of wins) {
   const openBad = []; for (const [id, rs] of Object.entries(FL)) { let s0 = -1, pe = -1; const fl = q => { if (s0 >= 0 && (q - s0) / FPS > .5 + 1e-9) openBad.push(`${id} ${vt(s0)}–${vt(q)}`); s0 = -1; };
     for (const [r0, r1, m] of rs) { if (r0 !== pe) fl(pe); for (let q = r0; q < Math.min(r1, N); q++) { if (OPEN.test(m) && !speaks(id, q)) { if (s0 < 0) s0 = q; } else fl(q); } pe = Math.min(r1, N); } fl(pe); }
   const emo = []; for (const [id, rs] of Object.entries(FL)) { const mg = []; for (const r of rs) { const pr = mg.at(-1); if (pr && pr[1] === r[0] && pr[2] === r[2] && pr[3] === r[3]) pr[1] = r[1]; else mg.push([...r]); }
-    for (const [x, y, m] of mg) if ((y - x) / FPS > 8 + 1e-9 && x > 0 && y < N) emo.push(`${id} «${m}» ${vt(x)}–${vt(y)}`); }   // a run cut by the window edge is not judged
+    for (const [x, y, m] of mg) if ((y - x) / FPS > 8 + 1e-9 && x > 0 && (y < N || a + N / FPS >= (T.end ?? 1e9) - .05)) emo.push(`${id} «${m}» ${vt(x)}–${vt(y)}`); }   // a run cut by the window edge is not judged
   const ok = !same.length && !openBad.length && !emo.length; if (!ok) bad++;
   console.log(`${ok ? 'OK     ' : 'КРАСНОЕ'} ${a.toFixed(2)}–${z.toFixed(2)} с: одинаковый рот ${same.length} кадр.${same.length ? ' (' + same.slice(0, 3).join('; ') + ')' : ''}; открытый без реплики ${openBad.length}${openBad.length ? ' (' + openBad.join('; ') + ')' : ''}; эмоция > 8 с ${emo.length}${emo.length ? ' (' + emo.join('; ') + ')' : ''}`);
 }

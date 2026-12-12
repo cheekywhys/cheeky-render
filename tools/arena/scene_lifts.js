@@ -154,9 +154,10 @@ window.LIFTS1 = (() => {
     const c = CLOSE[o.mouth] || 'F'; o.mouth = c === 'H' ? HAPPYC[i % HAPPYC.length] : c === 'F' ? FEARC[(i + Math.floor(v / 3)) % FEARC.length] : c; o.mouthK = 1; return o; }
   const FAM = [['smileT', 'smugP', 'pressP', 'hmP', 'chewT', 'puffP', 'tightT', 'flatP', 'wavyP'], ['gaspP', 'ohP', 'yellT', 'gulpT', 'biteT', 'clenchP'], ['laughP', 'wheeP', 'grinT', 'tongueP', 'lickP', 'smirkT']];
   // 12.12 final: speakers first (their yellT never changes, so nobody else may keep a yellT next to them)
-  function dedupe(list) { const used = new Set(), vis = list.filter(q => q.vis).sort((a, b) => (speaking(b.id, b.v) && b.m.mouth === 'yellT') - (speaking(a.id, a.v) && a.m.mouth === 'yellT') || a.pri - b.pri); if (vis.length < 2) return;
+  // rot (award only, 12.12 final): the replacement mouth rotates with time per ball — a fixed «first free» froze the crowd's faces for 11–18 s
+  function dedupe(list, rot) { const used = new Set(), vis = list.filter(q => q.vis).sort((a, b) => (speaking(b.id, b.v) && b.m.mouth === 'yellT') - (speaking(a.id, a.v) && a.m.mouth === 'yellT') || a.pri - b.pri); if (vis.length < 2) return;
     for (const q of vis) { if (q.m.mouth === 'yellT' && speaking(q.id, q.v)) { used.add('yellT'); continue; } if (!used.has(q.m.mouth)) { used.add(q.m.mouth); continue; }
-      const fam = FAM.find(F => F.includes(q.m.mouth)) || FAM[0], alt = fam.find(x => !used.has(x)); if (alt) { q.m.mouth = alt; used.add(alt); } } }
+      const fam = FAM.find(F => F.includes(q.m.mouth)) || FAM[0], o = rot ? rot(q) % fam.length : 0, alt = [...fam.slice(o), ...fam.slice(0, o)].find(x => !used.has(x)); if (alt) { q.m.mouth = alt; used.add(alt); } } }
   // ---------------- the board never hides a ball (probe fix1): see-through where a ball is under it ----------------
   const BOARD_R = [1436 - 8, 58 - 8, 1824 + 8, 274 + 8];
   function underBoard(v) { const a = at(v); if (a.kind !== 'game' || a.g == null) return 0; const k = window.CAM_FIX || cam(v);
@@ -337,7 +338,10 @@ window.LIFTS1 = (() => {
       const L = [...Object.entries(POD).map(([id, [x, y, rr]]) => ({ id, v, pri: 0, vis: seen(x, y - rr, rr), m: { mouth: podMouth(id) } })),
         ...outs.map((id, j) => { const P = crowdAt(j), i = CARD.indexOf(id), wv = seg(u, AWT.WAVE + P.x / 1920 * 2.2, AWT.WAVE + P.x / 1920 * 2.2 + .6), hop = abs(sin(v * 4 + i)) * 8 + 60 * sin(PI * wv);
           return { id, v, pri: 1 + j, vis: seen(P.x, P.y - P.rr - hop, P.rr), m: { mouth: ['chewT', 'puffP', 'smileT', 'hmP', 'smugP', 'pressP'][(j + Math.floor(v / 4.5)) % 6] } }; })];
-      dedupe(L); for (const q of L) AWM[q.id] = q.m.mouth; }
+      // podium keeps its own mouths; the VISIBLE crowd gets the other idle mouths round-robin, shifted every 3.7 s (each face changes, ≤ 1/6 share)
+      const podUsed = new Set(L.filter(q => q.pri === 0 && q.vis).map(q => q.m.mouth)), free = FAM[0].filter(m => !podUsed.has(m)), sh = Math.floor(v / 3.7);
+      L.filter(q => q.pri > 0 && q.vis).forEach((q, n) => { q.m.mouth = free[(n + sh) % free.length]; });
+      for (const q of L) AWM[q.id] = q.m.mouth; }
     outs.forEach((id, j) => { const { row, x, y, rr } = crowdAt(j), i = CARD.indexOf(id);
       const wv = seg(u, AWT.WAVE + x / 1920 * 2.2, AWT.WAVE + x / 1920 * 2.2 + .6), hop = abs(sin(v * 4 + i)) * 8 + 60 * sin(PI * wv), fit = CLIB.outfit(id, v), mk = MARK[WOUT[id]];
       const arm = wv > 0 && wv < 1 ? 'up' : i % 3 ? 'cheer' : 'wave';

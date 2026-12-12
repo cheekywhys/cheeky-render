@@ -166,34 +166,55 @@ window.HIDE = (() => {
     if (s >= L - TRD) { o.k = sm(s, L - TRD, L); o.next = { n: (n + 1) % 5, s: n === 4 ? s - L - B0 : s - L }; }
     return o;
   }
-  // camera: soft push-in on the pop (+6 %, 0.6 s), pull-out with the transition
-  function camZ(T) { const st = stateAt(T), P = POPL(st.n), s = st.s, L = LEN(st.n);
-    if (s < P) return 1; const z = 1 + .06 * sm(s, P, P + .6) * (st.n === 4 ? 1 - sm(s, 4 * BEAT, 5 * BEAT) : 1);   // finale: back to 1.00 when Indonesia arrives (three balls in frame)
-    return s < L - TRD ? z : lerp(z, 1, ease.io(seg(s, L - TRD, L))); }
+  // ================= camera =================
+  // screen = (world − C)·z + S. Every pair: soft push-in on the pop (+6 %, 0.6 s, centre CAMC), pull-out with the transition.
+  // fix1 finale: from Д4 to Д5 the camera goes DOWN to the tug (the empty pole only at the top edge, the tug in the middle of the frame).
+  const CAM_FIN = { z: 1.06, C: [540, G], S: [540, 1265] };
+  function camAt(T) {
+    const st = stateAt(T), P = POPL(st.n), s = st.s, L = LEN(st.n);
+    let z = 1, C = CAMC, S = CAMC;
+    if (s >= P) { z = 1 + .06 * sm(s, P, P + .6);
+      if (st.n === 4) { const k = sm(s, 4 * BEAT, 5 * BEAT); z = lerp(z, CAM_FIN.z, k); C = [lerp(CAMC[0], CAM_FIN.C[0], k), lerp(CAMC[1], CAM_FIN.C[1], k)]; S = [lerp(CAMC[0], CAM_FIN.S[0], k), lerp(CAMC[1], CAM_FIN.S[1], k)]; } }
+    if (s >= L - TRD) { const k = ease.io(seg(s, L - TRD, L)); z = lerp(z, 1, k); C = [lerp(C[0], CAMC[0], k), lerp(C[1], CAMC[1], k)]; S = [lerp(S[0], CAMC[0], k), lerp(S[1], CAMC[1], k)]; }
+    return { z, C, S };
+  }
+  const camZ = T => camAt(T).z;
 
-  // ================= background: light, saturated, depth, soft light spots; its own hue per pair =================
-  const BOKEH = Array.from({ length: 18 }, (_, i) => ({ x: hash(i * 3 + 1) * 1080, y: hash(i * 5 + 2) * 1920, r: 40 + 120 * hash(i * 7 + 3), dh: [-30, 25, 50, -15][i % 4], sp: 10 + 16 * hash(i * 11), a: .16 + .2 * hash(i * 13) }));
-  function background(c, hue, T, al = 1) {
-    if (al <= 0) return; c.save(); c.globalAlpha = al;
-    const g = c.createLinearGradient(0, 0, 0, 1920);
-    g.addColorStop(0, `hsl(${hue},82%,79%)`); g.addColorStop(.45, `hsl(${hue + 12},74%,67%)`); g.addColorStop(1, `hsl(${hue + 26},62%,50%)`);
-    c.fillStyle = g; c.fillRect(-400, -400, 1880, 2720);
-    // key light behind the flag
-    let rg = c.createRadialGradient(560, 560, 40, 560, 560, 860); rg.addColorStop(0, 'rgba(255,253,240,.6)'); rg.addColorStop(.5, `hsla(${hue + 30},100%,90%,.2)`); rg.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = rg; c.fillRect(-400, -400, 1880, 2720);
-    // two soft beams of light from the upper left
-    c.save(); c.translate(-120, -200); c.rotate(.42);
-    for (const [x, w, a] of [[300, 180, .16], [620, 110, .11]]) { const bx = x + 30 * sin(T * .4 + x), lg = c.createLinearGradient(bx - w, 0, bx + w, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, `rgba(255,255,245,${a})`); lg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = lg; c.fillRect(bx - w, 0, 2 * w, 2600); }
+  // ================= background (fix2): the old Part 4 background 1:1 (FlagsHide4.tsx Background + Vignette), only lighter and more saturated =================
+  // base radial gradient → Glow at the flag (colour of A) and at ball B (colour of B) pulsing on the beat → Rays from behind the flag in the pair's colours →
+  // floor gradient + coloured floor line + floor glow + 9 perspective lines → 60 motes; screen blend as in the SVG
+  const NEON = { mauritius: ['#ff2a3a', '#2aff8a'], ukraine: ['#2a7bff', '#ffd500'], yemen: ['#ff2a3a', '#ffffff'], indonesia: ['#ff2020', '#ffffff'],
+    australia: ['#3c6bff', '#ffffff'], uk: ['#2a4bff', '#ff2a3a'], philippines: ['#3c6bff', '#ff2a3a'], haiti: ['#3c6bff', '#ff2a3a'], singapore: ['#ff2a3a', '#ffffff'], monaco: ['#ff2a4a', '#ffffff'] };
+  // lift: the old stops #1c1232 / #0a0814 / #020104 and floor #151128 → #05040a, the same hue, lighter and more saturated
+  const BASE = ['hsl(262,56%,52%)', 'hsl(256,53%,38%)', 'hsl(252,50%,29%)'], FLOOR = ['hsl(250,48%,39%)', 'hsl(248,48%,26%)'], GK = 2.1, RK = 1.7;   // GK/RK: the old glow / ray strength ×
+  const rgba = (hex, a) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
+  function glow(c, x, y, r, col, a) { if (a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(col, Math.min(1, a))); g.addColorStop(.45, rgba(col, Math.min(1, a) * .35)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+  const MOTES = Array.from({ length: 60 }, (_, i) => ({ x: hash(70 + i), vx: hash(140 + i) * 28 - 14, y: hash(210 + i), vy: 8 + 22 * hash(280 + i), r: (1.5 + 3.5 * hash(350 + i)) * 3, a: .3 + .7 * hash(420 + i) }));
+  function background(c, n, T, al = 1) {
+    if (al <= 0) return; const p = PAIRS[n], a = NEON[p.a], b = NEON[p.b], ca = a[0] === '#ffffff' ? '#ff2a3a' : a[0], FCY = FT + p.H / 2;
+    const beatK = exp(-(((T - B0) % BEAT + BEAT) % BEAT) / BEAT * 5);
+    c.save(); c.globalAlpha = al;
+    // base: radialGradient cx 50 % cy 42 % r 80 % of the frame
+    c.save(); c.translate(540, .42 * 1920); c.scale(1, 1920 / 1080); const bg = c.createRadialGradient(0, 0, 0, 0, 0, .8 * 1080);
+    bg.addColorStop(0, BASE[0]); bg.addColorStop(.55, BASE[1]); bg.addColorStop(1, BASE[2]); c.fillStyle = bg; c.fillRect(-1000, -1000, 2100, 2100); c.restore();
+    c.globalCompositeOperation = 'screen';
+    glow(c, 540, FCY, 900, ca, GK * (.32 + .1 * beatK));
+    glow(c, 850, G - 365, 800, b[0], GK * (.3 + .1 * beatK));
+    // rays: 18 wedges (0.09 rad) from behind the flag, alternating the two colours, turning slowly
+    c.save(); c.translate(540, FCY); c.rotate(T * .1); const L = 1900, ra = RK * (.13 + .05 * beatK);
+    const rg = [ca, b[0]].map(col => { const g = c.createRadialGradient(0, 0, 0, 0, 0, L); g.addColorStop(0, rgba(col, ra)); g.addColorStop(.6, rgba(col, ra * .4)); g.addColorStop(1, rgba(col, 0)); return g; });
+    for (let i = 0; i < 18; i++) { const a0 = i * TAU / 18; c.fillStyle = rg[i % 2]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, L, a0, a0 + .09); c.closePath(); c.fill(); }
     c.restore();
-    // bokeh: soft discs of light drifting up
-    for (const b of BOKEH) { const y = ((b.y - b.sp * T) % 2100 + 2100) % 2100 - 90, x = b.x + 30 * sin(T * .35 + b.y), r = b.r * (1 + .06 * sin(T * 1.3 + b.x));
-      const bg = c.createRadialGradient(x, y, r * .5, x, y, r); bg.addColorStop(0, `hsla(${hue + b.dh},100%,92%,${b.a * .6})`); bg.addColorStop(.82, `hsla(${hue + b.dh},100%,94%,${b.a})`); bg.addColorStop(1, `hsla(${hue + b.dh},100%,94%,0)`);
-      c.fillStyle = bg; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
-    // floor: a slightly deeper tone + a pool of light under the balls
-    const fg = c.createLinearGradient(0, G - 150, 0, 1920); fg.addColorStop(0, `hsla(${hue + 26},60%,40%,0)`); fg.addColorStop(1, `hsla(${hue + 26},60%,38%,.38)`);
-    c.fillStyle = fg; c.fillRect(-400, G - 150, 1880, 1000);
-    rg = c.createRadialGradient(540, G + 10, 30, 540, G + 10, 640); rg.addColorStop(0, 'rgba(255,250,235,.4)'); rg.addColorStop(1, 'rgba(255,250,235,0)');
-    c.save(); c.translate(540, G + 10); c.scale(1, .24); c.translate(-540, -(G + 10)); c.fillStyle = rg; c.fillRect(-400, G - 700, 1880, 1400); c.restore();
+    c.globalCompositeOperation = 'source-over';
+    // floor
+    const fg = c.createLinearGradient(0, G - 40, 0, 1920); fg.addColorStop(0, FLOOR[0]); fg.addColorStop(1, FLOOR[1]); c.fillStyle = fg; c.fillRect(-400, G - 30, 1880, 1100);
+    c.globalAlpha = al * .6; c.fillStyle = b[0]; c.fillRect(-400, G - 32, 1880, 4); c.globalAlpha = al;
+    c.globalCompositeOperation = 'screen';
+    glow(c, 540, G, 650, b[0], GK * .22);
+    c.strokeStyle = rgba(ca, .16); c.lineWidth = 2; for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(540, G - 30); c.lineTo(540 + (i - 4) * 420, 2100 + (G - 1765)); c.stroke(); }
+    // motes: 60 soft white specks drifting up
+    for (const m of MOTES) { const x = ((m.x * 1080 + T * m.vx) % 1080 + 1080) % 1080, y = ((m.y * 1920 - T * m.vy) % 1920 + 1920) % 1920; glow(c, x, y, m.r, '#ffffff', .35 * m.a); }
     c.restore();
   }
 
@@ -227,8 +248,8 @@ window.HIDE = (() => {
     drawWave(c, tex, p.x0 + dx, FT, p.W, p.H, o);
   }
   function under(c, T, st) {
-    background(c, PAIRS[st.n].hue, T, 1);
-    if (st.next) background(c, PAIRS[st.next.n].hue, T, st.k);
+    background(c, st.n, T, 1);
+    if (st.next) background(c, st.next.n, T, st.k);
     flagLayer(c, st.n, st.s, T, -1080 * st.k);
     if (st.next) flagLayer(c, st.next.n, st.next.s, T, 1080 * (1 - st.k));
   }
@@ -293,7 +314,14 @@ window.HIDE = (() => {
     c.fillStyle = g; c.translate(b.x, b.y); c.scale(1, .2); c.beginPath(); c.arc(0, 0, b.r * .95, 0, TAU); c.fill(); c.restore();
     c.save(); c.translate(b.x, b.y - b.air - b.r); c.rotate(b.spin); FUF.ball(c, { ...b, x: 0, y: b.r, air: 0, shadow: 0 }); c.restore();
   }
-  function label(c, name, x, y, dx = 0, size = 52) { const xx = cl(x, 80 + name.length * size * .44 + dx, 905 - name.length * size * .44 + dx); ART.txt(c, name, xx, y, { size, stroke: 10 }); }
+  const HANDC = { ukraine: '#0057B7', indonesia: '#E8202E', uk: '#1F3A93', haiti: '#1E3FB0', monaco: '#E8202E' };
+  function drawHand(c, x, y, r, col, a, sd = 1) { c.save(); c.globalAlpha *= a;
+    c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = Math.max(3, .2 * r);
+    c.beginPath(); c.arc(x - sd * .62 * r, y - .55 * r, .42 * r, 0, TAU); c.fill(); c.stroke();   // a little thumb over the edge: it grips
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(x - .3 * r, y - .32 * r, .3 * r, .2 * r, -.6, 0, TAU); c.fill();
+    if (window.TL) TL.obj(c, 'hand', x, y, r); c.restore(); }
+  function label(c, name, x, y, dx = 0, size = 52) { c.save(); c.font = `900 ${size}px \"Arial Black\", Arial, sans-serif`; const hw = c.measureText(name).width / 2 + 8; c.restore(); const xx = cl(x, 70 + hw + dx, 925 - hw + dx); ART.txt(c, name, xx, y, { size, stroke: 10 }); }
 
   // ================= the pair: balls, the stolen piece, the endings =================
   function actors(c, n, s, T, dx) {
@@ -309,7 +337,7 @@ window.HIDE = (() => {
       const q = qb([L[0], L[1] + .3 * R], [(L[0] + BX + dx) / 2 + 40, Math.min(L[1] - 260, 430)], [BX + dx, G], e), land = pulse(s - P - .5, .03, .12);
       B.x = q[0]; B.y = q[1]; B.r = R * lerp(.3, 1, Math.min(1, u * 1.6)); B.rot = -.6 * (1 - u); B.sx += .08 * land; B.sy -= .1 * land;
       Object.assign(B, { brow: 'up', wide: .3, mouth: 'smileT', look: [-.8, -.2] }); }
-    const E = { A, B, extra: null, piece: null, behind: false, objs: [], after: [], labelB: B ? 1 : 0, labelUp: 0, labels: null };
+    const E = { A, B, extra: null, piece: null, behind: false, objs: [], withA: [], after: [], labelB: B ? 1 : 0, labelUp: 0, labels: null };
     // the piece flies from its place in the flag to over B's head
     if (B) { const pk = s < P + .05 ? 0 : ease.back(seg(s, P + .05, P + .72)), scC = Math.min(2.1 * R / p.pw, 250 / p.ph);
       E.piece = { k: pk, sc: lerp(1, scC, Math.min(1, pk)), rot: -.06 * Math.min(1, pk), lift: 26 + .5 * 250 };   // anchor resolved after the ending moved B
@@ -318,20 +346,31 @@ window.HIDE = (() => {
     // ---- draw ----
     for (const f of E.objs) f(c);           // hanging emblems / flying pieces behind the balls
     drawBall(c, A);
+    for (const f of E.withA) f(c);          // things that belong to A's depth (Singapore's crescent in the finale)
     const pieceDraw = () => { if (!E.piece || E.piece.k <= .003 || !B) return; const pr = E.piece, carrier = E.carrier || B;
       const ph = p.ph * pr.sc, anchor = pr.at || [carrier.x, top(carrier) - 24 - ph / 2 - (pr.raise || 0)], kk = Math.min(1, pr.k);
       const x = lerp(p.pc[0] + dx, anchor[0], kk), y = Math.max(lerp(p.pc[1], anchor[1], kk) - sin(PI * kk) * 130, 280 + ph / 2);
-      E.pieceTop = y - ph / 2;
-      c.save(); c.translate(x, y); c.rotate(pr.rot + (pr.flutter ?? .07 * sin(T * 8) * kk)); c.scale(pr.sx || 1, 1);
+      E.pieceTop = y - ph / 2; const rot = pr.rot + (pr.flutter ?? .07 * sin(T * 8) * kk);
+      E.pxf = { x, y, rot, w: p.pw * pr.sc * (pr.sx || 1), h: ph };
+      c.save(); c.translate(x, y); c.rotate(rot); c.scale(pr.sx || 1, 1);
       drawWave(c, pieceTex(p), -p.pw * pr.sc / 2, -ph / 2, p.pw * pr.sc, ph, { amp: (pr.amp ?? 9) * kk, t: T, speed: 7, freq: 5, shadow: true });
       if (window.TL) TL.obj(c, 'piece', 0, 0, Math.max(p.pw * pr.sc, ph) / 2); c.restore(); };
     if (E.behind) pieceDraw();
     if (B) drawBall(c, B);
     if (E.extra) drawBall(c, E.extra);
     if (!E.behind) pieceDraw();
+    // fix1: the thief holds the cloth with small round hands (only ball B, only while it holds the cloth); hosts have no hands
+    if (B && E.pxf && E.piece && E.piece.k > .003) {
+      const hs = E.hands || [{ b: E.carrier || B, at: 'over' }], X = E.pxf, cr = cos(X.rot), sr = sin(X.rot), a0 = E.handA ?? seg(s, P + .6, P + .76);
+      for (const h of hs) { const b = h.b, hr = .14 * b.r, a = a0 * (h.a ?? 1); if (a <= .01) continue;
+        const pts = h.at === 'over' ? [-1, 1].map(sd => [sd * X.w / 2, X.h * .12]) : h.pts;   // gripping the side edges, like a banner
+        for (const [lx, ly] of (h.world ? [] : pts)) drawHand(c, X.x + lx * cr - ly * sr, X.y + lx * sr + ly * cr, hr, HANDC[h.code || p.b], a, lx < 0 ? -1 : 1);
+        for (const [wx, wy] of (h.world || [])) drawHand(c, wx, wy, hr, HANDC[h.code || p.b], a, 1); }
+    }
     for (const f of E.after) f(c);
     // names: flag A over its flag; B over its ball (over the piece when it carries it)
-    label(c, FL[p.a].name, p.x0 + dx + p.W * p.nameX, FT - 44, dx, 54);
+    { const aA = n === 4 ? 1 - seg(s, S4, S4 + .25) : 1;   // finale: the flag name fades before the camera goes down (it would leave the frame)
+      if (aA > .01) { c.save(); c.globalAlpha *= aA; label(c, FL[p.a].name, p.x0 + dx + p.W * p.nameX, FT - 44, dx, 54); c.restore(); } }
     if (E.labels) for (const [nm, x, y, a, sz] of E.labels) { if (a <= .01) continue; c.save(); c.globalAlpha *= a; label(c, nm, x, y, dx, sz); c.restore(); }
     else if (B && s > P + .3) { const a = seg(s, P + .3, P + .5), y = Math.min(top(B) - 44, (E.pieceTop ?? 9999) - 34) - E.labelUp; c.save(); c.globalAlpha *= a; label(c, FL[p.b].name, B.x, y, dx); c.restore(); }
   }
@@ -380,7 +419,7 @@ window.HIDE = (() => {
       if (B) { B.mouth = s < S3 ? 'smileT' : 'smugP';
         if (s >= S3) { const w = sm(s, S3, S3 + .3); Object.assign(B, { brow: 'sly', wide: 0, lid: .38, look: s < 2.9 ? [-1, -.2] : [0, 0] });
           B.x += 30 * sin((s - S3) * PI / BEAT) * w; B.rot += -.06 * w + .05 * sin((s - S3) * PI / BEAT) * w;
-          E.piece.raise = 55 * w; E.piece.flutter = .14 * sin((s - S3) * PI / BEAT) * w + .05 * sin(T * 8); }
+          E.piece.raise = 30 * w; E.piece.flutter = .14 * sin((s - S3) * PI / BEAT) * w + .05 * sin(T * 8); }
       }
     },
     // 4 PHILIPPINES → HAITI: Haiti wears the cloth as a cape; the sun of the triangle wobbles, falls and lands on Haiti's head as a hat
@@ -393,7 +432,10 @@ window.HIDE = (() => {
       if (s >= P) E.objs.push(c => drawEmblem(c, 'ph', p.x0 + dx, FT + 1.5 * sin(T * 2.2), 1, 0, 0, 0));
       if (B) {
         const capeK = sm(s, S3, S3 + .4); B.mouth = s < FALL ? 'smileT' : 'hmP';
-        if (capeK > 0) { E.behind = capeK > .5; E.piece.at = [lerp(B.x, B.x + .62 * R, capeK), lerp(top(B) - 150, B.y - B.air - 1.25 * R, capeK)]; E.piece.sc = lerp(E.piece.sc, Math.min(1.7 * R / p.pw, 220 / p.ph), capeK); E.piece.rot = lerp(-.06, -.28, capeK); E.piece.flutter = .08 * sin(T * 7) * capeK; E.piece.amp = 12; }
+        if (capeK > 0) { E.behind = capeK > .5; E.piece.at = [lerp(B.x, B.x + .62 * R, capeK), lerp(top(B) - 150, B.y - B.air - 1.25 * R, capeK)]; E.piece.sc = lerp(E.piece.sc, Math.min(1.7 * R / p.pw, 220 / p.ph), capeK); E.piece.rot = lerp(-.06, -.28, capeK); E.piece.flutter = .08 * sin(T * 7) * capeK; E.piece.amp = 12;
+          // hands: over the head → at the cape's top corner behind the neck (they never touch the sun)
+          if (capeK > .5) { const cy = B.y - B.air - R * B.sy; E.hands = [{ b: B, world: [[B.x + .7 * R, cy - .72 * R], [B.x + .9 * R, cy - .42 * R]], a: seg(capeK, .5, .8) }]; }
+          else E.hands = [{ b: B, at: 'over', a: 1 - seg(capeK, .2, .5) }]; }
         const sq = pulse(s - LAND, .03, .14); B.sx += .14 * sq; B.sy -= .14 * sq;
         const head = [B.x - 6, top(B) - 36];
         let sun;
@@ -409,44 +451,49 @@ window.HIDE = (() => {
     // 5 SINGAPORE → MONACO (finale): Singapore jumps, catches its crescent and stars and hugs them, offended; INDONESIA flies in —
     // Monaco and Indonesia, the twins, pull the cloth each its way on the beats
     hug(E, p, n, s, T, dx, P) {
-      const { A, B } = E, CATCH = 2.55, RS = 152, st = [p.x0 + dx + SG_C[0] * p.pu, FT + SG_C[1] * p.pu];
-      // Singapore: jump → catch → hug
-      const jm = seg(s, S3, 2.85), sh = sm(s, S3, 2.85);
-      A.x = lerp(AX, 178, sh) + dx; A.r = lerp(R, RS, sh); A.air += 250 * sin(PI * jm);
+      // fix1: the camera goes down to the tug; Monaco and Indonesia are big (RM) in the middle; Singapore steps back to the upper left (smaller, face open)
+      const { A, B } = E, CATCH = 2.55, RS = 152, RM = 170, RB = 88, SGX = 170, SGY = 330, MX = 365, IX = 725;
+      const st = [p.x0 + dx + SG_C[0] * p.pu, FT + SG_C[1] * p.pu];
+      // Singapore: jump → catch → hug (crescent at its side) → hop back into the background
+      const jm = seg(s, S3, 2.85), sh = sm(s, S3, 2.85), bk = sm(s, S4, S4 + .6);
+      A.x = lerp(lerp(AX, 178, sh), SGX, bk) + dx; A.r = lerp(lerp(R, RS, sh), RB, bk); A.y = G - SGY * bk; A.air += 250 * sin(PI * jm) + 120 * sin(PI * seg(s, S4, S4 + .6));
       A.mouth = s < P ? 'tightT' : s < S3 ? 'oSmallP' : s < CATCH ? 'oWideP' : 'puffP';
-      const hold = () => [A.x + .62 * A.r, A.y - A.air - A.r * A.sy + .42 * A.r];
+      const hold = () => [A.x + lerp(.98, .9, bk) * A.r, A.y - A.air - A.r * A.sy + lerp(.12, .45, bk) * A.r];
       if (s >= S3 && s < CATCH) { Object.assign(A, { brow: 'up', wide: .6, lid: 0 }); A.look = [.6, -1]; }
       if (s >= CATCH) { const hk = sm(s, CATCH, CATCH + .15); A.sx -= .06 * hk - .1 * pulse(s - CATCH, .03, .12); A.sy += .05 * hk - .1 * pulse(s - CATCH, .03, .12);
-        Object.assign(A, { brow: 'worried', browK: 1.1, wide: 0, lid: .25, look: s < 3.9 ? [1, -.15] : [-.9, -.3] }); A.inside.push(blushK(.7)); A.rot += s >= 3.9 ? .08 * sm(s, 3.9, 4.2) : 0; }
-      if (s >= P) E.after.push(c => { let x, y, k, r;
+        Object.assign(A, { brow: 'worried', browK: 1.1, wide: 0, lid: .25, look: s < 3.9 ? [1, -.15] : [.9, .45] }); if (bk > 0) Object.assign(A, { lid: .25 * (1 - bk), wide: .2 * bk }); A.inside.push(blushK(.7)); }
+      if (s >= P) E.withA.push(c => { let x, y, k, r; const kk = .62 * A.r / RS;
         if (s < S3) { x = st[0]; y = st[1] + 1.5 * sin(T * 2.2); k = 1; r = 0; }
-        else if (s < CATCH) { const u = ease.io(seg(s, S3, CATCH)), h = hold(); const q = qb(st, [(st[0] + h[0]) / 2 + 60, Math.min(st[1], h[1]) - 120], h, u); x = q[0]; y = q[1]; k = lerp(1, .62, u); r = -.5 * u + .6 * sin(PI * u); }
-        else { const h = hold(); x = h[0]; y = h[1]; k = .62; r = -.5 + .06 * sin(s * 5); }
+        else if (s < CATCH) { const u = ease.io(seg(s, S3, CATCH)), h = hold(); const q = qb(st, [(st[0] + h[0]) / 2 + 60, Math.min(st[1], h[1]) - 120], h, u); x = q[0]; y = q[1]; k = lerp(1, kk, u); r = -.5 * u + .6 * sin(PI * u); }
+        else { const h = hold(); x = h[0]; y = h[1]; k = kk; r = -.5 + .06 * sin(s * 5); }
         drawEmblem(c, 'sg', x, y, k, r, SG_C[0], SG_C[1]); if (window.TL) TL.obj(c, 'crescent', x, y, 2.6 * p.pu * k); });
       if (!B) return;
-      // Monaco moves to the middle and shrinks; Indonesia jumps in from the right; tug of war on the beats
+      // Monaco moves to the middle-left and grows; Indonesia jumps in from the right; tug of war on the beats
       const sh2 = sm(s, S4, S4 + .6), on = sm(s, S5, S5 + .15);
-      const wave = sin(PI * (s - S5) / (BEAT / 2)), jerk = on * Math.sign(wave) * Math.pow(abs(wave), .45), spread = 16 * abs(jerk);
-      B.x = lerp(B.x, 512 + dx, sh2) - spread * on + 10 * jerk; B.r = lerp(B.r, RS, sh2);
+      const wave = sin(PI * (s - S5) / (BEAT / 2)), jerk = on * Math.sign(wave) * Math.pow(abs(wave), .45), spread = 14 * abs(jerk);
+      B.x = lerp(B.x, MX + dx, sh2) - spread * on + 8 * jerk; B.r = lerp(B.r, RM, sh2);
       B.mouth = s < S4 ? 'smugP' : 'flatP';
       if (s < S4) Object.assign(B, { brow: 'sly', lid: .3, look: [-1, -.1] });
-      else { Object.assign(B, { brow: 'angry', browK: 1.1, wide: 0, lid: .1, look: [1, -.1] }); B.inside.push(angryTop(on)); B.rot += -on * (.05 + .06 * Math.max(0, -jerk)); B.jit = [2 * sin(T * 70) * on, 0]; }
+      else { Object.assign(B, { brow: 'angry', browK: 1.1, wide: 0, lid: .1, look: [1, -.1] }); B.inside.push(angryTop(on)); B.rot += -on * (.04 + .05 * Math.max(0, -jerk)); B.jit = [2 * sin(T * 70) * on, 0]; }
       let I = null;
       if (s >= S4) { I = base('ID2', 'indonesia', 0, T, 11); const u = seg(s, S4, S5 - .05);
-        I.x = lerp(1340, 862, ease.o(u)) + dx + spread * on + 10 * jerk; I.r = RS; I.air = 220 * sin(PI * u); I.rot = .5 * (1 - u) + on * (.05 + .06 * Math.max(0, jerk));
+        I.x = lerp(1340, IX, ease.o(u)) + dx + spread * on + 8 * jerk; I.r = RM; I.air = 220 * sin(PI * u); I.rot = .5 * (1 - u) + on * (.04 + .05 * Math.max(0, jerk));
         const ld = pulse(s - S5 + .05, .03, .12); I.sx += .12 * ld; I.sy -= .12 * ld;
         Object.assign(I, { mouth: 'pressP', brow: s < S5 ? 'up' : 'angry', browK: 1.1, wide: s < S5 ? .4 : 0, look: [-1, -.1], jit: [2 * sin(T * 75 + 1) * on, 0] }); I.inside.push(angryTop(on));
         E.extra = I; }
-      if (s >= S4 + .2 && I) {   // the cloth goes from over Monaco's head to between the twins, ends behind their heads
-        const k = sm(s, S4 + .2, S5), gl = [B.x, top(B) - 20], gr = [I.x, top(I) - 20], w = gr[0] - gl[0];
+      if (s >= S4 + .2 && I) {   // the cloth goes from over Monaco's head to between the twins, just over their heads; each pulls it with both hands
+        const k = sm(s, S4 + .2, S5), gl = [B.x, top(B) - 30], gr = [I.x, top(I) - 30], w = gr[0] - gl[0];
         E.piece.at = [lerp(B.x, (gl[0] + gr[0]) / 2, k), lerp(top(B) - 150, (gl[1] + gr[1]) / 2, k)];
-        const sc = lerp(E.piece.sc, 130 / p.ph, k); E.piece.sc = sc; E.piece.sx = lerp(1, Math.max(60, w + .6 * RS) / (p.pw * sc), k);
+        const sc = lerp(E.piece.sc, 120 / p.ph, k); E.piece.sc = sc; E.piece.sx = lerp(1, Math.max(60, w + .7 * RM) / (p.pw * sc), k);
         E.piece.rot = .03 * jerk; E.piece.flutter = 0; E.piece.amp = 6 + 8 * abs(jerk);
-        if (k > .5) E.behind = true;
+        if (k > .5) { E.behind = true;
+          const W = Math.max(60, w + .7 * RM), h = 120, pull = 10 * abs(jerk), ends = sd => [[sd * (W / 2 - .12 * RM) + sd * pull, -.22 * h], [sd * (W / 2 - .2 * RM) + sd * pull, .3 * h]];
+          E.hands = [{ b: B, pts: ends(-1), a: seg(k, .5, .75) }, { b: I, code: 'indonesia', pts: ends(1), a: seg(k, .5, .75) }]; }
+        else E.hands = [{ b: B, at: 'over', a: 1 - seg(k, .25, .5) }];
       }
-      const la = seg(s, P + .3, P + .5), lb = I ? seg(s, S5 - .3, S5) : 0, ly = Math.min(top(B), I ? top(I) : 9e9) - 125;
-      const yM = top(B) - 24 - p.ph * E.piece.sc - 40 - (E.piece.k < 1 ? 0 : 0);
-      E.labels = [['MONACO', B.x, s < S4 ? yM : lerp(yM, ly, sh2), la, 46]];
+      const la = seg(s, P + .3, P + .5), lb = I ? seg(s, S5 - .3, S5) : 0, ly = Math.min(top(B), I ? top(I) : 9e9) - 120;
+      const yM = top(B) - 24 - p.ph * E.piece.sc - 40;
+      E.labels = [['MONACO', lerp(B.x, B.x + 50, sh2), s < S4 ? yM : lerp(yM, ly, sh2), la, 46]];
       if (I) E.labels.push(['INDONESIA', I.x, ly, lb, 46]);
     },
   };
@@ -467,11 +514,11 @@ window.HIDE = (() => {
   // ================= frame =================
   function draw(c, T, ks = 1) {
     T = cl(T, 0, END - 1e-6); KS = ks;
-    const st = stateAt(T), z = camZ(T);
+    const st = stateAt(T), cam = camAt(T), z = cam.z;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     if (window.TL) TL.cam(z);
     c.setTransform(ks, 0, 0, ks, 0, 0);
-    c.save(); c.translate(CAMC[0], CAMC[1]); c.scale(z, z); c.translate(-CAMC[0], -CAMC[1]);
+    c.save(); c.translate(cam.S[0], cam.S[1]); c.scale(z, z); c.translate(-cam.C[0], -cam.C[1]);
     under(c, T, st);
     lens(c, T, st, st.n, st.s, -1080 * st.k);
     if (st.next) lens(c, T, st, st.next.n, st.next.s, 1080 * (1 - st.k));
@@ -481,9 +528,10 @@ window.HIDE = (() => {
     actors(c, st.n, st.s, T, -1080 * st.k);
     if (st.next) actors(c, st.next.n, st.next.s, T, 1080 * (1 - st.k));
     c.restore();
-    // light vignette (no black corners)
-    const hue = PAIRS[st.n].hue, g = c.createRadialGradient(540, 900, 640, 540, 960, 1300); g.addColorStop(0, `hsla(${hue + 30},60%,20%,0)`); g.addColorStop(1, `hsla(${hue + 30},60%,20%,.3)`);
-    c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
+  
+    // the old Vignette (stops .55 → 1 of an r 75 % ellipse), lighter: .5 → .22
+    c.save(); c.translate(540, 960); c.scale(1, 1920 / 1080); const g = c.createRadialGradient(0, 0, 0, 0, 0, .75 * 1080); g.addColorStop(.55, 'rgba(0,0,5,0)'); g.addColorStop(1, 'rgba(0,0,5,.22)');
+    c.fillStyle = g; c.fillRect(-540, -540, 1080, 1080); c.restore();
     title(c, ks);
   }
 
@@ -500,5 +548,5 @@ window.HIDE = (() => {
     return { end: +END.toFixed(4), cuts: [], scenes, firstEvent: +POPT[0].toFixed(3), title: { present: true, required: true }, speech: [], actions, effects,
       mustSee: PAIRS.map((p, n) => ({ id: 'glass', from: +(pStart(n) + LL(n)).toFixed(3), to: +(pStart(n) + POPL(n) - .02).toFixed(3) })) };
   };
-  return { draw, END, tlMeta, BEAT, B0, PS, PL, PB, POPT, PAIRS, FL, lensAt, lensAway, stateAt, camZ, pStart, LEN, POPL, LA, LL, TRD, CAMC };
+  return { draw, END, tlMeta, BEAT, B0, PS, PL, PB, POPT, PAIRS, FL, lensAt, lensAway, stateAt, camZ, camAt, pStart, LEN, POPL, LA, LL, TRD, CAMC };
 })();
