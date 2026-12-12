@@ -22,11 +22,12 @@ const res = await p.evaluate(() => {
     (p) => [[4.1, 3, 2.25], ...[0, 1, 2, 3, 4].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return [5.45 + Math.cos(a), 3.05 + Math.sin(a), .36]; })]];
   H.PAIRS.forEach((pr, n) => {
     const f = H.FL[pr.a], r = pr.crop[2], marg = 6 / pr.pu, sp = spec[n], P = H.POPL(n);
-    let vmax = 0, vAt = 0, onB = null, prev = null, minClear = 1e9, honestBreak = [];
+    let vmax = 0, vAt = 0, onB = null, prev = null, minClear = 1e9, honestBreak = [], plen = 0, vs = [];
+    const L0 = H.lensAt(pr, n, H.LA(n));
     for (let i = 0; ; i++) {
       const s = H.LA(n) + i / 60; if (s > P) break;
       const L = H.lensAt(pr, n, s), cx = (L[0] - pr.x0) / pr.pu, cy = (L[1] - FT) / pr.pu;
-      if (prev) { const v = Math.hypot(L[0] - prev[0], L[1] - prev[1]) * 60; if (v > vmax) { vmax = v; vAt = s; } }
+      if (prev) { const d = Math.hypot(L[0] - prev[0], L[1] - prev[1]), v = d * 60; plen += d; vs.push([s, v]); if (v > vmax) { vmax = v; vAt = s; } }
       prev = L;
       const inBands = cy - r >= sp.y1 + (sp.y1 > 0 ? marg : 0) && cy + r <= sp.y2 - marg && cx - r >= (sp.x1 ?? 0) && cx + r <= (sp.x2 ?? f.W);
       const clear = emb[n](pr).every(([ex, ey, er]) => Math.hypot(cx - ex, cy - ey) > r + er);
@@ -36,6 +37,11 @@ const res = await p.evaluate(() => {
     }
     const vis0 = n === 0 ? Math.max(onB, -H.B0) : onB;   // pair 1 is seen from its local −B0 (frame 0)
     rows.push({ pair: `${pr.a}->${pr.b}`, pop_video_s: +H.POPT[n].toFixed(3), pop_beat: +((H.POPT[n] - H.B0) / H.BEAT).toFixed(3),
+      path_px: Math.round(plen), path_pct_width: Math.round(plen / pr.W * 100), start_to_target_px: Math.round(Math.hypot(pr.tgt[0] - L0[0], pr.tgt[1] - L0[1])),
+      // the doubt: the lowest speed between the first 0.15 s and the moment flag B fills the glass; landing: how long the speed falls before the stop
+      doubt: (() => { const w = vs.filter(([s]) => s > H.LA(n) + .15 && s < (onB ?? P) && s < H.LL(n) - .3); if (!w.length) return null; const m = w.reduce((a, b) => b[1] < a[1] ? b : a); return { at_local_s: +m[0].toFixed(2), px_s: Math.round(m[1]) }; })(),
+      landing_decel_s: (() => { const pk = vs.filter(([s]) => s < H.LL(n)).reduce((a, b) => b[0] > (onB ?? -9) && b[1] > a[1] ? b : a, [0, 0]); return +(H.LL(n) - pk[0]).toFixed(2); })(),
+      last_step_px: (() => { const w = vs.filter(([s]) => s <= H.LL(n) + 1e-6); return w.length ? +(w[w.length - 1][1] / 60).toFixed(2) : null; })(),
       lens_max_px_s: Math.round(vmax), at_local_s: +vAt.toFixed(2), flagB_alone_before_pop_s: onB === null ? 0 : +(P - vis0).toFixed(3),
       glass_breaks_before_pop: honestBreak.slice(0, 5), rim_clear_px: minClear === 1e9 ? null : Math.round(minClear), magnification: +pr.m.toFixed(2) });
   });

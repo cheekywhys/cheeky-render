@@ -11,10 +11,13 @@ window.HIDE = (() => {
   const pulse = (u, a = .05, d = .15) => u < 0 ? 0 : u < a ? u / a : exp(-(u - a) / d);
   const qb = (a, m, b, u) => [(1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * m[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * m[1] + u * u * b[1]];
 
-  // ================= beat grid (tools/beat_grid.py + fit on music_lib/записи/batchi_rec.m4a from track 0:23.5 = recording 24.24 s) =================
-  const BEAT = .6345, B0 = .064;                       // beats of the video: B0 + k·BEAT (k = 0 … 31)
-  const PS = [0, 5, 11, 17, 23], PL = [5, 6, 6, 6, 8], PB = [1, 2, 2, 2, 2];   // pair start beat, length in beats, pop beat inside the pair
-  const END = B0 + 31 * BEAT;                          // 19.7335
+  // ================= beat grid (fix4: MONTAGEM TOMADA (SLOWED) BASS BOOSTED ECHO, owner from track 0:09; tools/beat_grid.py + low-band fit
+  // on music_lib/записи/tomada_rec.m4a from recording 10.0 s: 98.25 BPM, first kick 0.112 s) =================
+  const BEAT = .6107, B0 = .112;                       // beats of the video: B0 + k·BEAT (k = 0 … 33)
+  // fix4: the lens searches from the far edge → the hook got ONE more beat (7, pop on Д3: travel + ≥0.7 s of flag B in the glass do not fit before Д2)
+  const PS = [0, 7, 13, 19, 25], PL = [7, 6, 6, 6, 8], PB = [2, 2, 2, 2, 2];   // pair start beat, length in beats, pop beat inside the pair
+  const SHIFT = [BEAT, 0, 0, 0, 0];                    // the hook's ending runs one beat later than in fix3 (its pop moved from Д2 to Д3)
+  const END = B0 + 33 * BEAT;                          // 20.265
   const TRD = .25;
   const pStart = n => B0 + PS[n] * BEAT, LEN = n => PL[n] * BEAT, POPL = n => PB[n] * BEAT;
   const POPT = [0, 1, 2, 3, 4].map(n => +(pStart(n) + POPL(n)).toFixed(4));
@@ -81,12 +84,38 @@ window.HIDE = (() => {
     const rects = p.piece === 'all' ? [{ x: -.6, y: -.6, w: f.W + 1.2, h: f.H + 1.2 }] : p.piece;
     return { ...p, pu, H, tgt, cr, m: p.RR / cr, rects }; });
 
-  // ================= the lens path: starts ≤ 150 px from the target, glides along the band border (flag B is in the glass all the way), soft landing =================
-  const LA = n => n === 0 ? -.4 : -.25, LL = n => n === 0 ? .40 : .62;
-  function lensAt(p, n, s) { const u = ss5(seg(s, LA(n), LL(n)));
-    let x = p.tgt[0] + p.from[0] * (1 - u); const y = p.tgt[1] + p.from[1] * (1 - u);
-    if (s > LL(n)) x += 2.2 * exp(-(s - LL(n)) * 6) * sin((s - LL(n)) * 14);   // tiny settle
-    return [x, y]; }
+  // ================= the lens SEARCHES (fix4): starts at the FAR edge of flag A (over the emblem / the other bands), travels > 55 % of the flag width,
+  // one short «doubt» slow-down on the way, then reaches the zone where flag B alone fills the glass and glides along it to a soft landing.
+  // path = cubic Bézier S→E (arrives tangent to the zone) + straight E→target; time→distance from a speed profile:
+  // ramp-in 0.12 s · dip to ~12 % around th · cosine stop over the last TD s (zero speed AND zero acceleration at the end — no jerk)
+  const LPATH = [
+    { S: [330, 845], C1: [560, 890], C2: [790, 672], E: [690, 672], th: .40, TD: .50 },   // MU: top-right over red → doubts over red/blue → down to the blue/yellow border → left to the middle
+    { S: [325, 765], C1: [340, 680], C2: [380, 572], E: [480, 572], th: .32, TD: .58 },    // YE: bottom-left over white/black → up to the red/white border → right
+    { S: [200, 835], C1: [200, 680], C2: [185, 486], E: [250, 486], th: .36, TD: .55 },    // AU: bottom-left over the Commonwealth star → up into the canton → right to the UK
+    { S: [300, 548], C1: [420, 540], C2: [570, 597], E: [690, 597], th: .28, TD: .58 },    // PH: over the sun and the triangle → along the blue/red border → right
+    { S: [300, 515], C1: [410, 500], C2: [490, 672], E: [620, 672], th: .32, TD: .50 },    // SG: over the crescent and stars → down to the red/white border → right
+  ];
+  const LA = n => n === 0 ? -.36 : -.25, LL = n => n === 0 ? .95 : 1.0;   // start (pair-local s; before 0 = on the slide-in; the hook from the loop slide) and landing
+  const LPROF = [];
+  function buildLens(p, n) {
+    const q = LPATH[n], pts = [], NB = 240;
+    for (let i = 0; i <= NB; i++) { const u = i / NB, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, d = u ** 3;
+      pts.push([a * q.S[0] + b * q.C1[0] + c * q.C2[0] + d * q.E[0], a * q.S[1] + b * q.C1[1] + c * q.C2[1] + d * q.E[1]]); }
+    for (let i = 1; i <= 80; i++) { const u = i / 80; pts.push([lerp(q.E[0], p.tgt[0], u), lerp(q.E[1], p.tgt[1], u)]); }
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const t0 = LA(n), t1 = LL(n), D = t1 - t0, DT = 1 / 1200, W = [0];
+    const w = t => { const x = (t - t0) / D, ramp = n === 0 ? .35 + .65 * ss5(seg(t - t0, 0, .12)) : ss5(seg(t - t0, 0, .12)),
+      dip = 1 - .88 * exp(-((((t - t0) - q.th * D) / .075) ** 2)), stop = t > t1 - q.TD ? .5 + .5 * cos(PI * (t - (t1 - q.TD)) / q.TD) : 1; return x < 0 ? 0 : ramp * dip * stop; };
+    const NS = Math.ceil(D / DT); for (let i = 1; i <= NS; i++) W.push(W[i - 1] + (w(t0 + (i - .5) * DT)) * DT);
+    LPROF[n] = { pts, cum, len: cum[cum.length - 1], t0, t1, DT, W, A: cum[cum.length - 1] / W[NS] };
+  }
+  function lensAt(p, n, s) { const L = LPROF[n];
+    if (s <= L.t0) return [...L.pts[0]]; if (s >= L.t1) return [p.tgt[0], p.tgt[1]];
+    const fi = (s - L.t0) / L.DT, i0 = Math.floor(fi), d = L.A * lerp(L.W[i0], L.W[Math.min(i0 + 1, L.W.length - 1)], fi - i0);
+    let lo = 0, hi = L.cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L.cum[m] <= d) lo = m; else hi = m; }
+    const k = (d - L.cum[lo]) / Math.max(1e-9, L.cum[hi] - L.cum[lo]);
+    return [lerp(L.pts[lo][0], L.pts[hi][0], k), lerp(L.pts[lo][1], L.pts[hi][1], k)]; }
+  PAIRS.forEach(buildLens);
   const lensAway = (n, s) => seg(s, POPL(n), POPL(n) + .4);
 
   // ================= torn outline of the piece (flag units) =================
@@ -169,12 +198,13 @@ window.HIDE = (() => {
   // ================= camera =================
   // screen = (world − C)·z + S. Every pair: soft push-in on the pop (+6 %, 0.6 s, centre CAMC), pull-out with the transition.
   // fix1 finale: from Д4 to Д5 the camera goes DOWN to the tug (the empty pole only at the top edge, the tug in the middle of the frame).
-  const CAM_FIN = { z: 1.06, C: [540, G], S: [540, 1670] };   // fix3: the balls stand low, their bottom at ≈87 % of the frame
+  // fix4: with the start of the tug the camera pushes in DOWN (×1.3, 0.6 s, ease in-out): the floor line G goes to screen 1350, the twins fill the middle
+  const CAM_FIN = { z: 1.3, C: [540, G], S: [540, 1250] }, FIN_A = 5 * BEAT - .1, FIN_B = FIN_A + .6;
   function camAt(T) {
     const st = stateAt(T), P = POPL(st.n), s = st.s, L = LEN(st.n);
     let z = 1, C = CAMC, S = CAMC;
     if (s >= P) { z = 1 + .06 * sm(s, P, P + .6);
-      if (st.n === 4) { const k = sm(s, 4 * BEAT, 5 * BEAT); z = lerp(z, CAM_FIN.z, k); C = [lerp(CAMC[0], CAM_FIN.C[0], k), lerp(CAMC[1], CAM_FIN.C[1], k)]; S = [lerp(CAMC[0], CAM_FIN.S[0], k), lerp(CAMC[1], CAM_FIN.S[1], k)]; } }
+      if (st.n === 4) { const k = sm(s, FIN_A, FIN_B); z = lerp(z, CAM_FIN.z, k); C = [lerp(CAMC[0], CAM_FIN.C[0], k), lerp(CAMC[1], CAM_FIN.C[1], k)]; S = [lerp(CAMC[0], CAM_FIN.S[0], k), lerp(CAMC[1], CAM_FIN.S[1], k)]; } }
     if (s >= L - TRD) { const k = ease.io(seg(s, L - TRD, L)); z = lerp(z, 1, k); C = [lerp(C[0], CAMC[0], k), lerp(C[1], CAMC[1], k)]; S = [lerp(S[0], CAMC[0], k), lerp(S[1], CAMC[1], k)]; }
     return { z, C, S };
   }
@@ -227,14 +257,14 @@ window.HIDE = (() => {
   const S2 = 2 * BEAT;
   const stripsAt = s => ({ eyes: ease.back(seg(s, S2, S2 + .18)), shake: s < 1.45 ? seg(s, S2, S2 + .1) : 0,
     top: -1300 * ease.i(seg(s, 1.45, 2.75)), bot: 1300 * ease.i(seg(s, 1.6, 2.9)), hopT: s > 1.45 ? abs(sin((s - 1.45) * 15)) * 24 : 0, hopB: s > 1.6 ? abs(sin((s - 1.6) * 15)) * 24 : 0 });
-  function flagLayer(c, n, s, T, dx) {
-    const p = PAIRS[n], P = POPL(n);
+  function flagLayer(c, n, s0, T, dx) {
+    const p = PAIRS[n], P = POPL(n), s = s0 - SHIFT[n];   // the pole / wave use pop-relative times; the scatter strips run on the shifted clock
     // the pole
     const px = p.x0 - 16 + dx; c.fillStyle = '#E8E2F0'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.roundRect(px - 6, FT - 44, 13, G - 30 - (FT - 44), 5); c.fill(); c.stroke();
     c.fillStyle = '#F2C23A'; c.beginPath(); c.arc(px, FT - 48, 14, 0, TAU); c.fill(); c.stroke();
-    const kind = s < P ? 'full' : p.keep ? 'none' : 'hole';
+    const kind = s0 < P ? 'full' : p.keep ? 'none' : 'hole';
     if (kind === 'none') return;
-    const tex = flagTex(p, kind), o = { amp: ampAt(n, s), t: T, pin: true, shadow: true };
+    const tex = flagTex(p, kind), o = { amp: ampAt(n, s0), t: T, pin: true, shadow: true };
     if (p.end === 'scatter' && s >= S2) {
       const st = stripsAt(s), mid = FT + 3 * p.pu, sh = k => 6 * sin(T * 60 + k) * st.shake;
       for (const w of ['top', 'bot']) { const ox = (w === 'top' ? st.top : st.bot) + sh(w === 'top' ? 0 : 2), oy = -(w === 'top' ? st.hopT : st.hopB);
@@ -318,12 +348,12 @@ window.HIDE = (() => {
     c.save(); c.translate(b.x, b.y - b.air - b.r); c.rotate(b.spin); FUF.ball(c, { ...b, x: 0, y: b.r, air: 0, shadow: 0 }); c.restore();
   }
   const HANDC = { ukraine: '#0057B7', indonesia: '#E8202E', uk: '#1F3A93', haiti: '#1E3FB0', monaco: '#E8202E' };
-  function drawHand(c, x, y, r, col, a, sd = 1) { c.save(); c.globalAlpha *= a;
+  function drawHand(c, x, y, r, col, a, sd = 1, id) { c.save(); c.globalAlpha *= a;
     c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = Math.max(3, .2 * r);
     c.beginPath(); c.arc(x - sd * .62 * r, y - .55 * r, .42 * r, 0, TAU); c.fill(); c.stroke();   // a little thumb over the edge: it grips
     c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
     c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(x - .3 * r, y - .32 * r, .3 * r, .2 * r, -.6, 0, TAU); c.fill();
-    if (window.TL) TL.obj(c, 'hand', x, y, r); c.restore(); }
+    if (window.TL) TL.obj(c, id || 'hand', x, y, r); c.restore(); }
   function label(c, name, x, y, dx = 0, size = 52) { c.save(); c.font = `900 ${size}px \"Arial Black\", Arial, sans-serif`; const hw = c.measureText(name).width / 2 + 8; c.restore(); const xx = cl(x, 70 + hw + dx, 925 - hw + dx); ART.txt(c, name, xx, y, { size, stroke: 10 }); }
 
   // ================= the pair: balls, the stolen piece, the endings =================
@@ -345,11 +375,11 @@ window.HIDE = (() => {
     if (B) { const pk = s < P + .05 ? 0 : ease.back(seg(s, P + .05, P + .72)), scC = Math.min(2.1 * R / p.pw, 250 / p.ph);
       E.piece = { k: pk, sc: lerp(1, scC, Math.min(1, pk)), rot: -.06 * Math.min(1, pk), lift: 26 + .5 * 250 };   // anchor resolved after the ending moved B
     }
-    ENDINGS[p.end](E, p, n, s, T, dx, P);
+    ENDINGS[p.end](E, p, n, s - SHIFT[n], T, dx, P - SHIFT[n]);
     // ---- draw ----
     for (const f of E.objs) f(c);           // hanging emblems / flying pieces behind the balls
-    drawBall(c, A);
-    for (const f of E.withA) f(c);          // things that belong to A's depth (Singapore's crescent in the finale)
+    const drawA = () => { drawBall(c, A); for (const f of E.withA) f(c); };   // + things at A's depth (Singapore's crescent in the finale)
+    if (!E.aFront) drawA();
     const pieceDraw = () => { if (!E.piece || E.piece.k <= .003 || !B) return; const pr = E.piece, carrier = E.carrier || B;
       const ph = p.ph * pr.sc, anchor = pr.at || [carrier.x, top(carrier) - .1 * carrier.r - ph / 2 - (pr.raise || 0)], kk = Math.min(1, pr.k);
       const x = lerp(p.pc[0] + dx, anchor[0], kk), y = Math.max(lerp(p.pc[1], anchor[1], kk) - sin(PI * kk) * 130, 280 + ph / 2);
@@ -362,6 +392,7 @@ window.HIDE = (() => {
     if (B) drawBall(c, B);
     if (E.extra) drawBall(c, E.extra);
     if (!E.behind) pieceDraw();
+    if (E.aFront) drawA();                  // fix4 finale: Singapore stands on the floor in FRONT, lower left
     // fix1: the thief holds the cloth with small round hands (only ball B, only while it holds the cloth); hosts have no hands
     if (B && E.pxf && E.piece && E.piece.k > .003) {
       const hs = E.hands || [{ b: E.carrier || B, at: 'over' }], X = E.pxf, cr = cos(X.rot), sr = sin(X.rot), a0 = E.handA ?? seg(s, P + .6, P + .76);
@@ -369,8 +400,8 @@ window.HIDE = (() => {
         const pts = h.at === 'over' ? [] : h.pts;
         // 'over': the hands sit on the crown and hold the cloth's lower edge (fix3: at the very top of the head, not at the far corners)
         if (h.at === 'over') h.world = [-1, 1].map(sd => [b.x + sd * .3 * b.r, top(b) + .055 * b.r - .04 * b.r]);
-        for (const [lx, ly] of (h.world ? [] : pts)) drawHand(c, X.x + lx * cr - ly * sr, X.y + lx * sr + ly * cr, hr, HANDC[h.code || p.b], a, lx < 0 ? -1 : 1);
-        for (const [wx, wy] of (h.world || [])) drawHand(c, wx, wy, hr, HANDC[h.code || p.b], a, h.at === 'over' && wx < b.x ? -1 : 1); }
+        let hi = 0; for (const [lx, ly] of (h.world ? [] : pts)) drawHand(c, X.x + lx * cr - ly * sr, X.y + lx * sr + ly * cr, hr, HANDC[h.code || p.b], a, lx < 0 ? -1 : 1, `hand_${h.code || p.b}_${hi++}`);
+        for (const [wx, wy] of (h.world || [])) drawHand(c, wx, wy, hr, HANDC[h.code || p.b], a, h.at === 'over' && wx < b.x ? -1 : 1, `hand_${h.code || p.b}_${hi++}`); }
     }
     for (const f of E.after) f(c);
     // names: flag A over its flag; B over its ball (over the piece when it carries it)
@@ -391,7 +422,7 @@ window.HIDE = (() => {
         A.mouth = lost ? 'hmP' : 'wavyP'; Object.assign(A, lost ? { brow: 'worried', wide: .25, lid: 0, look: [-.65, -1] } : { brow: 'up', wide: .6, lid: 0, look: s < 1.95 ? [-1, -.5] : [1, -.5] });
         if (!lost) { A.x += 3 * sin(T * 80); A.over.push(shakeLines(.7, T)); }
         A.rot += -.1 * sm(s, 2.4, 2.75);
-        if (s >= 2.3) E.after.push(c => { const k = ease.back(seg(s, 2.3, 2.55)); if (k <= 0) return; ART.txt(c, '?', A.x - 30, top(A) - 70 - 8 * sin(T * 4), { size: 120, stroke: 14, scale: k, rot: -.15 }); if (window.TL) TL.obj(c, 'qmark', A.x - 30, top(A) - 75, 50 * k); });
+        if (s >= 2.1) E.after.push(c => { const k = ease.back(seg(s, 2.1, 2.35)); if (k <= 0) return; ART.txt(c, '?', A.x - 30, top(A) - 70 - 8 * sin(T * 4), { size: 120, stroke: 14, scale: k, rot: -.15 }); if (window.TL) TL.obj(c, 'qmark', A.x - 30, top(A) - 75, 50 * k); });
       }
       if (B) {
         const proud = sm(s, S3, S3 + .3);
@@ -457,19 +488,22 @@ window.HIDE = (() => {
     // Monaco and Indonesia, the twins, pull the cloth each its way on the beats
     hug(E, p, n, s, T, dx, P) {
       // fix1: the camera goes down to the tug; Monaco and Indonesia are big (RM) in the middle; Singapore steps back to the upper left (smaller, face open)
-      const { A, B } = E, CATCH = 2.55, RS = 152, RM = 179, RB = 90, SGX = 176, SGY = 540, MX = 349, IX = 727;   // screen: twins R 190, Singapore r 95 fully at the upper left, behind
+      // fix4: at the end camera ×1.3 → twins R 154 = 200 on screen, centres at screen x ≈ 310 / 725 (Indonesia's face < 950); Singapore r 95 = 123 on screen
+      // (≈ 60 % of Monaco) STANDS ON THE FLOOR in front, lower left (its base at world G + 105 = screen ≈ 1487), face open
+      const { A, B } = E, CATCH = 2.55, RS = 152, RM = 154, RB = 95, SGX = 262, SGF = 238, MX = 363, IX = 682;
       const st = [p.x0 + dx + SG_C[0] * p.pu, FT + SG_C[1] * p.pu];
-      // Singapore: jump → catch → hug (crescent at its side) → hop back into the background
-      const jm = seg(s, S3, 2.85), sh = sm(s, S3, 2.85), bk = sm(s, S4, S4 + .6);
-      A.x = lerp(lerp(AX, 178, sh), SGX, bk) + dx; A.r = lerp(lerp(R, RS, sh), RB, bk); A.y = G - SGY * bk; A.air += 250 * sin(PI * jm) + 120 * sin(PI * seg(s, S4, S4 + .6));
+      // Singapore: jump → catch → hug (crescent at its side) → hop to the front-left on the floor
+      const jm = seg(s, S3, 2.85), sh = sm(s, S3, 2.85), bk = sm(s, S4, S4 + 1.1);
+      A.x = lerp(lerp(AX, 178, sh), SGX, bk) + dx; A.r = lerp(lerp(R, RS, sh), RB, bk); A.y = G + SGF * bk; A.air += 250 * sin(PI * jm) + 150 * sin(PI * seg(s, S4, S4 + 1.1));
+      E.aFront = bk > .5;
       A.mouth = s < P ? 'tightT' : s < S3 ? 'oSmallP' : s < CATCH ? 'oWideP' : 'puffP';
       const hold = () => [A.x + lerp(.98, .9, bk) * A.r, A.y - A.air - A.r * A.sy + lerp(.12, .45, bk) * A.r];
       if (s >= S3 && s < CATCH) { Object.assign(A, { brow: 'up', wide: .6, lid: 0 }); A.look = [.6, -1]; }
       if (s >= CATCH) { const hk = sm(s, CATCH, CATCH + .15); A.sx -= .06 * hk - .1 * pulse(s - CATCH, .03, .12); A.sy += .05 * hk - .1 * pulse(s - CATCH, .03, .12);
         Object.assign(A, { brow: 'worried', browK: 1.1, wide: 0, lid: .25, look: s < 3.9 ? [1, -.15] : [.9, .45] }); if (bk > 0) Object.assign(A, { lid: .25 * (1 - bk), wide: .2 * bk }); A.inside.push(blushK(.7)); }
       if (s >= P) E.withA.push(c => { let x, y, k, r; const kk = .62 * A.r / RS;
-        if (s < S3) { x = st[0]; y = st[1] + 1.5 * sin(T * 2.2); k = 1; r = 0; }
-        else if (s < CATCH) { const u = ease.io(seg(s, S3, CATCH)), h = hold(); const q = qb(st, [(st[0] + h[0]) / 2 + 60, Math.min(st[1], h[1]) - 120], h, u); x = q[0]; y = q[1]; k = lerp(1, kk, u); r = -.5 * u + .6 * sin(PI * u); }
+        if (s < S3 - .2) { x = st[0]; y = st[1] + 1.5 * sin(T * 2.2); k = 1; r = 0; }
+        else if (s < CATCH) { const u = ease.io(seg(s, S3 - .2, CATCH)), h = hold(); const q = qb(st, [(st[0] + h[0]) / 2 + 60, Math.min(st[1], h[1]) - 120], h, u); x = q[0]; y = q[1]; k = lerp(1, kk, u); r = -.5 * u + .6 * sin(PI * u); }
         else { const h = hold(); x = h[0]; y = h[1]; k = kk; r = -.5 + .06 * sin(s * 5); }
         drawEmblem(c, 'sg', x, y, k, r, SG_C[0], SG_C[1]); if (window.TL) TL.obj(c, 'crescent', x, y, 2.6 * p.pu * k); });
       if (!B) return;
@@ -496,7 +530,7 @@ window.HIDE = (() => {
           E.hands = [{ b: B, pts: ends(-1), a: seg(k, .5, .75) }, { b: I, code: 'indonesia', pts: ends(1), a: seg(k, .5, .75) }]; }
         else E.hands = [{ b: B, at: 'over', a: 1 - seg(k, .25, .5) }];
       }
-      const la = seg(s, P + .3, P + .5), lb = I ? seg(s, S5 - .3, S5) : 0, ly = Math.min(top(B), I ? top(I) : 9e9) - 120;
+      const la = seg(s, P + .3, P + .5), lb = I ? seg(s, S5 + .05, S5 + .3) : 0, ly = Math.min(top(B), I ? top(I) : 9e9) - 120;
       const yM = top(B) - 24 - p.ph * E.piece.sc - 40;
       E.labels = [['MONACO', lerp(B.x, B.x + 50, sh2), s < S4 ? yM : lerp(yM, ly, sh2), la, 46]];
       if (I) E.labels.push(['INDONESIA', I.x, ly, lb, 46]);
@@ -547,10 +581,13 @@ window.HIDE = (() => {
       effects.push({ start: +(t0 + P - .05).toFixed(3), end: +(t0 + P + .75).toFixed(3), name: `pop_${n + 1}` });
       if (n < 4) effects.push({ start: +(t0 + LEN(n) - TRD).toFixed(3), end: +(t0 + LEN(n)).toFixed(3), name: `slide_${n + 1}` }); });
     const a = (n, x, y, name) => actions.push({ start: +(pStart(n) + x).toFixed(3), end: +(pStart(n) + y).toFixed(3), name });
-    a(0, 1.45, 2.9, 'strips_run'); a(1, S3, S3 + 1.5, 'indonesia_spin'); a(1, 2.0, 3.25, 'yemen_tear'); a(2, S3, 3.55, 'uk_trophy'); a(3, 2.3, 3.15, 'sun_falls');
-    a(4, S3, 2.55, 'crescent_catch'); a(4, S5, LEN(4) - TRD, 'tug_of_war');
+    a(0, 1.45 + SHIFT[0], 2.9 + SHIFT[0], 'strips_run'); a(1, S3, S3 + 1.5, 'indonesia_spin'); a(1, 2.0, 3.25, 'yemen_tear'); a(2, S3, 3.55, 'uk_trophy'); a(3, 2.3, 3.15, 'sun_falls');
+    a(4, S3 - .2, 2.55, 'crescent_catch'); a(4, S5, LEN(4) - TRD, 'tug_of_war');
     effects.push({ start: +(END - TRD).toFixed(3), end: +END.toFixed(3), name: 'slide_loop' });
-    return { end: +END.toFixed(4), cuts: [], scenes, firstEvent: +POPT[0].toFixed(3), title: { present: true, required: true }, speech: [], actions, effects,
+    // fix4: the hook's first event = the lens's «doubt» stop over the red/blue border (the pop is on Д3 = 1.33 s, see SHIFT)
+    const doubt = n => +(pStart(n) + LA(n) + LPATH[n].th * (LL(n) - LA(n))).toFixed(3);
+    PAIRS.forEach((p, n) => effects.push({ start: Math.max(0, +(doubt(n) - .1).toFixed(3)), end: +(doubt(n) + .1).toFixed(3), name: `lens_doubt_${n + 1}` }));
+    return { end: +END.toFixed(4), cuts: [], scenes, firstEvent: doubt(0), title: { present: true, required: true }, speech: [], actions, effects,
       mustSee: PAIRS.map((p, n) => ({ id: 'glass', from: +(pStart(n) + LL(n)).toFixed(3), to: +(pStart(n) + POPL(n) - .02).toFixed(3) })) };
   };
   return { draw, END, tlMeta, BEAT, B0, PS, PL, PB, POPT, PAIRS, FL, lensAt, lensAway, stateAt, camZ, camAt, pStart, LEN, POPL, LA, LL, TRD, CAMC };
