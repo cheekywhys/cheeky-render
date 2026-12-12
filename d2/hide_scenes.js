@@ -169,7 +169,7 @@ window.HIDE = (() => {
   // ================= camera =================
   // screen = (world − C)·z + S. Every pair: soft push-in on the pop (+6 %, 0.6 s, centre CAMC), pull-out with the transition.
   // fix1 finale: from Д4 to Д5 the camera goes DOWN to the tug (the empty pole only at the top edge, the tug in the middle of the frame).
-  const CAM_FIN = { z: 1.06, C: [540, G], S: [540, 1265] };
+  const CAM_FIN = { z: 1.06, C: [540, G], S: [540, 1670] };   // fix3: the balls stand low, their bottom at ≈87 % of the frame
   function camAt(T) {
     const st = stateAt(T), P = POPL(st.n), s = st.s, L = LEN(st.n);
     let z = 1, C = CAMC, S = CAMC;
@@ -186,18 +186,21 @@ window.HIDE = (() => {
   const NEON = { mauritius: ['#ff2a3a', '#2aff8a'], ukraine: ['#2a7bff', '#ffd500'], yemen: ['#ff2a3a', '#ffffff'], indonesia: ['#ff2020', '#ffffff'],
     australia: ['#3c6bff', '#ffffff'], uk: ['#2a4bff', '#ff2a3a'], philippines: ['#3c6bff', '#ff2a3a'], haiti: ['#3c6bff', '#ff2a3a'], singapore: ['#ff2a3a', '#ffffff'], monaco: ['#ff2a4a', '#ffffff'] };
   // lift: the old stops #1c1232 / #0a0814 / #020104 and floor #151128 → #05040a, the same hue, lighter and more saturated
-  const BASE = ['hsl(262,56%,52%)', 'hsl(256,53%,38%)', 'hsl(252,50%,29%)'], FLOOR = ['hsl(250,48%,39%)', 'hsl(248,48%,26%)'], GK = 2.1, RK = 1.7;   // GK/RK: the old glow / ray strength ×
+  // fix3: the base hue leans to the pair (MU/UA turquoise-blue, YE/ID and SG/MC red-pink, AU/UK and PH/HT blue); dL keeps the brightness
+  const BH = [[208, 4], [326, 1], [232, 5], [232, 5], [326, 1]];
+  const BASE = n => { const [h, d] = BH[n]; return [`hsl(${h},54%,${52 + d}%)`, `hsl(${h - 6},52%,${38 + d}%)`, `hsl(${h - 10},50%,${29 + d}%)`]; };
+  const FLOOR = n => { const [h, d] = BH[n]; return [`hsl(${h - 12},50%,${39 + d}%)`, `hsl(${h - 14},50%,${26 + d}%)`]; }, GK = 2.1, RK = 1.7, CA = { mauritius: '#22c8ff' };   // GK/RK: the old glow / ray strength ×
   const rgba = (hex, a) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; };
   function glow(c, x, y, r, col, a) { if (a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, rgba(col, Math.min(1, a))); g.addColorStop(.45, rgba(col, Math.min(1, a) * .35)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
   const MOTES = Array.from({ length: 60 }, (_, i) => ({ x: hash(70 + i), vx: hash(140 + i) * 28 - 14, y: hash(210 + i), vy: 8 + 22 * hash(280 + i), r: (1.5 + 3.5 * hash(350 + i)) * 3, a: .3 + .7 * hash(420 + i) }));
   function background(c, n, T, al = 1) {
-    if (al <= 0) return; const p = PAIRS[n], a = NEON[p.a], b = NEON[p.b], ca = a[0] === '#ffffff' ? '#ff2a3a' : a[0], FCY = FT + p.H / 2;
+    if (al <= 0) return; const p = PAIRS[n], a = NEON[p.a], b = NEON[p.b], ca = CA[p.a] || (a[0] === '#ffffff' ? '#ff2a3a' : a[0]), FCY = FT + p.H / 2;
     const beatK = exp(-(((T - B0) % BEAT + BEAT) % BEAT) / BEAT * 5);
     c.save(); c.globalAlpha = al;
     // base: radialGradient cx 50 % cy 42 % r 80 % of the frame
     c.save(); c.translate(540, .42 * 1920); c.scale(1, 1920 / 1080); const bg = c.createRadialGradient(0, 0, 0, 0, 0, .8 * 1080);
-    bg.addColorStop(0, BASE[0]); bg.addColorStop(.55, BASE[1]); bg.addColorStop(1, BASE[2]); c.fillStyle = bg; c.fillRect(-1000, -1000, 2100, 2100); c.restore();
+    const BS = BASE(n); bg.addColorStop(0, BS[0]); bg.addColorStop(.55, BS[1]); bg.addColorStop(1, BS[2]); c.fillStyle = bg; c.fillRect(-1000, -1000, 2100, 2100); c.restore();
     c.globalCompositeOperation = 'screen';
     glow(c, 540, FCY, 900, ca, GK * (.32 + .1 * beatK));
     glow(c, 850, G - 365, 800, b[0], GK * (.3 + .1 * beatK));
@@ -208,7 +211,7 @@ window.HIDE = (() => {
     c.restore();
     c.globalCompositeOperation = 'source-over';
     // floor
-    const fg = c.createLinearGradient(0, G - 40, 0, 1920); fg.addColorStop(0, FLOOR[0]); fg.addColorStop(1, FLOOR[1]); c.fillStyle = fg; c.fillRect(-400, G - 30, 1880, 1100);
+    const fg = c.createLinearGradient(0, G - 40, 0, 1920); const FS = FLOOR(n); fg.addColorStop(0, FS[0]); fg.addColorStop(1, FS[1]); c.fillStyle = fg; c.fillRect(-400, G - 30, 1880, 1100);
     c.globalAlpha = al * .6; c.fillStyle = b[0]; c.fillRect(-400, G - 32, 1880, 4); c.globalAlpha = al;
     c.globalCompositeOperation = 'screen';
     glow(c, 540, G, 650, b[0], GK * .22);
@@ -348,7 +351,7 @@ window.HIDE = (() => {
     drawBall(c, A);
     for (const f of E.withA) f(c);          // things that belong to A's depth (Singapore's crescent in the finale)
     const pieceDraw = () => { if (!E.piece || E.piece.k <= .003 || !B) return; const pr = E.piece, carrier = E.carrier || B;
-      const ph = p.ph * pr.sc, anchor = pr.at || [carrier.x, top(carrier) - 24 - ph / 2 - (pr.raise || 0)], kk = Math.min(1, pr.k);
+      const ph = p.ph * pr.sc, anchor = pr.at || [carrier.x, top(carrier) - .1 * carrier.r - ph / 2 - (pr.raise || 0)], kk = Math.min(1, pr.k);
       const x = lerp(p.pc[0] + dx, anchor[0], kk), y = Math.max(lerp(p.pc[1], anchor[1], kk) - sin(PI * kk) * 130, 280 + ph / 2);
       E.pieceTop = y - ph / 2; const rot = pr.rot + (pr.flutter ?? .07 * sin(T * 8) * kk);
       E.pxf = { x, y, rot, w: p.pw * pr.sc * (pr.sx || 1), h: ph };
@@ -363,9 +366,11 @@ window.HIDE = (() => {
     if (B && E.pxf && E.piece && E.piece.k > .003) {
       const hs = E.hands || [{ b: E.carrier || B, at: 'over' }], X = E.pxf, cr = cos(X.rot), sr = sin(X.rot), a0 = E.handA ?? seg(s, P + .6, P + .76);
       for (const h of hs) { const b = h.b, hr = .14 * b.r, a = a0 * (h.a ?? 1); if (a <= .01) continue;
-        const pts = h.at === 'over' ? [-1, 1].map(sd => [sd * X.w / 2, X.h * .12]) : h.pts;   // gripping the side edges, like a banner
+        const pts = h.at === 'over' ? [] : h.pts;
+        // 'over': the hands sit on the crown and hold the cloth's lower edge (fix3: at the very top of the head, not at the far corners)
+        if (h.at === 'over') h.world = [-1, 1].map(sd => [b.x + sd * .3 * b.r, top(b) + .055 * b.r - .04 * b.r]);
         for (const [lx, ly] of (h.world ? [] : pts)) drawHand(c, X.x + lx * cr - ly * sr, X.y + lx * sr + ly * cr, hr, HANDC[h.code || p.b], a, lx < 0 ? -1 : 1);
-        for (const [wx, wy] of (h.world || [])) drawHand(c, wx, wy, hr, HANDC[h.code || p.b], a, 1); }
+        for (const [wx, wy] of (h.world || [])) drawHand(c, wx, wy, hr, HANDC[h.code || p.b], a, h.at === 'over' && wx < b.x ? -1 : 1); }
     }
     for (const f of E.after) f(c);
     // names: flag A over its flag; B over its ball (over the piece when it carries it)
@@ -419,7 +424,7 @@ window.HIDE = (() => {
       if (B) { B.mouth = s < S3 ? 'smileT' : 'smugP';
         if (s >= S3) { const w = sm(s, S3, S3 + .3); Object.assign(B, { brow: 'sly', wide: 0, lid: .38, look: s < 2.9 ? [-1, -.2] : [0, 0] });
           B.x += 30 * sin((s - S3) * PI / BEAT) * w; B.rot += -.06 * w + .05 * sin((s - S3) * PI / BEAT) * w;
-          E.piece.raise = 30 * w; E.piece.flutter = .14 * sin((s - S3) * PI / BEAT) * w + .05 * sin(T * 8); }
+          E.piece.raise = 0; E.piece.flutter = .14 * sin((s - S3) * PI / BEAT) * w + .05 * sin(T * 8); }
       }
     },
     // 4 PHILIPPINES → HAITI: Haiti wears the cloth as a cape; the sun of the triangle wobbles, falls and lands on Haiti's head as a hat
@@ -452,7 +457,7 @@ window.HIDE = (() => {
     // Monaco and Indonesia, the twins, pull the cloth each its way on the beats
     hug(E, p, n, s, T, dx, P) {
       // fix1: the camera goes down to the tug; Monaco and Indonesia are big (RM) in the middle; Singapore steps back to the upper left (smaller, face open)
-      const { A, B } = E, CATCH = 2.55, RS = 152, RM = 170, RB = 88, SGX = 170, SGY = 330, MX = 365, IX = 725;
+      const { A, B } = E, CATCH = 2.55, RS = 152, RM = 179, RB = 90, SGX = 176, SGY = 540, MX = 349, IX = 727;   // screen: twins R 190, Singapore r 95 fully at the upper left, behind
       const st = [p.x0 + dx + SG_C[0] * p.pu, FT + SG_C[1] * p.pu];
       // Singapore: jump → catch → hug (crescent at its side) → hop back into the background
       const jm = seg(s, S3, 2.85), sh = sm(s, S3, 2.85), bk = sm(s, S4, S4 + .6);
