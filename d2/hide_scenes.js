@@ -15,9 +15,9 @@ window.HIDE = (() => {
   // on music_lib/записи/tomada_rec.m4a from recording 10.0 s: 98.25 BPM, first kick 0.112 s) =================
   const BEAT = .6107, B0 = .112;                       // beats of the video: B0 + k·BEAT (k = 0 … 33)
   // fix4: the lens searches from the far edge → the hook got ONE more beat (7, pop on Д3: travel + ≥0.7 s of flag B in the glass do not fit before Д2)
-  const PS = [0, 7, 13, 19, 25], PL = [7, 6, 6, 6, 8], PB = [2, 2, 2, 2, 2];   // pair start beat, length in beats, pop beat inside the pair
+  const PS = [0, 6, 12, 18, 24], PL = [6, 6, 6, 6, 7], PB = [2, 2, 2, 2, 2];   // fix5: hook 7→6 (cut the «?» tail), finale 8→7 (the tug one beat shorter)   // pair start beat, length in beats, pop beat inside the pair
   const SHIFT = [BEAT, 0, 0, 0, 0];                    // the hook's ending runs one beat later than in fix3 (its pop moved from Д2 to Д3)
-  const END = B0 + 33 * BEAT;                          // 20.265
+  const END = B0 + 31 * BEAT;                          // 19.044
   const TRD = .25;
   const pStart = n => B0 + PS[n] * BEAT, LEN = n => PL[n] * BEAT, POPL = n => PB[n] * BEAT;
   const POPT = [0, 1, 2, 3, 4].map(n => +(pStart(n) + POPL(n)).toFixed(4));
@@ -575,7 +575,8 @@ window.HIDE = (() => {
   }
 
   const tlMeta = () => {
-    const scenes = [1, 2, 3, 4].map(n => +pStart(n).toFixed(3)), actions = [], effects = [];
+    // fix5: + the finale's camera push-down (a camera move to a new framing = the tug, its own meaning piece) is a scene boundary (CHANNEL_RULES §0 п.3)
+    const scenes = [...[1, 2, 3, 4].map(n => +pStart(n).toFixed(3)), +(pStart(4) + FIN_A).toFixed(3)], actions = [], effects = [];
     PAIRS.forEach((p, n) => { const t0 = pStart(n), P = POPL(n);
       actions.push({ start: +Math.max(0, t0 + LA(n)).toFixed(3), end: +(t0 + LL(n)).toFixed(3), name: `lens_${p.a}` });
       effects.push({ start: +(t0 + P - .05).toFixed(3), end: +(t0 + P + .75).toFixed(3), name: `pop_${n + 1}` });
