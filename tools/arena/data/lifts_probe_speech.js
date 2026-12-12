@@ -1,0 +1,2 @@
+// written by tools/arena/sound_lifts_probe.mjs — who speaks when (video s)
+window.LIFTS_SPEECH = [{"id":"E1","who":"EARTH","start":0.15,"end":3.52},{"id":"E2","who":"EARTH","start":4,"end":4.95},{"id":"E3","who":"EARTH","start":9.771,"end":11.851},{"id":"E4","who":"EARTH","start":13.8,"end":15.13},{"id":"KE_nonono_b","who":"KE","start":17.021,"end":18.491},{"id":"E5","who":"EARTH","start":20.538,"end":22.838},{"id":"E6","who":"EARTH","start":26.5,"end":27.94},{"id":"E7","who":"EARTH","start":28.06,"end":29.69}];

@@ -209,6 +209,17 @@ window.LIFTS = (() => {
     if (L < .14) { c.fillStyle = `rgba(255,240,220,${.6 * (1 - L / .14)})`; c.fillRect(0, 0, 1920, 1080); }
   }
   function draw(c, v, s = 1) { if (v >= PICK0 && v < PICK1) drawPick(c, v, s); else drawGame(c, v, s); }
+  // ================= timeline meta for the stop-list (d2/timeline.js): actions = jumps and falls, mustSee = the hero of each follow
+  // segment (camera HERO), cuts = the PICK card in / out, speech = window.LIFTS_SPEECH (tools/arena/data/lifts_probe_speech.js, from the sound mix)
+  function tlMeta() {
+    const actions = [], effects = [], mustSee = [];
+    for (const e of JUMPS) { const l = (LAND[e.id] || []).find(q => q.t > e.t) || evOf('finish', e.id); if (l && vOf(l.t) - vOf(e.t) >= .3) actions.push({ start: vOf(e.t), end: vOf(l.t), name: `${e.id} jump` }); }
+    for (const id of Object.keys(OUT)) actions.push({ start: vOf(OUT[id]), end: vOf(PLOP[id] ? PLOP[id].t : OUT[id] + 1.2), name: `${id} falls (${HOW[id]})` });
+    for (const sp of P.splash) effects.push({ start: vOf(sp.t - .7), end: vOf(sp.t + .9), name: 'lava warning + jet' });
+    for (const h of HERO) if (!h.wide && h.v1 - h.v0 >= .8 && h.v0 < DUR) for (const id of h.ids) { const end = Math.min(h.v1, DUR); const o = OUT[id] != null ? Math.min(end, vOf(OUT[id]) + 1.0) : end; if (o - h.v0 >= .6) mustSee.push({ id, from: h.v0 + .3, to: o }); }
+    return { end: DUR, cuts: [PICK0, PICK1], firstEvent: .4, title: { present: true, required: true }, actions, effects, mustSee,
+      speech: (window.LIFTS_SPEECH || []).map(L => ({ who: L.who, start: L.start, end: L.end })) };
+  }
   function meta() { return { end: DUR, outs: OUTV, shots: SHOTS.map(x => ({ t: x.v0, d: x.v1 + x.tout - x.v0, z: x.z })), pick: [PICK0, PICK1] }; }
-  return { setData, draw, cam, bs, meta, underBoard, boardCover, gOf, vOf, CARD, get DUR() { return DUR; } };
+  return { setData, draw, cam, bs, meta, tlMeta, underBoard, boardCover, gOf, vOf, CARD, get DUR() { return DUR; } };
 })();

@@ -7,7 +7,7 @@
 <script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
 <script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
 <script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/lifts_wear.js"></script>
-<script src="lifts_worlds.js"></script><script src="lifts_core.js"></script><script src="lifts_art.js"></script><script src="scene_lifts_probe.js"></script>
+<script src="data/lifts_probe_speech.js" onerror="window.LIFTS_SPEECH = []"></script><script src="lifts_worlds.js"></script><script src="lifts_core.js"></script><script src="lifts_art.js"></script><script src="scene_lifts_probe.js"></script>
 <script>
 (async () => {
   try {
@@ -16,7 +16,7 @@
     await LFA.load('volcano', '../../' + LIFTS_WORLDS.volcano.bg);
     const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
     const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
-    window.setData = pos => { LIFTS.setData(pos); return LIFTS.DUR; };
+    window.setData = pos => { LIFTS.setData(pos); if (window.TL && TL.setMeta) TL.setMeta(LIFTS.tlMeta()); return LIFTS.DUR; };
     window.shot = o => { const w = o.w || 1920; size(w); window.CAM_FIX = o.cam || null; c.setTransform(1, 0, 0, 1, 0, 0); window.LIFTS_FACES = []; const t0 = performance.now(); LIFTS.draw(c, o.t, w / 1920);
       const faces = window.LIFTS_FACES; window.LIFTS_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
     window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); LIFTS.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
