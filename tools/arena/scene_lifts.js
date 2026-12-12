@@ -7,7 +7,7 @@ window.LIFTS1 = (() => {
   const C = LIFTS_CORE, eo = ease.o, seg = (t, a, b) => cl((t - a) / (b - a));
   const ORDER = ['volcano', 'jungle', 'ice', 'space'], MARK = { volcano: 'soot', jungle: 'wet', ice: 'frost', space: 'stars' };
   const CARD = ['JP', 'BR', 'CH', 'CA', 'MX', 'IN', 'KR', 'TR', 'EG', 'KE', 'ZA', 'JM', 'GR', 'SE', 'GB', 'FR', 'ES', 'DE', 'US', 'CN', 'AR', 'NP', 'SA', 'VN', 'PT', 'UA', 'BT', 'MA', 'PH', 'NG', 'MN', 'LK'];
-  const PICK0 = 3, PICK1 = 8, TRANS = 12, RECAP = 9, AWARD = 50;
+  const PICK0 = 3, PICK1 = 8, TRANS = 12, RECAP = 5, AWARD = 60;   // owner 12.12 (after the draft): «N LEFT!» 5 s (was 9); the award by code, 60 s (keeps the video ≥ 8 min)
   const D = {}; let SEGS = [], DUR = 0, OUTV = {}, WOUT = {}, r = 44;
   // ---------------- data + montage ----------------
   function prep(w, P) { const o = { P, R: { world: w, phase: P.phase, cracked: P.cracked, splash: P.splash, threats: P.threats, breaks: P.breaks }, idx: Object.fromEntries(P.ids.map((id, i) => [id, i])),
@@ -44,8 +44,34 @@ window.LIFTS1 = (() => {
     SEGS.push({ kind: 'award', v0: v, v1: v + AWARD }); DUR = v + AWARD;
     OUTV = {}; WOUT = {}; for (const w of ORDER) for (const id of Object.keys(D[w].OUT)) { OUTV[id] = vOf(w, D[w].OUT[id]) + .35; WOUT[id] = w; }
     CUTS = []; for (const w of ORDER) for (const [a, , f] of D[w].warp) if (f === Infinity) CUTS.push(vOf(w, a));
+    for (const w of ORDER) SH[w] = shorePlan(w);
     buildCam(); buildBursts();
     return DUR; }
+  // ---------------- the finish shore (owner 12.12): a mirror of the start ledge — up to 3 standing + the one who just landed, all alive.
+  // A newcomer lands on the corner spot (physics finFixed); the newest stander greets it (high five / hug, alternating), then everybody
+  // shifts one slot right, and when 3 already stood the OLDEST hops off over the right edge (1.6 s, waving back; visible ~1.3 s).
+  const SH = {};
+  function shorePlan(w) { const W_ = D[w], L = LIFTS_WORLDS[w].ledgeR, LAND = L.edge + r + 4, y = L.stand - r, sp = Math.min(92, (1920 - r - 2 - LAND) / 3), SLOT = k => LAND + sp * (k + 1);
+    const fins = Object.entries(W_.FIN).sort((a, b) => a[1] - b[1]), P = {}; let stand = [], greets = 0;
+    fins.forEach(([id, tf], n) => { P[id] = { tf, moves: [], acts: [] }; const next = fins[n + 1] ? fins[n + 1][1] : 1e9;
+      const tS = Math.min(tf + 1.25, next - .6), dur = Math.min(.6, Math.max(.35, next - .12 - tS));
+      if (stand.length) { const pal = stand[0], kind = greets++ % 2 ? 'hug' : 'five', g0 = tf + .1, g1 = Math.max(g0 + .4, tS - .02);
+        P[id].acts.push({ g0, g1, kind, side: 1, pal }); P[pal].acts.push({ g0, g1, kind, side: -1, pal: id }); }
+      if (stand.length >= 3) { const old = stand.pop(); P[old].moves.push({ t0: tS, t1: tS + 1.6, x0: SLOT(2), x1: 1920 + r + 50, hops: 3, leave: 1 }); P[old].leave = tS; }
+      stand.forEach((sid, k) => P[sid].moves.push({ t0: tS, t1: tS + dur, x0: SLOT(k), x1: SLOT(k + 1), hops: 1 }));
+      P[id].moves.push({ t0: tS, t1: tS + dur, x0: LAND, x1: SLOT(0), hops: 1 }); stand.unshift(id); });
+    return { P, LAND, y, SLOT, sp }; }
+  function shoreAt(w, id, g) { const S = SH[w], p = S && S.P[id]; if (!p) return null; const i = CARD.indexOf(id);
+    let x = S.LAND, hop = 0, mv = null; for (const m of p.moves) { if (g < m.t0) break; mv = m; }
+    if (mv) { const u = cl((g - mv.t0) / (mv.t1 - mv.t0));
+      if (mv.leave) { if (u >= 1) return { gone: 1 }; const q = seg(u, .2, 1); x = lerp(mv.x0, mv.x1, Math.pow(q, 1.5)); hop = abs(sin(PI * mv.hops * q)) * 46; }   // a wave goodbye first, then 3 big hops off the right edge
+      else { x = lerp(mv.x0, mv.x1, u * u * (3 - 2 * u)); hop = u < 1 ? abs(sin(PI * u)) * 24 : 0; }
+      if (u >= 1) mv = null; }
+    const a = p.acts.find(q => g >= q.g0 && g < q.g1); let dx = 0, tilt = 0;
+    if (a) { const k = sin(PI * seg(g, a.g0, a.g1)); if (a.kind === 'hug') { dx = a.side * 16 * k; tilt = a.side * .22 * k; } else tilt = a.side * .1 * k; }
+    const idle = mv || a ? 0 : abs(sin(g * 4.4 + i * 1.7)) * 9 * (.45 + .55 * abs(sin(g * .8 + i)));   // nobody stands still: little bounces, never in sync
+    return { x: x + dx, y: S.y - hop - idle, tilt, act: a, mv }; }
+  const S_Y = w => SH[w].y;
   let CUTS = [], CAMCUTS = [];
   const vLen = (S, g) => { let v = g; for (const [a, b, f] of S.warp) v += (Math.min(g, b) - Math.min(g, a)) * (1 / f - 1); return v; };
   function gOfW(S, dv) { let g = 0, v = 0; for (const [a, b, f] of S.warp) { if (dv < v + (a - g)) return g + (dv - v); v += a - g; g = a; if (f === Infinity) { g = b; continue; }
@@ -66,39 +92,45 @@ window.LIFTS1 = (() => {
     const j = J('NP')[1]; return [{ g0: j.tLand + .1, g1: j.tLand + 2.2, ids: ['NP'], line: 'E26' }]; }                // «Two left! Brazil and… wait… who is that?!»
   // ---------------- camera (probe fix1): CLOSE ×1.5 following the hero, wide only at a world's start; smooth precomputed track (τ 0.4 s), hard cut only at a
   // segment start / a montage cut. Hero per game time: Nepal hold > scripted scene > the next victim (lead-in → fall) > the latest jumper > wide.
-  const ZF = 1.5, TAU_C = .4, CFPS = 30; let TRACK = [], BEATS = {};
+  const ZF = 1.5, TAU_C = .3, CFPS = 60;   // owner 12.12 «колбасит»: the track per 60-fps frame, 3 smoothing stages, the frame limits applied to the TARGET (never a bounce off the edge) let TRACK = [], BEATS = {};
   function beats(w) { const W_ = D[w], O = W_.OUT, L = W_.LAND, F = W_.FIN, J = id => W_.JUMPS.filter(e => e.id === id), B = [];
     const LEAD = { tip: 4, sink: 4, crack: 3, lava: 3.5, parrots: 3, icicle: 3.2, slip: 3, pushed: 4, hole: 3 };
     const falls = Object.entries(O).sort((a, b) => a[1] - b[1]); let prev = -9;
     for (const [id, t] of falls) { const host = (W_.P.scuffle || []).find(s => s.ids.includes(id)), ids = host ? host.ids : [id];
-      B.push({ g0: Math.max(t - (LEAD[W_.HOW[id]] || 3), prev + 1.2), g1: t + 1.3, ids, fall: id, pri: 1, z: host ? 1.55 : 1.6 }); prev = t; }
+      B.push({ g0: Math.max(t - (LEAD[W_.HOW[id]] || 3), prev + 1.2), g1: t + 1.3, ids, fall: id, pri: 1, z: W_.HOW[id] === 'hole' ? 1.2 : host ? 1.55 : 1.6 }); /* a black-hole spiral is wide: a wider shot keeps the whole fall in frame (owner 12.12, BR at 6:58) */ prev = t; }
     if (w === 'volcano') { B.push({ g0: 0, g1: PICK0, ids: ['MX'], pri: 4, z: 1.55, dx: 120 }); B.push({ g0: PICK0, g1: PICK0 + 1.6, wide: 1, pri: 4 }); B.push({ g0: O.US, g1: O.US + 4, ids: ['US'], pri: 2, z: 1.45, follow: 1 }); }
     else B.push({ g0: 0, g1: 3.6, wide: 1, pri: 4 });   // the threat fires once on an EMPTY platform: the whole abyss
     if (w === 'jungle') { B.push({ g0: L.CH[1].t - .3, g1: O.CH + 1.3, ids: ['CH'], pri: 2, z: 1.65 }); B.push({ g0: J('JM')[0].t - 2.2, g1: J('BT')[0].t + 1.2, ids: ['CA'], pri: 2, z: 1.5, dx: 160 }); }
     if (w === 'ice') B.push({ g0: J('BR')[1].t - .3, g1: J('BR')[1].t + 3, ids: ['BR'], pri: 2, z: 1.6 });
     for (const h of W_.HOLD) B.push({ ...h, pri: 3, z: 1.75, dx: 0 });
+    // the finish shore (owner 12.12): the camera shows every landing + the greeting + the oldest hopping away, never into the next fall's lead-in
+    const fallT = Object.values(O).sort((a, b) => a - b);
+    for (const [id, t] of Object.entries(F)) { if (w === 'space') continue; const nf = fallT.find(x => x > t) ?? 1e9, g1 = Math.min(t + 3.0, nf - 1.6); if (g1 - t < 1.2) continue;
+      B.push({ g0: t - .5, g1, shore: 1, pri: 1.5 }); }
     const last = Math.max(...Object.values(F), ...Object.values(O)); B.push({ g0: last + 1.3, g1: 1e9, shore: 1, pri: 1 });   // «N left!»: the survivors on the far shore
     return B; }
   function heroAt(w, id, g) { const s = bs(w, id, g); let x = s[0], y = s[1]; const o = D[w].OUT[id];
+    if (s[3] === 4) { const p = shoreAt(w, id, g); if (p && !p.gone) return { x: p.x, y: S_Y(w) }; }
     if ((s[3] === 3 || s[3] === 5) && o != null) { const q = bs(w, id, o); y = lerp(q[1], Math.min(y, 1000), .55); x = lerp(q[0], x, .7); } return { x, y }; }
   function target(w, g) { const W_ = D[w], act = BEATS[w].filter(b => g >= b.g0 && g < b.g1);
     const b = act.sort((p, q) => q.pri - p.pri || q.g0 - p.g0)[0];
     if (b && b.wide) return { x: 960, y: 540, z: 1 };
     if (b && b.shore) { const L = LIFTS_WORLDS[w].ledgeR; return { x: L.edge + 230, y: L.stand - 90, z: 1.4 }; }
     let ids = b ? b.ids : null;
-    if (!ids) { const j = W_.JUMPS.filter(e => e.t <= g && [1, 2].includes(bs(w, e.id, g)[3])).pop(); if (!j) return { x: 960, y: 540, z: 1 }; ids = [j.id]; }
+    if (!ids) { const j = W_.JUMPS.filter(e => { if (e.t > g) return false; const s3 = bs(w, e.id, g)[3]; return [1, 2].includes(s3) || (s3 === 4 && g - W_.FIN[e.id] < 2.8); }).pop();   // a finisher keeps the camera 2.8 s: the greeting + the shift on the shore
+      if (!j) return { x: 960, y: 540, z: 1 }; ids = [j.id]; }
     const ps = ids.map(id => heroAt(w, id, g)), x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
     return { x: x + (b && b.dx != null ? b.dx : 70), y: y - 40, z: b ? b.z || ZF : 1.35 }; }
   function buildCam() { BEATS = {}; for (const w of ORDER) BEATS[w] = beats(w);
-    TRACK = []; CAMCUTS = []; let c = null, d = null, seg0 = null, pT = null, lastCut = -9; const n = Math.ceil(DUR * CFPS) + 2, a = 1 - Math.exp(-2 / CFPS / TAU_C), mv = (p, T) => { p.x += (T.x - p.x) * a; p.y += (T.y - p.y) * a; p.z += (T.z - p.z) * a; };
-    for (let i = 0; i < n; i++) { const v = i / CFPS, A = at(v); if (A.kind !== 'game' || A.g == null) { TRACK.push(null); c = d = null; continue; }
+    TRACK = []; CAMCUTS = []; let c = null, d = null, e = null, seg0 = null, pT = null, lastCut = -9; const n = Math.ceil(DUR * CFPS) + 2, a = 1 - Math.exp(-2 / CFPS / TAU_C), mv = (p, T) => { p.x += (T.x - p.x) * a; p.y += (T.y - p.y) * a; p.z += (T.z - p.z) * a; };
+    for (let i = 0; i < n; i++) { const v = i / CFPS, A = at(v); if (A.kind !== 'game' || A.g == null) { TRACK.push(null); c = d = e = null; continue; }
       const cut = CUTS.some(t => t > v - 1 / CFPS && t <= v) || seg0 !== A.v0; seg0 = A.v0;
-      const T = target(A.w, A.g), dT = pT ? Math.hypot(T.x - pT.x, T.y - pT.y) : 0, soon = [...CUTS, ...SEGS.map(q => q.v0)].some(t => t > v && t < v + 3.5),
+      const T0 = target(A.w, A.g), zT = cl(T0.z, 1, 1.85), T = { x: cl(T0.x, 960 / zT, 1920 - 960 / zT), y: cl(T0.y, 540 / zT, 1080 - 540 / zT), z: zT }, dT = pT ? Math.hypot(T.x - pT.x, T.y - pT.y) : 0, soon = [...CUTS, ...SEGS.map(q => q.v0)].some(t => t > v && t < v + 3.5),
         jump = d && pT && !soon && ((dT > 420 && v - lastCut > 5) || (dT > 140 && v - lastCut > 8.5));   // a new hero far away: a hard cut, not a long pan (scene length)
       if (jump) { CAMCUTS.push(v); lastCut = v; } if (cut) lastCut = v; pT = T;
-      if (!c || cut || jump) { c = { ...T }; d = { ...T }; } else { const p = { ...d }; mv(c, T); mv(d, c);
-        const m = Math.hypot(d.x - p.x, d.y - p.y) * d.z, lim = 32 * 60 / CFPS; if (m > lim) { d.x = p.x + (d.x - p.x) * lim / m; d.y = p.y + (d.y - p.y) * lim / m; } }   // a pan never faster than 32 screen px per 60-fps frame
-      TRACK.push({ ...d }); } }
+      if (!c || cut || jump) { c = { ...T }; d = { ...T }; e = { ...T }; } else { const p = { ...e }; mv(c, T); mv(d, c); mv(e, d);
+        const m = Math.hypot(e.x - p.x, e.y - p.y) * e.z, lim = 32 * 60 / CFPS; if (m > lim) { e.x = p.x + (e.x - p.x) * lim / m; e.y = p.y + (e.y - p.y) * lim / m; } }   // a pan never faster than 32 screen px per 60-fps frame
+      TRACK.push({ ...e }); } }
   function cam(v) { const f = cl(v * CFPS, 0, TRACK.length - 1), i0 = Math.floor(f), A = TRACK[i0] || TRACK[i0 + 1] || { x: 960, y: 540, z: 1 }, B = TRACK[i0 + 1] || A, u = f - i0;
     const k = { x: lerp(A.x, B.x, u), y: lerp(A.y, B.y, u), z: Math.min(1.85, lerp(A.z, B.z, u)) }; let sx = 0, sy = 0;
     const a = at(v); if (a.kind === 'game' && a.g != null) for (const e of Object.values(D[a.w].PLOP)) { const u2 = a.g - e.t; if (u2 < 0 || u2 > .3) continue; const q = (1 - u2 / .3) * 6; sx += q * sin(u2 * 150); sy += q * cos(u2 * 120); }
@@ -112,7 +144,7 @@ window.LIFTS1 = (() => {
   let BURST = {};
   function buildBursts() { BURST = {};
     for (const w of ORDER) { const W_ = D[w], EV = W_.EV, common = [...EV.filter(e => e.type === 'out' || e.type === 'crack').map(e => e.t), ...(W_.P.splash || []).map(s => s.t), ...(W_.P.threats || []).map(s => s.t)];
-      BURST[w] = {}; for (const id of W_.P.ids) { const own = EV.filter(e => (e.id === id && ['jump', 'land', 'out', 'shove', 'finish'].includes(e.type))).map(e => e.t);
+      BURST[w] = {}; for (const id of W_.P.ids) { const own = [...EV.filter(e => (e.id === id && ['jump', 'land', 'out', 'shove', 'finish'].includes(e.type))).map(e => e.t), ...((SH[w].P[id] || {}).acts || []).map(a => a.g0 + .12)];
         const ts = [...own, ...common].sort((a, b) => a - b), Wn = []; let end = -9; for (const t of ts) if (t >= end + .2) { Wn.push([t, t + .45]); end = t + .45; } BURST[w][id] = Wn; } } }
   function mouthRule(w, id, i, g, v, st, o) {
     if (speaking(id, v)) { o.mouth = 'yellT'; o.mouthK = .65 + .35 * Math.abs(sin(v * 17)); return o; }
@@ -128,7 +160,7 @@ window.LIFTS1 = (() => {
   function underBoard(v) { const a = at(v); if (a.kind !== 'game' || a.g == null) return 0; const k = window.CAM_FIX || cam(v);
     for (const id of D[a.w].P.ids) { const st = bs(a.w, id, a.g); if (st[3] === 5) continue; const [x, y, z] = toScreen(k, st[0], st[1]), rr = r * z * 1.25;
       if (x + rr > BOARD_R[0] && x - rr < BOARD_R[2] && y + rr > BOARD_R[1] && y - rr < BOARD_R[3]) return 1; } return 0; }
-  function boardCover(v) { let m = 0; for (const d of [-.3, -.15, 0, .15, .3]) m = Math.max(m, underBoard(v + d) * (1 - Math.abs(d) / .4)); return m; }
+  function boardCover(v) { let m = 0; for (const d of [-.45, -.3, -.15, 0, .15, .3, .45]) m = Math.max(m, underBoard(v + d) * Math.min(1, 1.6 * (1 - Math.abs(d) / .6))); return m; }
   // ---------------- props ----------------
   const glove = (...q) => FUF.glove(...q);
   function arms(kind, t) { return (c, rr) => { const s = .42 * rr, g = (...q) => glove(c, ...q);
@@ -139,7 +171,13 @@ window.LIFTS1 = (() => {
     else if (kind === 'pushR' || kind === 'pushL') { const d = kind === 'pushR' ? 1 : -1; g(d * .9 * rr, -.05 * rr, d * 1.45 * rr, -.15 * rr, s * 1.1, -d * 1.4, 'open'); g(d * .9 * rr, .3 * rr, d * 1.4 * rr, .28 * rr, s * 1.1, -d * 1.5, 'open'); }
     else if (kind === 'wave') { const w = sin(t * 9) * .25; g(.9 * rr, .05 * rr, 1.25 * rr, -.6 * rr, s, -.4 + w, 'open'); }
     else if (kind === 'balance') { const w = sin(t * 9) * .3; g(.85 * rr, 0, 1.4 * rr, (-.2 + w) * rr, s, -.2, 'open'); g(-.85 * rr, 0, -1.4 * rr, (-.2 - w) * rr, s, .2, 'open'); }
-    else if (kind === 'hug') { g(.9 * rr, .2 * rr, .45 * rr, .55 * rr, s, -1.4, 'fist'); g(-.9 * rr, .2 * rr, -.45 * rr, .55 * rr, s, 1.4, 'fist'); } }; }
+    else if (kind === 'hug') { g(.9 * rr, .2 * rr, .45 * rr, .55 * rr, s, -1.4, 'fist'); g(-.9 * rr, .2 * rr, -.45 * rr, .55 * rr, s, 1.4, 'fist'); }
+    // the finish shore (owner 12.12): waving to the jumpers on the left, clapping, a high five / a hug to the side of the partner
+    else if (kind === 'waveL') { const w = sin(t * 9) * .25; g(-.9 * rr, .05 * rr, -1.25 * rr, -.6 * rr, s, .4 - w, 'open'); }
+    else if (kind === 'clap') { const q = abs(sin(t * 7)); g(.8 * rr, .2 * rr, (.22 + .3 * q) * rr, .42 * rr, s, -1.3, 'open'); g(-.8 * rr, .2 * rr, -(.22 + .3 * q) * rr, .42 * rr, s, 1.3, 'open'); }
+    else if (kind === 'fiveR' || kind === 'fiveL') { const d = kind === 'fiveR' ? 1 : -1; g(d * .85 * rr, -.1 * rr, d * 1.02 * rr, -1.3 * rr, s * 1.1, -d * .35, 'open'); g(-d * .9 * rr, .1 * rr, -d * 1.1 * rr, -.2 * rr, s, d * .3, 'fist'); }
+    else if (kind === 'hugR' || kind === 'hugL') { const d = kind === 'hugR' ? 1 : -1; g(d * .85 * rr, -.2 * rr, d * 1.3 * rr, -.45 * rr, s, -d * 1.1, 'open'); g(d * .6 * rr, .4 * rr, d * 1.22 * rr, .35 * rr, s, -d * 1.3, 'open'); }
+    else if (kind === 'trophyUp') { g(.85 * rr, 0, .45 * rr, -1.45 * rr, s, -.2, 'fist'); g(-.85 * rr, 0, -.45 * rr, -1.45 * rr, s, .2, 'fist'); } }; }
   const calculator = (t, txt) => (c, rr) => { c.save(); c.translate(1.25 * rr, .15 * rr); c.rotate(-.15); const w = .62 * rr, h = .86 * rr;   // CH: a big calculator held in the right glove
     c.fillStyle = '#5A6270'; c.strokeStyle = INK; c.lineWidth = .05 * rr; FRA.rrect(c, -w / 2, -h / 2, w, h, .08 * rr); c.fill(); c.stroke();
     c.fillStyle = '#B8F0B0'; c.fillRect(-w * .4, -h * .42, w * .8, h * .26); c.fillStyle = '#123'; c.font = `900 ${(.17 * rr) | 0}px "Arial Black"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, -h * .29);
@@ -175,7 +213,11 @@ window.LIFTS1 = (() => {
       if (how === 'slip') { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.arms = 'balance'; o.tilt = .25 * sin(g * 14); } }
     if (st[3] === 3 || st[3] === 5) { o.mouth = how === 'hole' ? 'dizzyP' : 'yellT'; o.brow = 'worried'; o.wide = 1; o.lid = 0; o.fear = .6; o.look = [0, -1]; o.arms = 'flail';
       if (id === 'US' && w === 'volcano' && g - out > .45) { o.mouth = 'smugP'; o.brow = 'up'; o.arms = null; o.props.push(chute(seg(g - out, .45, .7))); } }
-    if (st[3] === 4) { const u = g - W_.FIN[id]; o.mouth = u < .4 ? 'gaspP' : (i % 2 ? 'laughP' : 'grinT'); o.brow = 'up'; o.arms = u < 2.5 ? 'cheer' : null; o.happy = 1; o.look = [-.6, -.2]; }
+    if (st[3] === 4) { const u = g - W_.FIN[id], sh = shoreAt(w, id, g) || {}, ph = Math.floor(g * .55 + hash(i * 2.9) * 3) % 3;   // the shore: alive — cheering, waving to the jumpers, clapping
+      o.mouth = u < .4 ? 'gaspP' : (i % 2 ? 'laughP' : 'smileT'); o.brow = 'up'; o.happy = 1; o.look = [-.8, -.15 + .1 * sin(v * 1.3 + i)];
+      o.arms = u < 1.2 ? 'cheer' : ['cheer', 'waveL', 'clap'][ph];
+      if (sh.act) { const a = sh.act; o.arms = a.kind === 'five' ? (a.side > 0 ? 'fiveR' : 'fiveL') : (a.side > 0 ? 'hugR' : 'hugL'); o.mouth = 'laughP'; o.look = [a.side * .9, -.1]; o.lid = 0; o.tilt = sh.tilt; }
+      if (sh.mv && sh.mv.leave) { o.arms = 'waveL'; o.look = [-.9, -.1]; o.mouth = 'smileT'; o.tilt = -.12 * sin(v * 9); } }
     // ---- scenes
     if (id === 'CH' && w === 'jungle' && st[3] === 2 && (W_.LAND.CH || [])[1] && g >= W_.LAND.CH[1].t) { o.props.push(calculator(v, g - W_.LAND.CH[1].t < 1.8 ? '92%' : 'OK!')); o.mouth = 'hmP'; o.brow = 'sly'; o.look = [.9, .5]; o.lid = .3; }
     if (id === 'CA' && w === 'jungle' && st[3] === 0) { o.arms = 'wave'; o.mouth = 'smileT'; o.brow = 'up'; o.look = [-.9, 0]; }
@@ -204,13 +246,17 @@ window.LIFTS1 = (() => {
     for (const p of C.platforms(R, g)) { const brk = R.breaks[p.id], o = {}; if (p.cracked && brk != null && g > brk - .5) { o.spread = seg(g, brk - .38, brk); o.crackK = .55 + .4 * o.spread; } LFW.platform(c, p, g, w, o); }
     for (const h of hz) if (h.kind === 'lava' && h.ph !== 'warn') LFW.threat(c, h, g);
     for (const h of hz) if (h.kind === 'blackhole' || (h.kind === 'icicles' && h.ph === 'warn')) LFW.threat(c, h, g);
-    const order = W_.P.ids.map(id => ({ id, v, st: bs(w, id, g) })).filter(q => q.st[3] !== 5 && q.st[0] > -60 && q.st[0] < 1980).sort((a, b) => (a.st[3] === 3) - (b.st[3] === 3));
+    const order = W_.P.ids.map(id => { let st = bs(w, id, g); if (st[3] === 4) { const p = shoreAt(w, id, g); if (!p || p.gone) return null; st = st.slice(); st[0] = p.x; st[1] = p.y; st[2] = 0; }   // the shore choreography
+        return { id, v, st }; }).filter(q => q && q.st[3] !== 5 && q.st[0] > -60 && q.st[0] < 1980).sort((a, b) => (a.st[3] === 3) - (b.st[3] === 3));
     const mk = markOf(null, w), fadeMark = 1 - seg(g, 6, 14), kc = cam || { x: 960, y: 540, z: 1 };
     for (const q of order) { const i = CARD.indexOf(q.id); q.m = mouthRule(w, q.id, i, g, v, q.st, mood(w, q.id, g, q.st, v)); const [x, y, z] = toScreen(kc, q.st[0], q.st[1]), rr = r * z;
       q.vis = x > -rr && x < 1920 + rr && y - rr < 1080 + rr && y + rr > -rr; q.pri = q.st[3] === 0 ? 100 - q.st[0] / 20 : q.st[3]; }
     dedupe(order);
     for (const q of order) { const ex = mk && fadeMark > 0 && !W_.OUT[q.id] ? [(c2, rr) => { c2.save(); c2.globalAlpha *= fadeMark; LFW.mark(mk)(c2, rr); c2.restore(); }] : [];
       if (q.st[3] === 3 && W_.HOW[q.id] === 'lava') ex.push(LFW.mark('soot')); drawBall(c, w, q.id, g, q.st, v, q.m, ex); }
+    for (const [id, p] of Object.entries(SH[w].P)) for (const a of p.acts) { if (a.side < 0 || a.kind !== 'five') continue; const u = (g - a.g0 - .22) / .4; if (u < 0 || u > 1) continue;   // the high five: a little star burst where the gloves meet
+      const x = SH[w].LAND + SH[w].sp / 2, y = SH[w].y - 1.3 * r; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,236,140,${1 - u})`; c.lineWidth = 4; c.lineCap = 'round';
+      for (let n = 0; n < 8; n++) { const an = n / 8 * TAU, d0 = 10 + 30 * u, d1 = 22 + 46 * u; c.beginPath(); c.moveTo(x + cos(an) * d0, y + sin(an) * d0); c.lineTo(x + cos(an) * d1, y + sin(an) * d1); c.stroke(); } c.restore(); }
     for (const h of hz) if (h.kind === 'parrots' || (h.kind === 'icicles' && h.ph !== 'warn')) LFW.threat(c, h, g);
     for (const e of Object.values(W_.PLOP)) LFW.splash(c, w, e.x, e.y - 20, (g - e.t) / 1.1);
     if (w === 'jungle' && W_.PLOP.MX) croc(c, W_.PLOP.MX, g);   // the scheme's joke ×1: Mexico falls — a crocodile snaps past in the river
@@ -222,21 +268,25 @@ window.LIFTS1 = (() => {
       c.fillStyle = '#FFF'; for (let i = 0; i < 6; i++) { const xx = -110 + i * 16; c.beginPath(); c.moveTo(xx, sd * -6); c.lineTo(xx + 6, sd * 6); c.lineTo(xx + 12, sd * -6); c.closePath(); c.fill(); } c.restore(); }
     c.fillStyle = '#FFE65A'; c.beginPath(); c.arc(-20, -28, 9, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK; c.fillRect(-21, -35, 3, 14); c.restore(); }
   // ---------------- «N LEFT!» after a world: the fallen of that world in a row (with the world's mark), the survivors on the far shore ----------------
+  // owner 12.12: 5 s (was 9); the fallen FLY IN to the OUT list one by one (from below, out of the abyss), then keep bobbing — nothing stands still
   function drawRecap(c, sg, v, s) { const w = sg.w, W_ = D[w], u = v - sg.v0, g = W_.gEnd;
-    drawGame(c, w, g, v, s, { x: 960 + 40 * sin(u * .35), y: 540, z: 1 + .018 * u }); c.setTransform(s, 0, 0, s, 0, 0);   // a slow push-in: no frozen frames (STATIKA)
-    c.fillStyle = `rgba(14,8,24,${.62 * eo(seg(u, 0, .5))})`; c.fillRect(0, 0, 1920, 1080);
+    drawGame(c, w, g + u, v, s, { x: 960 + 30 * sin(u * .5), y: 540, z: 1 + .02 * u }); c.setTransform(s, 0, 0, s, 0, 0);   // the shore keeps living under the dim; a slow push-in
+    c.fillStyle = `rgba(14,8,24,${.62 * eo(seg(u, 0, .4))})`; c.fillRect(0, 0, 1920, 1080);
     const left = CARD.filter(id => !WOUT[id] || ORDER.indexOf(WOUT[id]) > ORDER.indexOf(w)).length, fallen = Object.keys(W_.OUT).sort((a, b) => W_.OUT[a] - W_.OUT[b]);
-    const ts = .6 + .4 * eo(seg(u, .2, .6)) + .05 * sin(PI * seg(u, .2, .8)); c.save(); c.globalAlpha = seg(u, .2, .4); c.translate(960, 250); c.scale(ts, ts);
+    const ts = .6 + .4 * eo(seg(u, .12, .45)) + .05 * sin(PI * seg(u, .12, .65)); c.save(); c.globalAlpha = seg(u, .12, .3); c.translate(960, 250); c.scale(ts, ts);
     LFA.label(c, `${left} LEFT!`, 0, 0, 120, { fill: '#FFD21A', glow: 'rgba(255,160,60,.55)' }); c.restore();
-    c.save(); c.globalAlpha = seg(u, .8, 1.1); LFA.label(c, 'OUT:', 960, 470, 54, {}); c.restore();
-    const per = Math.min(8, fallen.length), rows = Math.ceil(fallen.length / per), RR = fallen.length > 8 ? 54 : 62;
-    fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y = 610 + row * RR * 3.5, i = CARD.indexOf(id);
-      const pop = eo(seg(u, 1.1 + .22 * j, 1.45 + .22 * j)); if (pop <= 0) return; const fit = CLIB.outfit(id, v), bob = sin(v * 2 + i) * 3;
-      c.save(); c.translate(x, y + bob); c.scale(pop, pop);
-      FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look: [0, .5], lid: .35 + .2 * blink(i, v), brow: 'worried', mouth: ['flatP', 'wavyP', 'puffP', 'tightT', 'pressP'][i % 5], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+    c.save(); c.globalAlpha = seg(u, .35, .6); LFA.label(c, 'OUT:', 960, 470, 54, {}); c.restore();
+    const per = Math.min(8, fallen.length), RR = fallen.length > 8 ? 54 : 62, step = Math.min(.26, 2.7 / Math.max(1, fallen.length)), FLY = .55;
+    fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x1 = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y1 = 610 + row * RR * 3.5, i = CARD.indexOf(id);
+      const t0 = .6 + step * j, q = seg(u, t0, t0 + FLY); if (q <= 0) return; const fit = CLIB.outfit(id, v), bob = q >= 1 ? sin(v * 2.4 + i) * 4 : 0;
+      const k = eo(q), x0 = x1 + (hash(i * 3.3) - .5) * 520, y0 = 1180, x = lerp(x0, x1, k), y = lerp(y0, y1, k) - 160 * sin(PI * Math.min(1, q * 1.1)) * (1 - q * .4), land = seg(u, t0 + FLY, t0 + FLY + .25);
+      const sq = land > 0 && land < 1 ? 1 + .16 * sin(PI * land) : 1, rot = (1 - k) * (hash(i) > .5 ? 1 : -1) * 2.4;
+      c.save(); c.translate(x, y + bob); c.rotate(rot); c.scale(.7 + .3 * k, (.7 + .3 * k)); c.scale(sq, 2 - sq);
+      FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look: q < 1 ? [0, -.8] : [.35 * sin(v * .9 + i), -.3 + .2 * cos(v * 1.1 + i)], lid: q < 1 ? 0 : .3 + .25 * blink(i, v), brow: q < 1 ? 'up' : 'worried', wide: q < 1 ? 1 : 0,
+        mouth: ['flatP', 'wavyP', 'puffP', 'tightT', 'pressP'][(i + Math.floor((v + i * .31) / 1.4)) % 5], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,200,160,.35)', under: fit.under || [], inside: [LFW.mark(MARK[w])], props: [...(fit.props || [])], over: fit.over || [] }); c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - RR) * s, r: RR * s, mouth: 'recap', brow: '' });
-      c.save(); c.globalAlpha = pop; c.font = '900 18px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#1A0610'; const nm = CLIB.NAME[id]; c.strokeText(nm, x, y + RR + 26); c.fillStyle = '#FFE6C8'; c.fillText(nm, x, y + RR + 26); c.restore(); });
+      if (land <= 0) return; c.save(); c.globalAlpha = land; c.font = '900 18px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#1A0610'; const nm = CLIB.NAME[id]; c.strokeText(nm, x1, y1 + RR + 26); c.fillStyle = '#FFE6C8'; c.fillText(nm, x1, y1 + RR + 26); c.restore(); });
     LFA.board(c, CARD, OUTV, v, { alpha: .9 });
     if (u < .14) { c.fillStyle = `rgba(255,248,236,${.5 * (1 - u / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
   // ---------------- transition: the survivors walk onto the new world's shore (marked by the world they passed) ----------------
@@ -245,55 +295,71 @@ window.LIFTS1 = (() => {
     for (const p of C.platforms(W_.R, 0)) LFW.platform(c, p, 0, w);
     const mk = MARK[sg.from];
     W_.P.ids.forEach((id, j) => { const st = bs(w, id, 0).slice(), del = .25 * j, k = eo(seg(u, del, del + 2.6)); st[0] = lerp(-160 - 40 * j, st[0], k); st[1] -= abs(sin((u - del) * 9)) * 18 * (1 - k) * (k > 0 ? 1 : 0);
-      if (st[0] < -60) return; const m = { mouth: IDLEC[(CARD.indexOf(id) + 3) % IDLEC.length], brow: 'flat', lid: blink(j, v), look: [1, 0], wide: 0, fear: 0, jit: [0, 0], arms: k < 1 ? null : null, tilt: 0, props: [] };
+      if (st[0] < -60) return; const ci = CARD.indexOf(id), idle = k >= 1 ? abs(sin(v * 3.6 + j * 1.9)) * 8 * (.4 + .6 * abs(sin(v * .7 + j))) : 0; st[1] -= idle;   // waiting on the new shore: alive (owner 12.12: nobody stands still)
+      const ph = Math.floor(v * .45 + hash(ci * 1.7) * 3) % 3, m = { mouth: IDLEC[(ci + 3 + Math.floor(v / 3.2)) % IDLEC.length], brow: ph === 2 ? 'worried' : 'flat', lid: blink(j, v), look: k < 1 ? [1, 0] : [.9 * sin(v * .8 + j), .35 + .3 * cos(v * .6 + j)], wide: 0, fear: 0, jit: [0, 0],
+        arms: k < 1 ? null : ['wave', null, 'clap'][ph], tilt: k >= 1 ? .06 * sin(v * 2.1 + j) : 0, props: [] };
       if (id === 'NP') { m.mouth = 'smileT'; m.lid = .3; } drawBall(c, w, id, 0, st, v, m, [LFW.mark(mk)]); });
     LFW.particles(c, w, v);
   }
-  // ---------------- the award (middle piece: bg_award + code; the crane pieces of award_anim come with the draft) ----------------
+  // ---------------- the award (owner 12.12 after the draft: NO video crane — «колбасит на месте»). The camera moves BY CODE over the still
+  // bg_award (one transform for the picture and the balls → zero relative shake). 60 s: the «crane» comes down from the arch (0–5.5 s); the
+  // wide stage with its moments (Brazil's samba, Japan's bow, confetti cannons, the crowd wave); the last 11.5 s — the podium CLOSE, Nepal in
+  // the centre with the trophy raised, the sides calm for the end screen; fireworks by code.
   const POD = { NP: [958, 626, 70], BR: [575, 680, 64], JP: [1339, 708, 62] };
-  // the award = 3 pieces (ENGINE card): A = award_anim 8.8→14.0 s (the crane comes down to the stage; 14.0–14.7 s not used — it settles
-  // too fast for the ±3 px pins), a 0.25 s dissolve into B = the still bg_award + code (trophy, faces, the crowd, confetti), C = award_anim
-  // 0→8.8 s (the crane rises to the fireworks), then the top frame held ~10 s + fireworks by code (the calm end-screen shot).
-  // The balls on the moving pieces: the step tops = the pinned points of tools/arena/data/lifts_award_track.js (OpenCV, ±3 px checked),
-  // everything else through that frame's homography (bg → video). window.AWARD_OVERLAY: draw the balls only (transparent) — the cloud
-  // renders that layer, the chain lays it over the real award_anim frames (the video itself is not in the public repo).
-  const AW = { A0: 211, A1: 336, AF: 24, DIS: .25, C0: 31.2 }; AW.LA = (AW.A1 - AW.A0) / AW.AF; AW.C1 = AW.C0 + 211 / AW.AF;
-  function awardPart(u) { if (u < AW.LA) return { kind: 'vid', f: AW.A0 + u * AW.AF }; if (u < AW.LA + AW.DIS) return { kind: 'dis', f: AW.A1, k: (u - AW.LA) / AW.DIS };
-    if (u < AW.C0) return { kind: 'still' }; if (u < AW.C1) return { kind: 'vid', f: (u - AW.C0) * AW.AF }; return { kind: 'vid', f: 211, hold: 1 }; }
-  function awMap(f, x, y) { const T = window.LIFTS_AWARD; if (!T) return [x, y, 1]; const i = cl(Math.round(f), 0, T.frames.length - 1), H = T.frames[i];
-    const m = (px, py) => { const w = H[6] * px + H[7] * py + H[8]; return [(H[0] * px + H[1] * py + H[2]) / w, (H[3] * px + H[4] * py + H[5]) / w]; };
-    const a = m(x, y), b = m(x + 10, y); return [a[0], a[1], Math.hypot(b[0] - a[0], b[1] - a[1]) / 10]; }
-  function awPin(f, id) { const T = window.LIFTS_AWARD; if (!T) return null; const p = T.pins[id][cl(Math.round(f), 0, T.pins[id].length - 1)]; return p; }
+  const AWT = { DESC: 5.5, SAMBA: 16.8, BOW: 21, CANNON: 33, WAVE: 40, CLOSE: 48.5, STEP: .6, LIFT: 49.6, FW: [52.2, 55.0, 57.8],
+    lines: { E28: 6.0, NP_whole: 9.6, Q4_gogo: 17.0, E29: 24.0, Q3_whoa: 33.1, Q1_go: 40.2 } };
+  const sstep = x => x * x * (3 - 2 * x);
+  function awCam(u) { const TOP = { x: 960, y: 345, z: 1.6 }, CLOSE = { x: 958, y: 585, z: 1.9 }, mix = (A, B, k) => ({ x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), z: lerp(A.z, B.z, k) });
+    const wide = t => { const k = seg(t, AWT.DESC, AWT.CLOSE); return { x: 958, y: 540 + 20 * k, z: 1 + .07 * k }; };   // always inside the frame limits (no clamp kink)   // a slow push-in in the calm part
+    if (u < AWT.DESC) return mix(TOP, wide(AWT.DESC), sstep(seg(u, 0, AWT.DESC)));     // the «crane» down from the arch
+    if (u < AWT.CLOSE) return wide(u);
+    return mix(wide(AWT.CLOSE), { ...CLOSE, z: CLOSE.z + .05 * seg(u, AWT.CLOSE + AWT.STEP, AWARD) }, sstep(seg(u, AWT.CLOSE, AWT.CLOSE + AWT.STEP))); }   // a step (0.6 s) to the close
+  const trophyAt = k => (c, rr) => { c.save(); c.translate(lerp(1.3, 0, k) * rr, lerp(-.2, -2.05, k) * rr); const s = rr / 60; c.scale(s, s); c.lineWidth = 3; c.strokeStyle = INK;
+    c.fillStyle = CLIB.U.grad(c, -30, 0, 30, 0, [[0, '#C98A10'], [.5, '#FFE36A'], [1, '#B07808']]);
+    c.beginPath(); c.moveTo(-30, -50); c.lineTo(30, -50); c.quadraticCurveTo(30, 0, 6, 8); c.lineTo(6, 26); c.lineTo(20, 34); c.lineTo(-20, 34); c.lineTo(-6, 26); c.lineTo(-6, 8); c.quadraticCurveTo(-30, 0, -30, -50); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(-34, -30, 12, PI * .5, PI * 1.5); c.stroke(); c.beginPath(); c.arc(34, -30, 12, -PI * .5, PI * .5); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-12, -30, 5, 14, -.2, 0, TAU); c.fill(); c.restore();
+    if (k <= 0) glove(c, 1.0 * rr, .25 * rr, 1.15 * rr, .5 * rr, .36 * rr, -.4, 'fist'); };
   function drawAward(c, v, s) {
-    const u = v - SEGS[SEGS.length - 1].v0, P = awardPart(u), ov = window.AWARD_OVERLAY && P.kind !== 'still';
-    c.setTransform(s, 0, 0, s, 0, 0);
-    if (ov) c.clearRect(0, 0, 1920, 1080);
-    else if (P.kind === 'still' || P.kind === 'dis') LFA.bg(c, 'award');
-    else { c.fillStyle = '#000'; c.fillRect(0, 0, 1920, 1080); const [x0, y0, sc] = awMap(P.f, 0, 0), [x1] = awMap(P.f, 1920, 0); c.save(); c.setTransform(s * (x1 - x0) / 1920, 0, 0, s * (x1 - x0) / 1920, s * x0, s * y0); LFA.bg(c, 'award'); c.restore(); c.setTransform(s, 0, 0, s, 0, 0); }   // preview only: the still moved like the crane
-    const f = P.kind === 'dis' ? P.f : P.f, still = P.kind === 'still', k = P.kind === 'dis' ? eo(P.k) : 1;
-    const place = (x, y) => { if (still) return [x, y, 1]; const q = awMap(f, x, y); return P.kind === 'dis' ? [lerp(q[0], x, k), lerp(q[1], y, k), lerp(q[2], 1, k)] : q; };
+    const u = v - SEGS[SEGS.length - 1].v0, K = awCam(u); camSet(c, s, K); LFA.bg(c, 'award');
+    const face = (id, x, y, rr) => { if (!window.LIFTS_FACES) return; const T = c.getTransform(); LIFTS_FACES.push({ id, x: T.a * x + T.e, y: T.d * y + T.f, r: rr * T.a, mouth: 'award', brow: '' }); };
+    // the 29 fallen: two rows at the front of the stage, cheering; the crowd wave at AWT.WAVE (left → right)
     const outs = CARD.filter(id => !POD[id]).sort((a, b) => ORDER.indexOf(WOUT[a]) - ORDER.indexOf(WOUT[b]));
-    outs.forEach((id, j) => { const row = j < 15 ? 0 : 1, n = row ? j - 15 : j, bx = 120 + n * (row ? 125 : 120) + (row ? 60 : 0), by = row ? 1010 : 905, i = CARD.indexOf(id);
-      const [x, y, sc] = place(bx, by), rr = (row ? 46 : 42) * sc; if (y - 2 * rr > 1080 || x < -rr || x > 1920 + rr) return;
-      const fit = CLIB.outfit(id, v), mk = MARK[WOUT[id]], hop = abs(sin(v * 4 + i)) * 8 * sc;
-      c.save(); c.translate(x, y - rr - hop); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: [cl((958 - bx) / 600, -1, 1), -.6], lid: blink(i, v), brow: 'up', mouth: ['smileT', 'smugP', 'pressP', 'hmP', 'puffP', 'chewT'][(i + Math.floor((v + i * .37) / 4.5)) % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
-        rim: 'rgba(255,220,120,.5)', under: fit.under || [], inside: [LFW.mark(mk)], props: [...(fit.props || []), arms(i % 3 ? 'cheer' : 'wave', v + i)], over: fit.over || [] }); c.restore();
-      if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - rr - hop) * s, r: rr * s, mouth: 'award', brow: '' }); });
-    for (const [id, [bx, by, br]] of Object.entries(POD)) { const fit = CLIB.outfit(id, v), i = CARD.indexOf(id), win = id === 'NP';
-      let [x, y, sc] = place(bx, by); if (!still) { const p = awPin(f, id); if (p) { const q = P.kind === 'dis' ? [lerp(p[0], bx, k), lerp(p[1], by, k), lerp(p[2], 1, k)] : p; [x, y, sc] = q; } }
-      const rr = br * sc; if (y - 2 * rr > 1080) continue;
-      const props = [...(fit.props || []), medal(win ? '#FFD23A' : id === 'BR' ? '#D8DDE6' : '#D08A4A')]; if (win) props.push(trophy); else props.push(arms('cheer', v + i));
-      const cyc = (L, p) => L[Math.floor((v + i) / p) % L.length], mo = speaking(id, v) ? 'yellT' : win ? cyc(['smileT', 'smugP', 'smileT', 'pressP'], 5.5) : id === 'BR' ? cyc(['smugP', 'hmP', 'smileT', 'pressP'], 6.5) : cyc(['pressP', 'smileT', 'chewT', 'smugP'], 6);
-      c.save(); c.translate(x, y - rr); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: win ? [.2, -.3] : [cl((958 - bx) / 300, -1, 1), -.3], lid: win ? .3 : 0, brow: 'up', mouth: mo, mouthK: mo === 'yellT' ? .65 + .35 * abs(sin(v * 17)) : 1, sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+    outs.forEach((id, j) => { const row = j < 15 ? 0 : 1, n = row ? j - 15 : j, x = 120 + n * (row ? 125 : 120) + (row ? 60 : 0), y = row ? 1010 : 905, i = CARD.indexOf(id), rr = row ? 46 : 42;
+      const wv = seg(u, AWT.WAVE + x / 1920 * 2.2, AWT.WAVE + x / 1920 * 2.2 + .6), hop = abs(sin(v * 4 + i)) * 8 + 60 * sin(PI * wv), fit = CLIB.outfit(id, v), mk = MARK[WOUT[id]];
+      const arm = wv > 0 && wv < 1 ? 'up' : i % 3 ? 'cheer' : 'wave';
+      c.save(); c.translate(x, y - rr - hop); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: [cl((958 - x) / 600, -1, 1), -.6], lid: blink(i, v), brow: 'up', wide: wv > 0 && wv < 1 ? 1 : 0,
+        mouth: ['smileT', 'smugP', 'pressP', 'hmP', 'puffP', 'chewT'][(i + Math.floor((v + i * .37) / 4.5)) % 6], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+        rim: 'rgba(255,220,120,.5)', under: fit.under || [], inside: [LFW.mark(mk)], props: [...(fit.props || []), arms(arm, v + i)], over: fit.over || [] }); c.restore();
+      face(id, x, y - rr - hop, rr); });
+    // the podium: Brazil's samba, Japan's bow, Nepal raises the trophy in the close
+    for (const [id, [x, y0, rr]] of Object.entries(POD)) { const fit = CLIB.outfit(id, v), i = CARD.indexOf(id), win = id === 'NP';
+      const samba = id === 'BR' ? seg(u, AWT.SAMBA, AWT.SAMBA + 3) : 0, bow = id === 'JP' ? seg(u, AWT.BOW, AWT.BOW + 1.6) : 0, lift = win ? eo(seg(u, AWT.LIFT, AWT.LIFT + .8)) : 0;
+      const sb = samba > 0 && samba < 1, bw = bow > 0 && bow < 1, hop = sb ? abs(sin(v * 9)) * 10 : win && lift > 0 ? abs(sin(v * 3.2)) * 6 * lift : abs(sin(v * 2.2 + i)) * 4, y = y0 - hop;
+      const props = [...(fit.props || []), medal(win ? '#FFD23A' : id === 'BR' ? '#D8DDE6' : '#D08A4A')];
+      if (win) { props.push(trophyAt(lift)); if (lift > 0) props.push(arms('trophyUp', v)); } else props.push(arms(sb ? 'samba' : bw ? 'hug' : i % 2 ? 'cheer' : 'clap', v + i));
+      const cyc = (L, p) => L[Math.floor((v + i) / p) % L.length];
+      const mo = speaking(id, v) ? 'yellT' : win ? cyc(['smileT', 'smugP', 'smileT', 'pressP'], 5.5) : id === 'BR' ? (sb ? 'smileT' : cyc(['smugP', 'hmP', 'smileT', 'pressP'], 6.5)) : cyc(['pressP', 'smileT', 'chewT', 'smugP'], 6);
+      const tilt = sb ? .3 * sin(v * 9) : bw ? -.42 * sin(PI * bow) : 0;
+      c.save(); c.translate(x, y - rr); c.rotate(tilt); FUF.ball(c, { id, x: 0, y: rr, r: rr, t: v, shadow: 0, look: win ? (u > AWT.CLOSE ? [0, 0] : [.2, -.3]) : [cl((958 - x) / 300, -1, 1), -.3], lid: bw ? .85 : win ? .3 : blink(i, v), brow: 'up',
+        mouth: mo, mouthK: mo === 'yellT' ? .65 + .35 * abs(sin(v * 17)) : 1, sx: 1, sy: 1, mouthY: fit.mouthY || 0,
         rim: 'rgba(255,220,120,.6)', under: fit.under || [], inside: id === 'NP' ? [] : [LFW.mark(id === 'BR' || id === 'JP' ? 'stars' : 'frost')], props, over: fit.over || [] }); c.restore();
-      if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - rr) * s, r: rr * s, mouth: 'award', brow: '' }); }
-    c.save(); c.globalCompositeOperation = ov ? 'source-over' : 'lighter'; const conf = P.kind === 'vid' && P.hold ? .5 : 1;
-    if (P.kind === 'vid' && P.hold) for (let i = 0; i < 40; i++) { const tw = .5 + .5 * sin(v * (3 + 2 * hash(i * 2.3)) + i); c.globalAlpha = tw; c.fillStyle = '#FFF4C8'; c.beginPath(); c.arc(80 + hash(i * 5.1) * 1760, 40 + hash(i * 8.7) * 560, 3 + 4 * tw, 0, TAU); c.fill(); } c.globalAlpha = 1;   // twinkles: the end screen never freezes
-    for (let i = 0; i < 60 * conf; i++) { const x = hash(i * 3.1) * 1920, y = ((hash(i * 1.9) * 1200 + v * (80 + 60 * hash(i))) % 1200) - 60; c.fillStyle = ['#FFD23A', '#FF5AA0', '#5AD2FF', '#9BFF6A'][i % 4]; c.save(); c.translate(x, y); c.rotate(v * 3 + i); c.fillRect(-5, -2.5, 10, 5); c.restore(); }
-    if (P.kind === 'vid' && (P.hold || u > AW.C0 + 5)) for (let b = 0; b < 5; b++) { const per = 2.6, ph = (u + b * .53) % per, bx = 300 + 330 * b + 60 * hash(b * 7 + Math.floor((u + b * .53) / per)), byy = 170 + 90 * hash(b * 3.3 + Math.floor((u + b * .53) / per));   // fireworks by code on the top frame
-      if (ph > 1.3) continue; const q = ph / 1.3, col = ['#FFD23A', '#FF6AB0', '#6AE0FF', '#B8FF6A', '#FFA040'][b];
-      for (let n = 0; n < 18; n++) { const a = n / 18 * TAU, d = 150 * eo(q); c.globalAlpha = (1 - q) * .9; c.fillStyle = col; c.beginPath(); c.arc(bx + cos(a) * d, byy + sin(a) * d + 40 * q * q, 4.5 * (1 - q * .6), 0, TAU); c.fill(); } }
+      face(id, x, y - rr, rr);
+      if (win && lift > 0 && u < AWT.LIFT + 1.6) { const q = seg(u, AWT.LIFT + .5, AWT.LIFT + 1.6); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,236,150,${1 - q})`; c.lineWidth = 4; c.lineCap = 'round';   // a sparkle when the trophy goes up
+        for (let n = 0; n < 10; n++) { const an = n / 10 * TAU, d0 = 30 + 60 * q, d1 = 50 + 110 * q, cy = y - rr - 2.4 * rr; c.beginPath(); c.moveTo(x + cos(an) * d0, cy + sin(an) * d0); c.lineTo(x + cos(an) * d1, cy + sin(an) * d1); c.stroke(); } c.restore(); } }
+    // confetti: falling all the time + the two cannons at AWT.CANNON (from the sides of the stage)
+    c.save(); const COL = ['#FFD23A', '#FF5AA0', '#5AD2FF', '#9BFF6A'];
+    for (let i = 0; i < 70; i++) { const x = hash(i * 3.1) * 1920, y = ((hash(i * 1.9) * 1200 + v * (80 + 60 * hash(i))) % 1200) - 60; c.fillStyle = COL[i % 4]; c.save(); c.translate(x + 14 * sin(v * 2 + i), y); c.rotate(v * 3 + i); c.fillRect(-5, -2.5, 10, 5); c.restore(); }
+    const cu = u - AWT.CANNON; if (cu > 0 && cu < 4.5) for (const sd of [-1, 1]) for (let i = 0; i < 70; i++) { const a = -PI / 2 + sd * (.25 + .5 * hash(i * 7.7)), sp = 900 + 500 * hash(i * 2.2), tt = cu * (.85 + .3 * hash(i));
+      const x = (sd < 0 ? 80 : 1840) + cos(a) * sp * tt * .55 + 20 * sin(tt * 6 + i), y = 960 + sin(a) * sp * tt + 520 * tt * tt; if (y > 1120) continue;
+      c.globalAlpha = 1 - seg(cu, 3.4, 4.5); c.fillStyle = COL[(i + (sd > 0 ? 2 : 0)) % 4]; c.save(); c.translate(x, y); c.rotate(tt * 9 + i); c.fillRect(-7, -3.5, 14, 7); c.restore(); }
+    c.globalAlpha = 1; c.restore();
+    // fireworks by code in the close (the sky above the arch is in view)
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [b, t0] of AWT.FW.entries()) { const q = (u - t0) / 1.3; if (q < 0 || q > 1) continue; const bx = [700, 1220, 940][b], byy = [380, 360, 330][b], col = ['#FFD23A', '#FF6AB0', '#6AE0FF'][b];
+      for (let n = 0; n < 20; n++) { const a = n / 20 * TAU, d = 130 * eo(q); c.globalAlpha = (1 - q) * .9; c.fillStyle = col; c.beginPath(); c.arc(bx + cos(a) * d, byy + sin(a) * d + 30 * q * q, 4.5 * (1 - q * .6), 0, TAU); c.fill(); } }
     c.restore();
+    c.setTransform(s, 0, 0, s, 0, 0); if (u < .14) { c.fillStyle = `rgba(255,248,236,${.5 * (1 - u / .14)})`; c.fillRect(0, 0, 1920, 1080); }
   }
   // ---------------- PICK YOUR COUNTRY! (as the probe: all 32 on basalt steps) ----------------
   function drawPick(c, v, s) {
@@ -324,14 +390,33 @@ window.LIFTS1 = (() => {
     if (v < PICK0) { const u = seg(v, 0, .3), sc = 1 + .06 * sin(PI * u);   // owner 12.12: the title is there from frame 0 (no fade-in)
       c.save(); c.globalAlpha = 1 - seg(v, 2.75, 2.98); c.translate(880, 190); c.scale(sc, sc);
       LFA.label(c, '32 COUNTRIES.', 0, -46, 82, { glow: 'rgba(255,120,40,.5)' }); LFA.label(c, '1 SURVIVOR.', 0, 46, 82, { fill: '#FFD21A', glow: 'rgba(255,120,40,.5)' }); c.restore(); }
-    LFA.board(c, CARD, OUTV, v, { alpha: 1 - .78 * (window.CAM_FIX ? 0 : boardCover(v)) });
+    LFA.board(c, CARD, OUTV, v, { alpha: 1 - (window.CAM_FIX ? 0 : boardCover(v)) });   // owner 12.12: the board never stays on a face — it fades out fully while a ball is under it
     const fl = [PICK1, ...(a.v0 > 0 ? [a.v0] : []), ...CUTS].map(t => v - t).filter(u => u >= 0 && u < .14)[0];   // a white flash on every hard cut
     if (fl != null) { c.fillStyle = `rgba(255,248,236,${.55 * (1 - fl / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
+  // shake check (owner 12.12, tools/arena/lifts1_jitter.mjs): screen points (1920×1080) of every ball and of what holds it — the platform
+  // under a rider, the ledge point under a ball on a ledge, the podium point under a podium ball — and a fixed point of the picture (bg).
+  function anchors(v) { const a = at(v), out = [];
+    if (a.kind === 'award') { const K = awCam(v - SEGS[SEGS.length - 1].v0), z = Math.max(1, K.z), hw = 960 / z, hh = 540 / z, cx = cl(K.x, hw, 1920 - hw), cy = cl(K.y, hh, 1080 - hh), S = (x, y) => [960 + (x - cx) * z, 540 + (y - cy) * z];
+      for (const [id, [x, y]] of Object.entries(POD)) out.push({ id, b: S(x, y), s: S(x, y) }); return { bg: S(960, 540), out }; }
+    if (a.kind !== 'game' || a.g == null) return null; const k = cam(v), w = a.w, g = a.g, R = D[w].R, PL = Object.fromEntries(C.platforms(R, g).map(p => [p.id, p]));
+    const S = (x, y) => toScreen({ ...k, sx: 0, sy: 0 }, x, y);
+    for (const id of D[w].P.ids) { let st = bs(w, id, g); if (st[3] === 4) { const p = shoreAt(w, id, g); if (!p || p.gone || p.mv || p.act) continue; st = [p.x, S_Y(w)]; out.push({ id, b: S(st[0], st[1]), s: S(st[0], S_Y(w) + r) }); continue; }
+      if (st[3] === 0) { out.push({ id, b: S(st[0], st[1]), s: S(st[0], st[1] + r) }); continue; }
+      if (st[3] === 2 && PL[st[6]]) { const p = PL[st[6]]; out.push({ id, b: S(st[0], st[1]), s: S(p.x, p.y) }); } }
+    return { bg: S(960, 540), out, shake: !!(k.sx || k.sy) }; }
   function montage() { return SEGS.map(q => ({ kind: q.kind, w: q.w, v0: +q.v0.toFixed(2), v1: +q.v1.toFixed(2) })); }
   // ---------------- meta for the checks (lifts1_checks.mjs) and the stop-list timeline (d2/timeline.js) ----------------
   function meta() { return { end: DUR, cuts: [...CUTS, ...CAMCUTS].sort((a, b) => a - b), camcuts: CAMCUTS, segs: montage(), pick: [PICK0, PICK1], holds: ORDER.flatMap(w => D[w].HOLD.map(h => ({ w, v0: vOf(w, h.g0), v1: vOf(w, h.g1), line: h.line }))) }; }
   function tlMeta() {
-    const actions = [], effects = [], mustSee = [], aw0 = SEGS[SEGS.length - 1].v0, scenes = [PICK0, PICK1, ...SEGS.slice(1).map(s => s.v0), ...CUTS, ...CAMCUTS, aw0 + AW.LA + AW.DIS, aw0 + AW.C0];   // the award: dissolve into the still, the crane piece
+    const actions = [], effects = [], mustSee = [], aw0 = SEGS[SEGS.length - 1].v0, scenes = [PICK0, PICK1, ...SEGS.slice(1).map(s => s.v0), ...CUTS, ...CAMCUTS, aw0 + AWT.CLOSE];   // the award: the step to the close
+    // events for tools/stoplist_long.mjs (LONG_RULES: the first ≤ ~15 s, then never > ~10 s without a new one); lines come from speech[]
+    const events = [{ t: .4, name: 'MX jumps (hook)' }];
+    for (const w of ORDER) { const W_ = D[w]; for (const e of W_.JUMPS) events.push({ t: vOf(w, e.t), name: `${w} ${e.id} jump` }); for (const [id, t] of Object.entries(W_.OUT)) events.push({ t: vOf(w, t), name: `${w} ${id} falls` });
+      for (const h of [...(W_.P.splash || []), ...(W_.P.threats || [])]) events.push({ t: vOf(w, Math.max(0, h.t - .8)), name: `${w} threat appears` });
+      for (const p of Object.values(SH[w].P)) for (const m of p.moves) if (m.leave) events.push({ t: vOf(w, m.t0), name: `${w} shore: the oldest hops away` }); }
+    for (const sg of SEGS) { if (sg.kind === 'recap') events.push({ t: sg.v0, name: `${sg.w} N LEFT!` }, { t: sg.v0 + .6, name: `${sg.w} the fallen fly in` }); if (sg.kind === 'trans') events.push({ t: sg.v0, name: `${sg.w} the survivors walk in` }); }
+    for (const [n, t] of [['award: crane down', 0], ['award: samba BR', AWT.SAMBA], ['award: bow JP', AWT.BOW], ['award: confetti cannons', AWT.CANNON], ['award: crowd wave', AWT.WAVE], ['award: podium close', AWT.CLOSE], ['award: trophy up', AWT.LIFT], ...AWT.FW.map((t, k) => [`award: fireworks ${k + 1}`, t])]) events.push({ t: aw0 + t, name: n });
+    events.sort((a, b) => a.t - b.t);
     for (const w of ORDER) { const W_ = D[w];
       for (const e of W_.JUMPS) { const l = (W_.LAND[e.id] || []).find(q => q.t > e.t) || (W_.FIN[e.id] != null && W_.FIN[e.id] > e.t ? { t: W_.FIN[e.id] } : null);
         if (l && vOf(w, l.t) - vOf(w, e.t) >= .3 && !CUTS.some(c => c > vOf(w, e.t) && c < vOf(w, l.t) + .3)) actions.push({ start: vOf(w, e.t), end: vOf(w, l.t) + .3, name: `${w} ${e.id} jump + landing` }); }
@@ -339,9 +424,9 @@ window.LIFTS1 = (() => {
       for (const h of [...(W_.P.splash || []), ...(W_.P.threats || [])]) effects.push({ start: vOf(w, Math.max(0, h.t - .8)), end: vOf(w, h.t + 1), name: `${w} threat warning + hit` });
       for (const b of BEATS[w]) if (b.ids && !b.wide) { const v0 = vOf(w, Math.max(0, b.g0)) + .3, v1 = vOf(w, Math.min(b.g1, W_.gEnd)); for (const id of b.ids) { const o = W_.OUT[id] != null ? Math.min(v1, vOf(w, W_.OUT[id]) + 1) : v1; if (o - v0 >= .6) mustSee.push({ id, from: v0, to: o }); } } }
     return { end: DUR, cuts: [PICK0, PICK1, ...SEGS.slice(1).map(s => s.v0), ...CUTS], scenes: [...new Set(scenes.map(x => +x.toFixed(3)))].sort((a, b) => a - b), firstEvent: .4, title: { present: true, required: true },
-      actions, effects, mustSee, speech: (window.LIFTS_SPEECH || []).map(L => ({ who: L.who, start: L.start, end: L.end })) }; }
+      actions, effects, mustSee, events, endScreen: [aw0 + AWT.CLOSE, DUR], speech: (window.LIFTS_SPEECH || []).map(L => ({ who: L.who, start: L.start, end: L.end })) }; }
   // every event of every world in VIDEO time (for the sound mix: tools/arena/sound_lifts_1.mjs)
-  function cueTimes() { const o = { segs: montage(), award: { v0: SEGS[SEGS.length - 1].v0, static0: AW.LA + AW.DIS, crane: AW.C0, hold: AW.C1 }, worlds: {} };
+  function cueTimes() { const o = { segs: montage(), award: { v0: SEGS[SEGS.length - 1].v0, static0: AWT.DESC, crane: AWT.CLOSE, hold: AWT.CLOSE, close: AWT.CLOSE, lines: AWT.lines, dur: AWARD }, worlds: {} };
     for (const w of ORDER) { const W_ = D[w], V = g => +vOf(w, g).toFixed(3), P = W_.P;
       o.worlds[w] = { out: Object.fromEntries(Object.entries(W_.OUT).map(([id, t]) => [id, V(t)])), how: W_.HOW, plop: Object.fromEntries(Object.entries(W_.PLOP).map(([id, e]) => [id, V(e.t)])),
         land: Object.fromEntries(Object.entries(W_.LAND).map(([id, L]) => [id, L.map(e => V(e.t))])), jump: Object.fromEntries(P.ids.map(id => [id, W_.JUMPS.filter(e => e.id === id).map(e => V(e.t))])),
@@ -349,5 +434,5 @@ window.LIFTS1 = (() => {
         threats: [...(P.splash || []), ...(P.threats || [])].map(h => ({ v: V(h.t), col: h.col, band: h.band })).sort((a, b) => a.v - b.v), breaks: Object.values(P.breaks || {}).map(V),
         holds: W_.HOLD.map(h => ({ v0: V(h.g0), v1: V(h.g1), line: h.line })), g0: V(0), gEnd: V(W_.gEnd) }; }
     return o; }
-  return { setData, draw, at, vOf, bs, montage, meta, tlMeta, cueTimes, cam, underBoard, boardCover, D, CARD, get DUR() { return DUR; }, get OUTV() { return OUTV; } };
+  return { setData, draw, at, vOf, bs, montage, anchors, meta, tlMeta, cueTimes, cam, underBoard, boardCover, D, CARD, get DUR() { return DUR; }, get OUTV() { return OUTV; } };
 })();

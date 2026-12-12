@@ -5,7 +5,7 @@
 import puppeteer from 'puppeteer-core';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { tlRecorder } from '../../d2/tl_rec.mjs';
 const AWARD = process.argv[1].endsWith('render_lifts1_award.mjs') || process.env.LIFTS_AWARD_LAYER === '1';
@@ -45,7 +45,8 @@ for (let i = F0; i < F1; i++) {
   if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
   if ((i - F0) % 150 === 0) console.log(`frame ${i - F0}/${N} ${((Date.now() - t1) / 1000).toFixed(0)} s`);
 }
-tl.write(join(outDir, 'timeline.json'), await p.evaluate('TL.meta()'));
+{ const M = await p.evaluate('TL.meta()'), f = join(outDir, 'timeline.json'); tl.write(f, M);   // + events / endScreen for tools/stoplist_long.mjs (d2/tl_rec.mjs keeps only its own keys)
+  const T = JSON.parse(readFileSync(f, 'utf8')); T.events = M.events || []; T.endScreen = M.endScreen || null; T.startSeconds = START; writeFileSync(f, JSON.stringify(T)); }
 ff.stdin.end(); await new Promise(r => ff.on('close', r));
 await b.close();
 console.log(`${N} frames in ${((Date.now() - t1) / 1000).toFixed(1)} s (${((Date.now() - t1) / N).toFixed(0)} ms/frame), page errors ${errs}`);

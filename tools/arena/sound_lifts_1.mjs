@@ -53,8 +53,10 @@ const CUES = [
   ['E24', 'EARTH', seg('trans', 'space').v0 + 3, E], ['JP_precision', 'JP', SP.out.JP - 3.6, F], ['JP_nani', 'JP', SP.out.JP - 1.45, F], ['E25', 'EARTH', SP.out.JP + 1.9, E],
   ['BR_trophy', 'BR', SP.holds[0].v0 - 3.4, F], ['E26', 'EARTH', SP.holds[0].v0 + .05, E], ['BR_nooo', 'BR', SP.out.BR - 1.95, F],
   ['NP_hello', 'NP', SP.fin.NP + 3.3, F], ['E27', 'EARTH', SP.fin.NP + 4.4, E],
-  // award (the last ~10 s silent: the end screen)
-  ['E28', 'EARTH', A.v0 + A.static0 + .6, E], ['NP_whole', 'NP', A.v0 + A.static0 + 4.2, F], ['E29', 'EARTH', A.v0 + A.crane - 4.6, E] ];
+  // award by code (owner 12.12): lines at the scene's own moments (LIFTS1 AWT.lines); crowd shouts at the samba / the cannons / the wave;
+  // the close (the last 11.5 s) has no voice: the end screen
+  ['E28', 'EARTH', A.v0 + A.lines.E28, E], ['NP_whole', 'NP', A.v0 + A.lines.NP_whole, F], ['Q4_gogo', 'CROWD', A.v0 + A.lines.Q4_gogo, F],
+  ['E29', 'EARTH', A.v0 + A.lines.E29, E], ['Q3_whoa', 'CROWD', A.v0 + A.lines.Q3_whoa, F], ['Q1_go', 'CROWD', A.v0 + A.lines.Q1_go, F] ];
 const lines = [], busy = [];
 const free = (s, d) => !busy.some(([a, b]) => s < b + .12 && s + d > a - .12);
 for (const [id, who, wish, fix] of CUES.filter(c => c[3] === F)) { const f = join(V, `${id}.wav`); if (!existsSync(f)) throw new Error('missing voice ' + f); const d = dur(f);
@@ -77,7 +79,7 @@ for (const [w, W] of Object.entries(T.worlds)) { for (const [id, t] of Object.en
 // ---- music per section ----
 const LIB = n => join('music_lib', readdirSync('music_lib').find(x => x.startsWith(n)));
 const MUS = [{ name: 'On The Eve', v0: 0, v1: seg('trans', 'jungle').v0, from: 0 }, { name: 'You Know Me', v0: seg('trans', 'jungle').v0, v1: seg('trans', 'ice').v0, from: 0 },
-  { name: 'Matterhorn', v0: seg('trans', 'ice').v0, v1: seg('trans', 'space').v0, from: 0 }, { name: 'Sagas', v0: seg('trans', 'space').v0, v1: A.v0, from: 0 }, { name: 'Helios', v0: A.v0, v1: DUR, from: 195 }];
+  { name: 'Matterhorn', v0: seg('trans', 'ice').v0, v1: seg('trans', 'space').v0, from: 0 }, { name: 'Sagas', v0: seg('trans', 'space').v0, v1: A.v0, from: 0 }, { name: 'Helios', v0: A.v0, v1: DUR, from: 188 }];
 const tmp = join(OUT, '_tmp'); mkdirSync(tmp, { recursive: true });
 const lev = (inp, out, I) => ff(['-i', inp, '-af', `aresample=44100,aformat=channel_layouts=stereo,loudnorm=I=${I}:TP=-2:LRA=11,aresample=44100`, '-c:a', 'pcm_s16le', out]);
 const XF = 2, ins = [], fl = [], tags = [];

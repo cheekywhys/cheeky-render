@@ -86,7 +86,8 @@ window.LFW = (() => {
       return; }
     if (h.kind === 'blackhole') { const ym = (h.y0 + h.y1) / 2, hb = (h.y1 - h.y0) / 2, k = h.ph === 'warn' ? ease.o(h.u) : 1, fade = h.ph === 'fade' ? 1 - seg(h.v - .9, 0, .6) : 1, HX = 938;
       c.save(); c.globalCompositeOperation = 'lighter';
-      c.fillStyle = `rgba(170,110,255,${.12 * k * fade})`; c.fillRect(h.xa, h.y0, h.xb - h.xa, h.y1 - h.y0);
+      // the band glow with SOFT edges (owner 12.12: no hard stripe): a blurred fill, blur in device px (follows the camera zoom)
+      c.save(); c.filter = `blur(${Math.max(2, 34 * c.getTransform().a).toFixed(1)}px)`; c.fillStyle = `rgba(170,110,255,${.14 * k * fade})`; c.fillRect(h.xa + 30, h.y0 + 24, h.xb - h.xa - 60, h.y1 - h.y0 - 48); c.restore();
       for (let i = 0; i < 70; i++) { const q = hash(i * 1.37), x0 = h.xa + q * (h.xb - h.xa), sp = h.ph === 'warn' ? 1 : 3, a = t * 4 * sp + i;
         const x = x0 + 28 * cos(a) * k + (h.ph === 'hit' ? (HX - x0) * .25 * ((t * 1.5 + q) % 1) : 0), y = ym + (hash(i * 4.4) - .5) * 1.8 * hb + 18 * sin(a) * k;
         c.fillStyle = i % 3 ? `rgba(220,180,255,${.7 * k * fade})` : `rgba(120,240,255,${.8 * k * fade})`; c.beginPath(); c.arc(x, y, 2 + 1.5 * hash(i), 0, TAU); c.fill(); }

@@ -176,7 +176,7 @@ if (S.post) S.post({ jumps, shoves, moves, scuffle, chute, R, segs, occ, notes, 
 // ---------- the round file + the physics
 const outDir = `out/long_lifts_1/physics_${world}`, dur = S.dur;
 const cfg = { _: `long_lifts_1 ${world}: made by tools/arena/lifts_plan.mjs from the scheme (moments and platforms only; the physics decides)`,
-  world, outDir, fps: 60, dur, r, phase: S.phase, cracked: R.cracked, splash: R.splash, threats: R.threats, chute: [...chute, ...(S.chute || [])], scuffle: [...scuffle],
+  world, outDir, fps: 60, dur, r, finFixed: true, phase: S.phase, cracked: R.cracked, splash: R.splash, threats: R.threats, chute: [...chute, ...(S.chute || [])], scuffle: [...scuffle],
   queue, jumps: jumps.sort((a, b) => a.t - b.t), moves, shoves, expect };
 const file = `tools/arena/rounds/long_lifts_1_${world}.json`; writeFileSync(file, JSON.stringify(cfg, null, 1));
 const ph = spawnSync('node', ['tools/arena/lifts_physics.mjs', file], { encoding: 'utf8' }); if (ph.status) { console.log(ph.stdout, ph.stderr); process.exit(3); }

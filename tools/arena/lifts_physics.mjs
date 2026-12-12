@@ -19,7 +19,7 @@ function knock(b, t, h) { if (h.kind === 'lava') return startFall(b, t, 'lava', 
   if (h.kind === 'icicles') return startFall(b, t, 'icicle', { vx: 0, vy: 260, spin: 2.5 });
   if (h.kind === 'blackhole') { startFall(b, t, 'hole', { vx: 0, vy: 0 }); b.hole = { t0: t, x0: b.x, y0: b.y }; } }
 const L = W.ledgeL, RR = W.ledgeR, ids = cfg.queue, events = [], ev = (t, type, o = {}) => events.push({ t: +t.toFixed(3), type, ...o });
-const slotX = j => L.edge - r - 2 - j * (2 * r + 4), finX = j => RR.edge + r + 4 + j * (2 * r + 8);   // the jumps ledge→1 and 4→shore ≈ one column step
+const slotX = j => L.edge - r - 2 - j * (2 * r + 4), finX = j => RR.edge + r + 4 + (cfg.finFixed ? 0 : j) * (2 * r + 8);   // finFixed (long_lifts_1, owner 12.12): every finisher lands on the same spot by the corner; the scene moves the standing ones aside   // the jumps ledge→1 and 4→shore ≈ one column step
 // --- ball state
 const B = {}; ids.forEach((id, j) => B[id] = { id, st: 0, slot: j, x: slotX(j), y: L.stand - r, rot: 0, sx: 1, sy: 1, plat: null, off: 0, v: 0, vx: 0, vy: 0, spin: 0, landT: -9, hop: null });
 const jumps = [...cfg.jumps].sort((a, b) => a.t - b.t), moves = cfg.moves || [], shoves = cfg.shoves || [];
