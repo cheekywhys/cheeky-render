@@ -15,7 +15,7 @@ window.TZS = (() => {
   const FR_APPEAR = 4.2, HAND_UP = 4.45, LAUGH0 = 4.55, LAUGH1 = 5.3, REACH = 5.12, FLICK = B(9), LAND1 = 6.05, UP1 = 6.32;
   // fix1 (owner 12.12): Kerguelen → N. Caledonia is a long flight of 2 beats (B20 → B22, 1.23 s); the Pacific isles on half-beats
   const FR_T = [B(11), B(12), B(13), B(14), DROP, B(20), B(22), B(23), B(23.5), B(24), B(24.5), B(25)];
-  const TWELVE = FR_T[11], HOME0 = 15.85, HOME1 = 16.36, CRUMBLE = 16.45, LIFT = 16.62, SIP0 = 16.98, SIP1 = 17.46, LOWER = 17.74, BACK0 = 18.28;
+  const TWELVE = FR_T[11], HOME0 = 15.75, HOME1 = 16.55, CRUMBLE = 16.45, LIFT = 16.7, SIP0 = 17.02,   /* fix1: home flight 0.8 s (stop-list p.4) */ SIP1 = 17.46, LOWER = 17.74, BACK0 = 18.28;
   const SB = [0, 4.0, 6.5, 9.4, DROP, TWELVE, END];
   const lerpA = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
   const pulse = (u, a = .04, d = .12) => u < 0 ? 0 : u < a ? u / a : Math.exp(-(u - a) / d);
@@ -104,6 +104,7 @@ window.TZS = (() => {
 
   // ---------- map ----------
   function wraps(cam) { const x0 = cam.cx - cam.ox / cam.p, x1 = cam.cx + (1080 - cam.ox) / cam.p, out = []; for (let k = -1; k <= 2; k++) if (x1 > -180 + 360 * k && x0 < 190 + 360 * k) out.push(360 * k); return out; }
+  const PTOFF = [-720, -360, 0, 360, 720];   // point features (isles, French clocks): every copy, culled by the screen test
   function setW(c, cam, off, ks) { c.setTransform(ks * cam.p, 0, 0, ks * cam.p, ks * (cam.ox + (off - cam.cx) * cam.p), ks * (cam.oy - cam.cy * cam.p)); }
   function flagRU(c, b0) { const b = [b0[0], -MY(74), b0[2], -MY(45)], h = (b[3] - b[1]) / 3; c.fillStyle = '#F7F5EF'; c.fillRect(b0[0] - 1, b0[1] - 1, b0[2] - b0[0] + 2, b[1] - b0[1] + 1); c.fillStyle = '#DA2A35'; c.fillRect(b0[0] - 1, b[3], b0[2] - b0[0] + 2, b0[3] - b[3] + 1); [['#F7F5EF', 0], ['#1C4FD8', 1], ['#DA2A35', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(b[0] - 1, b[1] + i * h - .01, b[2] - b[0] + 2, h + .02); }); }
   function flagFR(c, b) { const w = (b[2] - b[0]) / 3; [['#1F4FC2', 0], ['#F7F5EF', 1], ['#E8333A', 2]].forEach(([col, i]) => { c.fillStyle = col; c.fillRect(b[0] + i * w - .005, b[1] - 1, w + .01, b[3] - b[1] + 2); }); }
@@ -149,7 +150,7 @@ window.TZS = (() => {
     }
     // stylised islands (tiny French ones read on screen): sand ring, green top, a palm
     c.setTransform(ks, 0, 0, ks, 0, 0);
-    for (const [lo, la, i] of ISLES) for (const off of offs) {
+    for (const [lo, la, i] of ISLES) for (const off of PTOFF) {   // fix1: points with lon > 180 need copies wraps() skips
       const [x, y] = S(cam, lo + off, la); if (x < -60 || x > 1140 || y < -60 || y > 1980) continue;
       const s = cl(4 + p * 1.4, 7, 26);
       c.fillStyle = 'rgba(150,235,245,.55)'; c.beginPath(); c.ellipse(x, y, s * 1.9, s * 1.3, 0, 0, TAU); c.fill();
@@ -240,7 +241,7 @@ window.TZS = (() => {
     const R = clockR(cam);
     for (let k = 0; k < 12; k++) {
       const t0 = FR_T[k], fly = seg(T, t0 - .18, t0), pop = seg(T, t0, t0 + .26); if (T < t0 - .18) continue;
-      for (const off of wraps(cam)) { const [x, y] = S(cam, FRP[k][0] + off, FRP[k][1]); if (x < -R * 3 || x > 1080 + R * 3 || y < -R * 3 || y > 1920 + R * 3) continue;
+      for (const off of PTOFF) { const [x, y] = S(cam, FRP[k][0] + off, FRP[k][1]); if (x < -R * 3 || x > 1080 + R * 3 || y < -R * 3 || y > 1920 + R * 3) continue;
         if (T < t0) { if (held && fly > 0) { const [hx, hy] = held, u = ease.io(fly); clock(c, lerp(hx, x, u), lerp(hy, y, u) - 90 * sin(u * PI), lerp(R * .45, R * .7, u), FRP[k][2], T, 'fr', 1); } continue; }
         if (held) continue;   // second pass: only the clock in flight
         const gone = seg(T, BACK0 + .1 + k * .03, BACK0 + .4 + k * .03);   // the loop: France's clocks shrink away before frame 0
@@ -498,7 +499,7 @@ window.TZS = (() => {
     { who: 'FR', start: FLICK - .02, end: UP1 + .02 }];
   const tlMeta = () => ({ end: END, cuts: [], scenes: SB.slice(1, -1), firstEvent: .02, title: { present: true, required: true }, speech: SPEECH,
     actions: [{ start: 0, end: RU_LAST + .3, name: 'ru_clocks_11' }, { start: FR_APPEAR, end: REACH, name: 'fr_me_too' }, { start: REACH, end: UP1, name: 'flick_tumble' },
-      ...FR_T.slice(0, 4).map((v, i) => ({ start: i ? FR_T[i - 1] + .06 : 6.5, end: v + .3, name: 'fr_clock_' + (i + 1) })), { start: 9.6, end: 11.3, name: 'beret_wink' },
+      ...FR_T.slice(0, 4).map((v, i) => ({ start: i ? FR_T[i - 1] + .06 : FR_T[0] - .55, end: v + .3, name: 'fr_clock_' + (i + 1) })), { start: 9.6, end: 11.3, name: 'beret_wink' },
       { start: 11.45, end: TWELVE + .3, name: 'fr_world_run' }, { start: HOME0, end: HOME1, name: 'fr_home' }, { start: LIFT, end: LOWER, name: 'coffee' }, { start: CRUMBLE, end: CRUMBLE + 1.6, name: 'ru_clocks_fall' }],
     effects: [{ start: TWELVE, end: TWELVE + .35, name: 'flash12' }, { start: HOME0, end: HOME1 + .3, name: 'whip_home' }, { start: 9.3, end: 9.72, name: 'zoom_out_world' }, { start: 11.5, end: DROP + .1, name: 'dive_drop' },
       { start: FLICK, end: FLICK + .2, name: 'flick_hit' }, { start: BACK0, end: END, name: 'loop_back' }],
