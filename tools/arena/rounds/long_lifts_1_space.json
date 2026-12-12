@@ -1,0 +1,149 @@
+{
+ "_": "long_lifts_1 space: made by tools/arena/lifts_plan.mjs from the scheme (moments and platforms only; the physics decides)",
+ "world": "space",
+ "outDir": "out/long_lifts_1/physics_space",
+ "fps": 60,
+ "dur": 50,
+ "r": 44,
+ "phase": [
+  0,
+  -100,
+  200,
+  50
+ ],
+ "cracked": [],
+ "splash": [],
+ "threats": [
+  {
+   "t": 2.5,
+   "band": "mid"
+  },
+  {
+   "band": "mid",
+   "dir": -1,
+   "t": 14.706
+  },
+  {
+   "band": "mid",
+   "dir": -1,
+   "t": 35.217
+  }
+ ],
+ "chute": [],
+ "scuffle": [
+  {
+   "plat": "3:-7",
+   "ids": [
+    "BR",
+    "NP"
+   ]
+  }
+ ],
+ "queue": [
+  "JP",
+  "BR",
+  "NP"
+ ],
+ "jumps": [
+  {
+   "id": "JP",
+   "t": 12.5,
+   "to": 0,
+   "plat": "0:4",
+   "off": 2
+  },
+  {
+   "id": "JP",
+   "t": 14.186,
+   "to": 1,
+   "plat": "1:-2",
+   "off": -1
+  },
+  {
+   "id": "BR",
+   "t": 24.05,
+   "to": 0,
+   "plat": "0:7",
+   "off": 40
+  },
+  {
+   "id": "NP",
+   "t": 24.4,
+   "to": 0,
+   "plat": "0:7",
+   "off": -50,
+   "H": 140
+  },
+  {
+   "id": "BR",
+   "t": 26.015,
+   "to": 1,
+   "plat": "1:-4",
+   "off": 40
+  },
+  {
+   "id": "NP",
+   "t": 26.164,
+   "to": 1,
+   "plat": "1:-4",
+   "off": -50
+  },
+  {
+   "id": "BR",
+   "t": 29.631,
+   "to": 2,
+   "plat": "2:9",
+   "off": 40
+  },
+  {
+   "id": "NP",
+   "t": 29.749,
+   "to": 2,
+   "plat": "2:9",
+   "off": -50
+  },
+  {
+   "id": "BR",
+   "t": 33.597,
+   "to": 3,
+   "plat": "3:-7",
+   "off": 40
+  },
+  {
+   "id": "NP",
+   "t": 33.746,
+   "to": 3,
+   "plat": "3:-7",
+   "off": -50
+  },
+  {
+   "id": "NP",
+   "t": 34.766,
+   "to": "fin"
+  }
+ ],
+ "moves": [],
+ "shoves": [
+  {
+   "id": "BR",
+   "t": 34.766,
+   "v": -300
+  }
+ ],
+ "expect": {
+  "JP": {
+   "how": "hole",
+   "col": 2,
+   "t": 15.51
+  },
+  "BR": {
+   "how": "hole",
+   "col": 4,
+   "t": 36.02
+  },
+  "NP": {
+   "how": "finish",
+   "t": 35.49
+  }
+ }
+}

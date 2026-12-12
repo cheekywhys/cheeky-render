@@ -1,0 +1,277 @@
+{
+ "_": "long_lifts_1 ice: made by tools/arena/lifts_plan.mjs from the scheme (moments and platforms only; the physics decides)",
+ "world": "ice",
+ "outDir": "out/long_lifts_1/physics_ice",
+ "fps": 60,
+ "dur": 88,
+ "r": 44,
+ "phase": [
+  -40,
+  100,
+  300,
+  -120
+ ],
+ "cracked": [],
+ "splash": [],
+ "threats": [
+  {
+   "t": 2.5,
+   "col": 1
+  },
+  {
+   "col": 2,
+   "t": 26.76
+  },
+  {
+   "col": 1,
+   "t": 63.44
+  }
+ ],
+ "chute": [],
+ "scuffle": [
+  {
+   "plat": "2:16",
+   "ids": [
+    "NP",
+    "BT"
+   ]
+  }
+ ],
+ "queue": [
+  "JM",
+  "GB",
+  "JP",
+  "BR",
+  "AR",
+  "UA",
+  "NP",
+  "BT"
+ ],
+ "jumps": [
+  {
+   "id": "JM",
+   "t": 8.85,
+   "to": 0,
+   "plat": "0:3",
+   "off": -3,
+   "slip": 1
+  },
+  {
+   "id": "GB",
+   "t": 23.55,
+   "to": 0,
+   "plat": "0:6",
+   "off": 5
+  },
+  {
+   "id": "GB",
+   "t": 25.07,
+   "to": 1,
+   "plat": "1:-7",
+   "off": 6
+  },
+  {
+   "id": "JP",
+   "t": 26,
+   "to": 0,
+   "plat": "0:7",
+   "off": 7
+  },
+  {
+   "id": "GB",
+   "t": 26.39,
+   "to": 2,
+   "plat": "2:5",
+   "off": -8
+  },
+  {
+   "id": "JP",
+   "t": 27.52,
+   "to": 1,
+   "plat": "1:-7",
+   "off": -4
+  },
+  {
+   "id": "JP",
+   "t": 28.94,
+   "to": 2,
+   "plat": "2:6",
+   "off": 8
+  },
+  {
+   "id": "JP",
+   "t": 30.16,
+   "to": 3,
+   "plat": "3:-7",
+   "off": 8
+  },
+  {
+   "id": "JP",
+   "t": 31.28,
+   "to": "fin"
+  },
+  {
+   "id": "BR",
+   "t": 34.45,
+   "to": 0,
+   "plat": "0:9",
+   "off": -11
+  },
+  {
+   "id": "BR",
+   "t": 35.97,
+   "to": 1,
+   "plat": "1:-9",
+   "off": 15
+  },
+  {
+   "id": "BR",
+   "t": 37.34,
+   "to": 2,
+   "plat": "2:8",
+   "off": 14
+  },
+  {
+   "id": "BR",
+   "t": 38.61,
+   "to": 3,
+   "plat": "3:-9",
+   "off": 3
+  },
+  {
+   "id": "BR",
+   "t": 39.68,
+   "to": "fin"
+  },
+  {
+   "id": "AR",
+   "t": 46.45,
+   "to": 0,
+   "plat": "0:12",
+   "off": -5
+  },
+  {
+   "id": "AR",
+   "t": 47.52,
+   "to": 1,
+   "plat": "1:-11",
+   "off": 2
+  },
+  {
+   "id": "UA",
+   "t": 61.55,
+   "to": 0,
+   "plat": "0:15",
+   "off": 5
+  },
+  {
+   "id": "UA",
+   "t": 63.07,
+   "to": 1,
+   "plat": "1:-16",
+   "off": -7
+  },
+  {
+   "id": "NP",
+   "t": 68.3,
+   "to": 0,
+   "plat": "0:17",
+   "off": 15,
+   "slip": 1
+  },
+  {
+   "id": "BT",
+   "t": 68.65,
+   "to": 0,
+   "plat": "0:17",
+   "off": -75,
+   "H": 140,
+   "slip": 1
+  },
+  {
+   "id": "NP",
+   "t": 69.72,
+   "to": 1,
+   "plat": "1:-17",
+   "off": 15,
+   "slip": 1
+  },
+  {
+   "id": "BT",
+   "t": 69.92,
+   "to": 1,
+   "plat": "1:-17",
+   "off": -75,
+   "slip": 1
+  },
+  {
+   "id": "NP",
+   "t": 71.14,
+   "to": 2,
+   "plat": "2:16",
+   "off": 15,
+   "slip": 1
+  },
+  {
+   "id": "BT",
+   "t": 71.34,
+   "to": 2,
+   "plat": "2:16",
+   "off": -75,
+   "slip": 1
+  },
+  {
+   "id": "NP",
+   "t": 72.36,
+   "to": 3,
+   "plat": "3:-17",
+   "off": 3
+  },
+  {
+   "id": "NP",
+   "t": 73.43,
+   "to": "fin"
+  }
+ ],
+ "moves": [],
+ "shoves": [],
+ "expect": {
+  "JM": {
+   "how": "slip",
+   "col": 1,
+   "t": 10.6
+  },
+  "GB": {
+   "how": "icicle",
+   "col": 3,
+   "t": 27.74
+  },
+  "JP": {
+   "how": "finish",
+   "t": 32
+  },
+  "BR": {
+   "how": "finish",
+   "t": 40.4
+  },
+  "AR": {
+   "how": "slip",
+   "col": 2,
+   "t": 49.22
+  },
+  "UA": {
+   "how": "icicle",
+   "col": 2,
+   "t": 64.43
+  },
+  "NP": {
+   "how": "finish",
+   "t": 74.15
+  },
+  "BT": {
+   "how": "slip",
+   "col": 3,
+   "t": 73.85
+  }
+ }
+}

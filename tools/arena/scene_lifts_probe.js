@@ -12,7 +12,7 @@ window.LIFTS = (() => {
     P = pos; r = P.r; W = LIFTS_WORLDS[P.world]; R = { world: P.world, phase: P.phase, cracked: P.cracked, splash: P.splash, breaks: P.breaks };
     idx = Object.fromEntries(P.ids.map((id, i) => [id, i])); EV = P.events; DUR = vOf(P.dur);
     for (const e of EV) { if (e.type === 'out') { OUT[e.id] = e.t; OUTV[e.id] = vOf(e.t) + .35; HOW[e.id] = e.how; } if (e.type === 'plop') PLOP[e.id] = e; if (e.type === 'land') (LAND[e.id] = LAND[e.id] || []).push(e); if (e.type === 'jump') JUMPS.push(e); }
-    buildShots();
+    buildBursts(); buildShots();
   }
   function bs(id, g) {
     const f = cl(g * P.fps, 0, P.frames.length - 1), i0 = Math.floor(f), i1 = Math.min(P.frames.length - 1, i0 + 1), u = f - i0, k = idx[id], a = P.frames[i0][k], b = P.frames[i1][k];
@@ -106,7 +106,7 @@ window.LIFTS = (() => {
     const land = (LAND[id] || []).filter(e => e.t <= g).pop(), jmp = JUMPS.filter(e => e.id === id && e.t <= g).pop();
     // everybody reacts to a fall nearby in time: gasp + look at it
     for (const e of EV) { if (e.type !== 'out' || e.id === id) continue; const u = g - e.t; if (u < 0 || u > 1.4) continue; const q = bs(e.id, g);
-      const k = u < .1 ? u / .1 : 1 - seg(u, 1.0, 1.4); o.mouth = hash(i * 5.1) < .5 ? 'gaspP' : 'ohP'; o.brow = 'up'; o.wide = k; o.lid = 0; o.fear = .3 * k; o.look = [cl((q[0] - st[0]) / 220, -1, 1), cl((q[1] - st[1]) / 220, -1, 1)]; }
+      const k = u < .1 ? u / .1 : 1 - seg(u, 1.0, 1.4); o.mouth = ['gaspP', 'ohP', 'yellT', 'gulpT'][Math.floor(hash(i * 5.1) * 4)]; o.brow = 'up'; o.wide = k; o.lid = 0; o.fear = .3 * k; o.look = [cl((q[0] - st[0]) / 220, -1, 1), cl((q[1] - st[1]) / 220, -1, 1)]; }
     if (st[3] === 0) {   // waiting on the ledge: watch the action; the front one is nervous
       const front = P.ids.filter(j => bs(j, g)[3] === 0)[0] === id;
       const act = P.ids.filter(j => { const s = bs(j, g); return s[3] === 1 || s[3] === 2; }).map(j => bs(j, g)).sort((a, b) => a[0] - b[0])[0];
@@ -139,10 +139,47 @@ window.LIFTS = (() => {
       if (how === 'crack' && u < .22) { o.mouth = 'gaspP'; o.brow = 'up'; o.wide = 1; o.lid = 0; o.look = [-.2, -.1]; }   // the cartoon «uh-oh» before the drop
       else { o.mouth = FALLM[id] || 'yellT'; o.brow = 'worried'; o.wide = 1; o.lid = 0; o.fear = .6; o.look = [0, -1]; o.arms = 'flail'; }
       if (how === 'lava') o.soot = 1; }
-    return o;
+    return mouthRule(id, i, g, v, st, o);
   }
+  // ================= mouths (stop-list p.10; standing rule «open mouth only while speaking»): a silent ball keeps an open mouth only in the first
+  // 0.45 s after its own beat (its jump / landing / fall / shove / finish, or a fall it reacts to), then the closed one of the same feeling;
+  // closed reactions and idle mouths differ by country (no > 30 % same mouth) and the idle one changes every ~4 s (no emotion stuck > 8 s).
+  const OPENM = /^(grinT|yellT|roarT|smirkT|biteT|gulpT|clenchP|laughP|wheeP|gaspP|ohP|tongueP|lickP|dizzyP|smileF|smirkF|laugh|grin|roar|bite|scream|chatter|o_big)$/;
+  const HAPPYC = ['smileT', 'smugP', 'pressP'], FEARC = ['puffP', 'tightT', 'flatP', 'pressP', 'wavyP'], IDLEC = ['smileT', 'pressP', 'flatP', 'hmP', 'smugP', 'puffP', 'chewT', 'tightT'];
+  const CLOSE = { laughP: 'H', wheeP: 'H', grinT: 'H', tongueP: 'H', lickP: 'H', smirkT: 'smugP', smirkF: 'smugP', clenchP: 'tightT', gaspP: 'F', ohP: 'F', yellT: 'F', biteT: 'F', gulpT: 'F', dizzyP: 'F' };
+  const speaking = (id, v) => (window.LIFTS_SPEECH || []).some(L => L.who === id && v >= L.start - .05 && v <= L.end + .05);
+  function beatT(id, g) {   // the latest beat of this ball (game time) ≤ g
+    let t = -9; for (const e of EV) { if (e.t > g) break; if (e.id === id && ['jump', 'land', 'out', 'shove', 'finish', 'hit'].includes(e.type)) t = e.t; else if ((e.type === 'out' || e.type === 'crack') && g - e.t < 1.4) t = Math.max(t, e.t); else if (e.type === 'hit' && (e.a === id || e.b === id)) t = e.t; }
+    if (P.splash) for (const sp of P.splash) if (sp.t <= g) t = Math.max(t, sp.t);
+    const L0 = LAND[id] && LAND[id][0]; if (id === 'MX' && L0 && g >= L0.t + .75 && g < L0.t + .8) t = L0.t + .75;
+    return t; }
+  // open-mouth windows per ball (game time): every beat (own jump / land / fall / shove / hit / finish, anyone's fall or crack, the lava warning)
+  // opens 0.45 s, but a new window starts only ≥ 0.2 s after the last one closed — so an open mouth never lasts > 0.45 s in a row (p.10 «≤ 0.5 s»)
+  let BURST = {};
+  function buildBursts() { BURST = {};
+    const common = [...EV.filter(e => e.type === 'out' || e.type === 'crack').map(e => e.t), ...(P.splash || []).map(sp => sp.t)];
+    for (const id of P.ids) { const own = EV.filter(e => (e.id === id && ['jump', 'land', 'out', 'shove', 'finish'].includes(e.type)) || (e.type === 'hit' && (e.a === id || e.b === id))).map(e => e.t);
+      const L0 = id === 'MX' && LAND.MX ? [LAND.MX[0].t + .8] : [];
+      const ts = [...own, ...common, ...L0].sort((a, b) => a - b), W = []; let end = -9;
+      for (const t of ts) if (t >= end + .2) { W.push([t, t + .45]); end = t + .45; }
+      BURST[id] = W; } }
+  // per frame: the balls on screen get DIFFERENT mouths (p.10: > 30 % same mouth among ≥ 4 visible is red) — a duplicate takes the next free
+  // mouth of the same family (open / closed kept); priority: balls in play first, then the queue from the front
+  const FAM = [['smileT', 'smugP', 'pressP', 'hmP', 'chewT', 'puffP', 'tightT', 'flatP', 'wavyP'], ['gaspP', 'ohP', 'yellT', 'gulpT', 'biteT', 'clenchP'], ['laughP', 'wheeP', 'grinT', 'tongueP', 'lickP', 'smirkT']];
+  function dedupe(list) {   // list: [{m (mood), vis, pri}]
+    const used = new Set(), vis = list.filter(q => q.vis).sort((a, b) => a.pri - b.pri); if (vis.length < 4) return;
+    for (const q of vis) { if (!used.has(q.m.mouth)) { used.add(q.m.mouth); continue; }
+      const fam = FAM.find(F => F.includes(q.m.mouth)) || FAM[0], alt = fam.find(x => !used.has(x)); if (alt) { q.m.mouth = alt; used.add(alt); } } }
+  function mouthRule(id, i, g, v, st, o) {
+    if (speaking(id, v)) { o.mouth = 'yellT'; o.mouthK = .65 + .35 * Math.abs(sin(v * 17)); return o; }
+    const idleish = !o.wide && !o.fear && !o.happy && !o.anger && !o.arms;
+    if (st[3] === 0 && idleish && o.mouth === (CLIB.outfit(id, g).mouth || 'smileT')) { o.mouth = IDLEC[(i * 5 + Math.floor(v / 4 + hash(i * 1.7) * 3)) % IDLEC.length]; return o; }
+    if (!OPENM.test(o.mouth)) return o;
+    if (BURST[id] && BURST[id].some(w => g >= w[0] && g < w[1])) return o;
+    const c = CLOSE[o.mouth] || 'F'; o.mouth = c === 'H' ? HAPPYC[i % HAPPYC.length] : c === 'F' ? FEARC[(i + Math.floor(v / 3)) % FEARC.length] : c; o.mouthK = 1;
+    return o; }
   function drawBall(c, id, g, st, v, o = {}) {
-    const m = Object.assign(mood(id, g, st, v), o.mood || {}), fit = CLIB.outfit(id, v), i = idx[id];
+    const m = o.m || Object.assign(mood(id, g, st, v), o.mood || {}), fit = CLIB.outfit(id, v), i = idx[id];
     const props = [...(fit.props || [])]; if (m.arms) props.push(arms(m.arms, v + i)); if (m.sweat) props.push(sweat(v));
     const br = sin(v * 2.4 + i * 1.3), lowLight = cl((st[1] - 250) / 750);
     const b = { x: 0, y: r, r, id, t: v, shadow: 0, look: m.look, lid: m.lid, brow: m.brow, wide: m.wide, jit: m.jit, fear: m.fear, mouth: m.mouth, mouthK: m.mouthK ?? 1, happy: m.happy,
@@ -170,7 +207,10 @@ window.LIFTS = (() => {
     // balls: ledge queue (only those in frame), riding, jumping, out; the finished ones
     const order = P.ids.map(id => ({ id, st: bs(id, g) })).filter(q => q.st[3] !== 5 && q.st[0] > -60 && q.st[0] < 1980).sort((a, b) => (a.st[3] === 3) - (b.st[3] === 3));
     for (const sp of spl) if (sp.phase !== 'warn') LFA.lavaJet(c, sp, g);   // the jet BEHIND the balls: the knocked ball is seen flying out of it
-    for (const q of order) drawBall(c, q.id, g, q.st, v);
+    { const kc = window.CAM_FIX || k; for (const q of order) { q.m = mood(q.id, g, q.st, v); const [x, y, z] = toScreen(kc, q.st[0], q.st[1]), rr = r * z;
+        q.vis = x > -rr && x < 1920 + rr && y - rr < 1080 + rr && y + rr > -rr; q.pri = q.st[3] === 0 ? 100 - q.st[0] / 20 : q.st[3]; }
+      dedupe(order); }
+    for (const q of order) drawBall(c, q.id, g, q.st, v, { m: q.m });
     // smoke / lava splash where a ball fell in; a soot puff where the jet hit
     for (const e of Object.values(PLOP)) LFA.puff(c, e.x, e.y - 20, (g - e.t) / 1.1, 1.3, true);
     for (const id of Object.keys(OUT)) if (HOW[id] === 'lava') { const q = bs(id, OUT[id]); LFA.puff(c, q[0], q[1], (g - OUT[id]) / .9, .9, false); }
@@ -199,7 +239,7 @@ window.LIFTS = (() => {
       c.save(); c.translate(x, y - hop); c.scale(sc, sc);
       c.fillStyle = 'rgba(10,0,6,.5)'; c.beginPath(); c.ellipse(0, hop + 2, RR * .95, RR * .18, 0, 0, TAU); c.fill();
       const props = [...(fit.props || [])]; if (wave) props.push(arms('wave', v + i));
-      FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look, lid: blink(i, v), brow: fit.brow || 'up', mouth: h < .5 ? (fit.mouth || 'grinT') : ['wheeP', 'grinT', 'smileT', 'laughP'][Math.floor(h * 8) % 4],
+      FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look, lid: blink(i, v), brow: fit.brow || 'up', mouth: IDLEC[(n + Math.floor(v * .6)) % IDLEC.length],   // closed mouths (silent; Earth speaks): a rotation — the ones in a row always differ, 32 balls = 4 per mouth
         sx: 1 + .03 * br, sy: 1 - .03 * br, mouthY: fit.mouthY || 0, rim: 'rgba(255,120,40,.45)', under: fit.under || [], inside: [warm], props, over: fit.over || [] });
       c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - RR - hop) * s, r: RR * s, mouth: 'pick', brow: '' });
@@ -213,11 +253,13 @@ window.LIFTS = (() => {
   // segment (camera HERO), cuts = the PICK card in / out, speech = window.LIFTS_SPEECH (tools/arena/data/lifts_probe_speech.js, from the sound mix)
   function tlMeta() {
     const actions = [], effects = [], mustSee = [];
-    for (const e of JUMPS) { const l = (LAND[e.id] || []).find(q => q.t > e.t) || evOf('finish', e.id); if (l && vOf(l.t) - vOf(e.t) >= .3) actions.push({ start: vOf(e.t), end: vOf(l.t), name: `${e.id} jump` }); }
+    for (const e of JUMPS) { const l = (LAND[e.id] || []).find(q => q.t > e.t) || evOf('finish', e.id); if (l && vOf(l.t) - vOf(e.t) >= .3) actions.push({ start: vOf(e.t), end: vOf(l.t) + .3, name: `${e.id} jump + landing` }); }   // the landing squash / wobble is part of the jump the viewer sees
     for (const id of Object.keys(OUT)) actions.push({ start: vOf(OUT[id]), end: vOf(PLOP[id] ? PLOP[id].t : OUT[id] + 1.2), name: `${id} falls (${HOW[id]})` });
     for (const sp of P.splash) effects.push({ start: vOf(sp.t - .7), end: vOf(sp.t + .9), name: 'lava warning + jet' });
     for (const h of HERO) if (!h.wide && h.v1 - h.v0 >= .8 && h.v0 < DUR) for (const id of h.ids) { const end = Math.min(h.v1, DUR); const o = OUT[id] != null ? Math.min(end, vOf(OUT[id]) + 1.0) : end; if (o - h.v0 >= .6) mustSee.push({ id, from: h.v0 + .3, to: o }); }
-    return { end: DUR, cuts: [PICK0, PICK1], firstEvent: .4, title: { present: true, required: true }, actions, effects, mustSee,
+    // scenes (one-take video, stop-list p.3): where the camera's hero changes (a wide «breath» before a hero starts that hero's scene) + the PICK card in / out
+    const scenes = [PICK0, PICK1]; HERO.forEach((h, k) => { if (k < 3 || h.wide || h.v0 >= DUR - 1) return; const pw = HERO[k - 1].wide ? HERO[k - 1].v0 : h.v0; scenes.push(+pw.toFixed(3)); });
+    return { end: DUR, cuts: [PICK0, PICK1], scenes, firstEvent: .4, title: { present: true, required: true }, actions, effects, mustSee,
       speech: (window.LIFTS_SPEECH || []).map(L => ({ who: L.who, start: L.start, end: L.end })) };
   }
   function meta() { return { end: DUR, outs: OUTV, shots: SHOTS.map(x => ({ t: x.v0, d: x.v1 + x.tout - x.v0, z: x.z })), pick: [PICK0, PICK1] }; }

@@ -36,5 +36,29 @@
   }
   // does a ball (centre x, y, radius r) touch an ACTIVE splash jet? → the splash
   const inSplash = (R, t, x, y, r) => splashes(R, t).find(s => s.phase === 'hit' && Math.abs(x - s.x) < s.half + r * .6 && y + r * .6 > s.top) || null;
-  G.LIFTS_CORE = { cl, sm, TIP_Y, TIP_END, Y_MIN, Y_MAX, W_, yOf, idxRange, tiltAt, sinking, plat, platforms, surf, splashes, inSplash, speedOf };
+  // ---- all worlds (long_lifts_1): hazards(R, t) = every threat alive at t with its phase (warn / hit / fade) and zone; inHazard = the one
+  // that touches a ball. The same zone for everybody — the threat never asks who is in it.
+  //   lava      → splashes() above                       parrots / blackhole → R.threats [{t, band, dir}]   icicles → R.threats [{t, col}]
+  function hazards(R, t) {
+    const w = W_(R), th = w.threat;
+    if (th.kind === 'lava') return splashes(R, t).map(s => ({ ...s, kind: 'lava', ph: s.phase }));
+    const out = [], xa = w.ledgeL.edge, xb = w.ledgeR.edge;
+    for (const h of R.threats || []) { const u = t - h.t; if (u < 0 || u > th.warn + th.hit + .6) continue;
+      const ph = u < th.warn ? 'warn' : u < th.warn + th.hit ? 'hit' : 'fade', v = u - th.warn, uu = ph === 'warn' ? u / th.warn : cl(v / th.hit);
+      if (th.kind === 'parrots' || th.kind === 'blackhole') { const [y0, y1] = th.bands[h.band], dir = h.dir || 1;
+        const fx = th.kind === 'parrots' ? (dir > 0 ? xa - 80 + (xb - xa + 160) * cl(v / th.hit) : xb + 80 - (xb - xa + 160) * cl(v / th.hit)) : null;
+        out.push({ kind: th.kind, ph, u: uu, v, y0, y1, dir, x: fx, xa, xb, t0: h.t, band: h.band }); }
+      else if (th.kind === 'icicles') { const x = w.colX[h.col], tip = ph === 'warn' ? th.y0 : th.y0 + (th.y1 - th.y0) * cl(v / th.hit) ** 2;
+        out.push({ kind: 'icicles', ph, u: uu, v, col: h.col, x, tip, y1: th.y1, half: th.half, t0: h.t }); } }
+    return out;
+  }
+  function inHazard(R, t, x, y, r) {
+    for (const h of hazards(R, t)) { if (h.ph !== 'hit') continue;
+      if (h.kind === 'lava' && Math.abs(x - h.x) < h.half + r * .6 && y + r * .6 > h.top) return h;
+      if (h.kind === 'parrots' && y + r * .5 > h.y0 && y - r * .5 < h.y1 && Math.abs(x - h.x) < 110 + r * .4) return h;
+      if (h.kind === 'blackhole' && y + r * .5 > h.y0 && y - r * .5 < h.y1 && x > h.xa && x < h.xb) return h;
+      if (h.kind === 'icicles' && Math.abs(x - h.x) < h.half + r * .6 && y - r < h.tip && y - r < h.y1) return h; }
+    return null;
+  }
+  G.LIFTS_CORE = { cl, sm, TIP_Y, TIP_END, Y_MIN, Y_MAX, W_, yOf, idxRange, tiltAt, sinking, plat, platforms, surf, splashes, inSplash, hazards, inHazard, speedOf };
 })(typeof window !== 'undefined' ? window : globalThis);

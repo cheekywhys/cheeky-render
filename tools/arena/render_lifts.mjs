@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { tlRecorder } from '../../d2/tl_rec.mjs';
-const [outDir = 'out/long_lifts_probe/draft', W = '960', FPSs = '30'] = process.argv.slice(2);
+const TLO = process.argv[2] === '--timeline-only', [outDir = 'out/long_lifts_probe/draft', W = '960', FPSs = '30'] = process.argv.slice(TLO ? 3 : 2);   // --timeline-only: timeline.json only (480 px, no video) — re-check p.3/4/10 without a render
 const FPS = +FPSs, OW = +W, OH = Math.round(OW * 9 / 16), FF = process.env.FFMPEG || 'ffmpeg', POS = process.env.LIFTS_POS || 'tools/arena/data/lifts_probe_positions.json';
 mkdirSync(outDir, { recursive: true });
 const t0 = Date.now(), linux = process.platform === 'linux';
@@ -25,6 +25,8 @@ const START = +process.env.START_SECONDS || 0, MAXS = +process.env.MAX_SECONDS |
 const F0 = Math.round(START * FPS), F1 = Math.round((MAXS > 0 ? Math.min(START + MAXS, END) : END) * FPS), N = F1 - F0;
 console.log(`page ready in ${Date.now() - t0} ms; frames ${F0}…${F1 - 1} (${N}), end ${END}`);
 const tl = tlRecorder(FPS, { w: 1920, h: 1080 });
+if (TLO) { for (let i = F0; i < F1; i++) { await tl.begin(p, 480 / 1920); await p.evaluate((T, w) => window.frame(T, w), i / FPS, 480); await tl.take(p); }
+  tl.write(join(outDir, 'timeline.json'), await p.evaluate('TL.meta()')); await b.close(); console.log(`timeline.json ${N} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s, page errors ${errs}`); process.exit(errs ? 1 : 0); }
 const silent = join(outDir, 'draft_silent.mp4');
 const ff = spawn(FF, ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${OW}x${OH}`, '-r', String(FPS), '-i', '-', '-frames:v', String(N), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
 const t1 = Date.now();

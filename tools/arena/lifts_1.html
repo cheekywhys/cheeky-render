@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- tools/arena/lifts_1.html — long_lifts_1 (the whole video): window.setData({volcano, jungle, ice, space} positions) then window.shot({t, w}) → PNG dataURL (+ window.LIFTS_FACES = face boxes of that frame),
+     window.frame(T, w) → raw RGBA (dataURL) for a renderer. World 1920×1080. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/lifts_wear.js"></script>
+<script src="lifts_worlds.js"></script><script src="lifts_core.js"></script><script src="lifts_art.js"></script><script src="lifts_art_worlds.js"></script><script src="scene_lifts.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'lifts';
+    await document.fonts.load('900 60px "Arial Black"');
+    for (const w of ['volcano', 'jungle', 'ice', 'space']) await LFA.load(w, '../../' + LIFTS_WORLDS[w].bg); await LFA.load('award', '../../notes/bg/bg_award.png');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.setData = all => LIFTS1.setData(all); window.vOf = (w, g) => LIFTS1.vOf(w, g); window.montage = () => LIFTS1.montage();
+    window.shot = o => { const w = o.w || 1920; size(w); window.CAM_FIX = o.cam || null; c.setTransform(1, 0, 0, 1, 0, 0); window.LIFTS_FACES = []; const t0 = performance.now(); LIFTS1.draw(c, o.t, w / 1920);
+      const faces = window.LIFTS_FACES; window.LIFTS_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
+    window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); LIFTS1.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>
