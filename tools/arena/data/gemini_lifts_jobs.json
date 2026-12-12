@@ -3,46 +3,12 @@
   {
    "name": "MA_shade",
    "voice": "Algieba",
-   "style": "Moroccan, relieved after the volcano heat, happy sigh",
+   "style": "Moroccan, relieved after the volcano heat, says only these two words, nothing before them",
    "say": "Finally, shade!",
    "check": "finally shade",
    "soft": [
     "finally",
     "shade"
-   ]
-  },
-  {
-   "name": "BT_snow",
-   "voice": "Achird",
-   "style": "Bhutanese, delighted and warm, feels at home",
-   "say": "Snow! Like home!",
-   "check": "snow like home",
-   "soft": [
-    "snow",
-    "like",
-    "home"
-   ]
-  },
-  {
-   "name": "AR_cheat",
-   "voice": "Alnilam",
-   "style": "Argentinian accent, indignant, playful rivalry",
-   "say": "Brazil cheated!",
-   "check": "brazil cheated",
-   "soft": [
-    "brazil",
-    "cheated"
-   ]
-  },
-  {
-   "name": "JP_focus",
-   "voice": "Achernar",
-   "style": "calm and focused, quiet, clear English",
-   "say": "Stay focused.",
-   "check": "stay focused",
-   "soft": [
-    "stay",
-    "focused"
    ]
   }
  ],
@@ -51,24 +17,6 @@
    "name": "j00",
    "pieces": [
     "MA_shade"
-   ]
-  },
-  {
-   "name": "j01",
-   "pieces": [
-    "BT_snow"
-   ]
-  },
-  {
-   "name": "j02",
-   "pieces": [
-    "AR_cheat"
-   ]
-  },
-  {
-   "name": "j03",
-   "pieces": [
-    "JP_focus"
    ]
   }
  ],

@@ -277,7 +277,7 @@ window.LIFTS1 = (() => {
     const left = CARD.filter(id => !WOUT[id] || ORDER.indexOf(WOUT[id]) > ORDER.indexOf(w)).length, fallen = Object.keys(W_.OUT).sort((a, b) => W_.OUT[a] - W_.OUT[b]);
     const ts = .6 + .4 * eo(seg(u, .12, .45)) + .05 * sin(PI * seg(u, .12, .65)); c.save(); c.globalAlpha = seg(u, .12, .3); c.translate(960, 250); c.scale(ts, ts);
     LFA.label(c, `${left} LEFT!`, 0, 0, 120, { fill: '#FFD21A', glow: 'rgba(255,160,60,.55)' }); c.restore();
-    c.save(); c.globalAlpha = seg(u, .35, .6); LFA.label(c, 'OUT:', 960, 470, 54, {}); c.restore();
+    c.save(); c.globalAlpha = seg(u, .35, .6); LFA.label(c, 'OUT:', 960, 405, 54, {}); c.restore();   // owner 12.12 final: above the hats (was 470: MX sombrero, AR cap)
     const per = Math.min(8, fallen.length), RR = fallen.length > 8 ? 54 : 62, step = Math.min(.26, 2.7 / Math.max(1, fallen.length)), FLY = .55;
     fallen.forEach((id, j) => { const row = Math.floor(j / per), n = j % per, cnt = Math.min(per, fallen.length - row * per), x1 = 960 + (n - (cnt - 1) / 2) * RR * 2.6, y1 = 610 + row * RR * 3.5, i = CARD.indexOf(id);
       const t0 = .6 + step * j, q = seg(u, t0, t0 + FLY); if (q <= 0) return; const fit = CLIB.outfit(id, v), bob = q >= 1 ? sin(v * 2.4 + i) * 4 : 0;
@@ -285,7 +285,7 @@ window.LIFTS1 = (() => {
       const sq = land > 0 && land < 1 ? 1 + .16 * sin(PI * land) : 1, rot = (1 - k) * (hash(i) > .5 ? 1 : -1) * 2.4;
       c.save(); c.translate(x, y + bob); c.rotate(rot); c.scale(.7 + .3 * k, (.7 + .3 * k)); c.scale(sq, 2 - sq);
       FUF.ball(c, { id, x: 0, y: 0, r: RR, t: v, shadow: 0, look: q < 1 ? [0, -.8] : [.35 * sin(v * .9 + i), -.3 + .2 * cos(v * 1.1 + i)], lid: q < 1 ? 0 : .3 + .25 * blink(i, v), brow: q < 1 ? 'up' : 'worried', wide: q < 1 ? 1 : 0,
-        mouth: ['flatP', 'wavyP', 'puffP', 'tightT'][(j + Math.floor(v / 1.4)) % 4], sx: 1, sy: 1, mouthY: fit.mouthY || 0,
+        mouth: speaking(id, v) ? 'yellT' : ['flatP', 'wavyP', 'puffP', 'tightT'][(j + Math.floor(v / 1.4)) % 4], mouthK: speaking(id, v) ? .65 + .35 * abs(sin(v * 17)) : 1, sx: 1, sy: 1, mouthY: fit.mouthY || 0,   // 12.12 final: AR speaks here
         rim: 'rgba(255,200,160,.35)', under: fit.under || [], inside: [LFW.mark(MARK[w])], props: [...(fit.props || [])], over: fit.over || [] }); c.restore();
       if (window.LIFTS_FACES) LIFTS_FACES.push({ id, x: x * s, y: (y - RR) * s, r: RR * s, mouth: 'recap', brow: '' });
       if (land <= 0) return; c.save(); c.globalAlpha = land; c.font = '900 18px "Arial Black"'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#1A0610'; const nm = CLIB.NAME[id]; c.strokeText(nm, x1, y1 + RR + 26); c.fillStyle = '#FFE6C8'; c.fillText(nm, x1, y1 + RR + 26); c.restore(); });
@@ -293,14 +293,16 @@ window.LIFTS1 = (() => {
     if (u < .14) { c.fillStyle = `rgba(255,248,236,${.5 * (1 - u / .14)})`; c.fillRect(0, 0, 1920, 1080); } }
   // ---------------- transition: the survivors walk onto the new world's shore (marked by the world they passed) ----------------
   function drawTrans(c, sg, v, s) {
-    const w = sg.w, W_ = D[w], u = v - sg.v0, zt = 1 + .02 * u; c.setTransform(s * zt, 0, 0, s * zt, s * 260 * (1 - zt), s * 640 * (1 - zt)); LFA.bg(c, w);   // a slow push-in towards the left shore (the survivors walk in there) LFW.rails(c, W_.R, 0);
+    const w = sg.w, W_ = D[w], u = v - sg.v0, zt = 1 + .02 * u; c.setTransform(s * zt, 0, 0, s * zt, s * 260 * (1 - zt), s * 640 * (1 - zt)); LFA.bg(c, w); LFW.rails(c, W_.R, 0);   // a slow push-in towards the left shore (the survivors walk in there); 12.12 final: the rails were lost in this comment
     for (const p of C.platforms(W_.R, 0)) LFW.platform(c, p, 0, w);
     const mk = MARK[sg.from];
     W_.P.ids.forEach((id, j) => { const st = bs(w, id, 0).slice(), del = .25 * j, k = eo(seg(u, del, del + 2.6)); st[0] = lerp(-160 - 40 * j, st[0], k); st[1] -= abs(sin((u - del) * 9)) * 18 * (1 - k) * (k > 0 ? 1 : 0);
       if (st[0] < -60) return; const ci = CARD.indexOf(id), idle = k >= 1 ? abs(sin(v * 3.6 + j * 1.9)) * 8 * (.4 + .6 * abs(sin(v * .7 + j))) : 0; st[1] -= idle;   // waiting on the new shore: alive (owner 12.12: nobody stands still)
       const ph = Math.floor(v * .45 + hash(ci * 1.7) * 3) % 3, m = { mouth: IDLEC[(ci + 3 + Math.floor(v / 3.2)) % IDLEC.length], brow: ph === 2 ? 'worried' : 'flat', lid: blink(j, v), look: k < 1 ? [1, 0] : [.9 * sin(v * .8 + j), .35 + .3 * cos(v * .6 + j)], wide: 0, fear: 0, jit: [0, 0],
         arms: k < 1 ? null : ['wave', null, 'clap'][ph], tilt: k >= 1 ? .06 * sin(v * 2.1 + j) : 0, props: [] };
-      if (id === 'NP') { m.mouth = 'smileT'; m.lid = .3; } drawBall(c, w, id, 0, st, v, m, [LFW.mark(mk)]); });
+      if (id === 'NP') { m.mouth = 'smileT'; m.lid = .3; }
+      if (speaking(id, v)) { m.mouth = 'yellT'; m.mouthK = .65 + .35 * abs(sin(v * 17)); m.brow = 'up'; }   // 12.12 final: MA / BT speak here
+      drawBall(c, w, id, 0, st, v, m, [LFW.mark(mk)]); });
     LFW.particles(c, w, v);
   }
   // ---------------- the award (owner 12.12 after the draft: NO video crane — «колбасит на месте»). The camera moves BY CODE over the still
