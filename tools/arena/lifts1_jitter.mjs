@@ -20,11 +20,12 @@ const all = Object.fromEntries(['volcano', 'jungle', 'ice', 'space'].map(w => [w
 const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--allow-file-access-from-files'] });
 const p = await b.newPage(); await p.goto(pathToFileURL(resolve('tools/arena/lifts_1.html')).href); await p.waitForFunction('window.ready', { timeout: 120000 });
 await p.evaluate(q => window.setData(q), all);
-const meta = await p.evaluate('LIFTS1.meta()'), cuts = meta.cuts;
+const meta = await p.evaluate('LIFTS1.meta()'), mont = await p.evaluate('LIFTS1.cueTimes()').then(c => c.segs || []).catch(() => []);
+const cuts = [...meta.cuts, ...(meta.camcuts || []), ...mont.map(s => s.v0).filter(v => v > 0)];   // 12.12 final: a scene boundary (game → recap → trans → award) is a hard cut too
 const rep = []; let bad = 0;
 for (const [a, z] of wins) {
   const F = await p.evaluate((a, z, fps) => { const o = []; for (let i = Math.round(a * fps); i <= Math.round(z * fps); i++) o.push(LIFTS1.anchors(i / fps)); return o; }, a, z, FPS);
-  let worst = { d: 0 }, cam = { d: 0 }, n = 0; const all2 = [];
+  let worst = { d: 0 }, cam = { d: 0 }, n = 0, step = { d: 0 }, steps = 0; const all2 = [];
   const SG = [-3, 12, 17, 12, -3].map(x => x / 35), res = P => { const s = [0, 0]; P.forEach((p, j) => { s[0] += SG[j] * p[0]; s[1] += SG[j] * p[1]; }); return Math.hypot(P[2][0] - s[0], P[2][1] - s[1]); };
   let d2b = 0, d2c = 0;
   for (let i = 2; i + 2 < F.length; i++) { const t = a + i / FPS, W5 = F.slice(i - 2, i + 3);
@@ -33,11 +34,17 @@ for (const [a, z] of wins) {
     for (const q of W5[2].out) { const qs = W5.map(x => x.out.find(y => y.id === q.id)); if (qs.some(x => !x)) continue;
       const rel = x => [x.b[0] - x.s[0], x.b[1] - x.s[1]], R5 = qs.map(rel), d = res(R5); n++; all2.push(d);
       d2b = Math.max(d2b, Math.hypot(R5[2][0] - 2 * R5[1][0] + R5[0][0], R5[2][1] - 2 * R5[1][1] + R5[0][1]));
+      // 12.12 final: ONE velocity step (a shove / a landing — rest → slide in one frame) is an impact, not a tremble: the 2nd differences of the
+      // 5 frames all push ONE way (every 2nd difference bigger than 1/4 of the largest has the same sign along it). A tremble flips them back
+      // and forth. Steps are listed apart (справочно), not judged.
+      const D2 = [1, 2, 3].map(j => [R5[j + 1][0] - 2 * R5[j][0] + R5[j - 1][0], R5[j + 1][1] - 2 * R5[j][1] + R5[j - 1][1]]), m2 = D2.map(v => Math.hypot(...v)), top = Math.max(...m2), U = D2[m2.indexOf(top)];
+      if (d > LIM && D2.every((v, j) => m2[j] <= top / 4 || v[0] * U[0] + v[1] * U[1] > 0)) { if (d > step.d) step = { d, t, id: q.id }; steps++; continue; }
       if (d > worst.d) worst = { d, t, id: q.id }; } }
   all2.sort((x, y) => x - y); const p99 = all2.length ? all2[Math.floor(all2.length * .99)] : 0;
   const ok = worst.d <= LIM && cam.d <= LIM; if (!ok) bad++;
   const line = `${ok ? 'OK     ' : 'КРАСНОЕ'} ${a.toFixed(2)}–${z.toFixed(2)} с: шарик↔опора макс. ${worst.d.toFixed(3)} px${worst.id ? ` (${worst.id}, ${worst.t.toFixed(2)} с)` : ''}, p99 ${p99.toFixed(3)}; камера (точка фона) макс. ${cam.d.toFixed(3)} px${cam.t ? ` (${cam.t.toFixed(2)} с)` : ''}; ${n} замеров, порог ${LIM} (справочно 2-я разность: шарик↔опора ${d2b.toFixed(2)}, камера ${d2c.toFixed(2)})`;
-  console.log(line); rep.push({ from: a, to: z, worst, cam, p99, n, ok, d2ball: d2b, d2cam: d2c });
+  const line2 = line + (steps ? `; толчков (один скачок скорости, не дрожь) ${steps} замер., макс. ${step.d.toFixed(3)} px (${step.id}, ${step.t.toFixed(2)} с)` : '');
+  console.log(line2); rep.push({ from: a, to: z, worst, cam, p99, n, ok, d2ball: d2b, d2cam: d2c, step, steps });
 }
 await b.close();
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(rep, null, 1));

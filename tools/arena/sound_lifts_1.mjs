@@ -39,17 +39,18 @@ const CUES = [
   ['E10', 'EARTH', VO.out.TR + .1, E], ['CN_close', 'CN', VO.out.CN + .05, F], ['E11', 'EARTH', VO.out.CN + 1.3, E], ['ES_no', 'ES', VO.out.ES + .05, F],
   ['E12', 'EARTH', VO.holds[0].v0 + .1, E], ['E13', 'EARTH', seg('recap', 'volcano').v0 + .5, E],
   // jungle
-  ['E14', 'EARTH', seg('trans', 'jungle').v0 + 3, E], ['E15', 'EARTH', JU.out.FR - 1.4, F], ['FR_sacre', 'FR', JU.out.FR + .1, F],
+  ['E14', 'EARTH', seg('trans', 'jungle').v0 + 3, E], ['MA_shade', 'MA', seg('trans', 'jungle').v0 + 9.25, F],   // owner 12.12 final: 2:45.5 ['E15', 'EARTH', JU.out.FR - 1.4, F], ['FR_sacre', 'FR', JU.out.FR + .1, F],
   ['CH_92', 'CH', JU.land.CH[1] + .25, F], ['CH_8', 'CH', JU.out.CH + .1, F], ['E16', 'EARTH', JU.out.CH + 1.4, E],
   ['CA_after', 'CA', JU.jump.JM[0] - 2.4, F], ['JM_goman', 'JM', JU.jump.JM[0] + .05, F], ['CA_sorry', 'CA', JU.out.CA + .05, F],
   ['MX_ay', 'MX', JU.out.MX + .05, F], ['E17', 'EARTH', JU.plop.MX - .1, E],
   ['MA_way', 'MA', JU.shove.find(s => s.id === 'MA').v - 1.25, F], ['MA_oops', 'MA', JU.out.MA + .05, F], ['LK_bye', 'LK', JU.out.LK + .05, F],
   ['ZA_almost', 'ZA', JU.out.ZA + .05, F], ['E18', 'EARTH', JU.holds[0].v0 + .1, E], ['E19', 'EARTH', seg('recap', 'jungle').v0 + .5, E],
   // ice
-  ['E20', 'EARTH', seg('trans', 'ice').v0 + 3, E], ['JM_ice', 'JM', IC.out.JM - 2.7, F], ['GB_chilly', 'GB', IC.out.GB - 3.0, F], ['E21', 'EARTH', IC.out.GB + 1.3, E],
+  ['E20', 'EARTH', seg('trans', 'ice').v0 + 3, E], ['BT_snow', 'BT', seg('trans', 'ice').v0 + 11.21, F],   // owner 12.12 final: 4:38.5 ['JM_ice', 'JM', IC.out.JM - 2.7, F], ['GB_chilly', 'GB', IC.out.GB - 3.0, F], ['E21', 'EARTH', IC.out.GB + 1.3, E],
   ['BR_samba', 'BR', IC.land.BR[1] + .1, F], ['E22', 'EARTH', IC.land.BR[1] + 1.95, E], ['AR_too', 'AR', IC.out.AR - 2.1, F], ['AR_no', 'AR', IC.out.AR + .05, F],
   ['BT_friend', 'BT', IC.out.BT - 1.25, F], ['E23', 'EARTH', IC.holds[0].v0 + .3, E],
   // space
+  ['AR_cheat', 'AR', seg('recap', 'ice').v0 + 2.31, F], ['JP_focus', 'JP', seg('trans', 'space').v0 + 12.31, F],   // owner 12.12 final: 5:48.5, 6:03.5
   ['E24', 'EARTH', seg('trans', 'space').v0 + 3, E], ['JP_precision', 'JP', SP.out.JP - 3.6, F], ['JP_nani', 'JP', SP.out.JP - 1.45, F], ['E25', 'EARTH', SP.out.JP + 1.9, E],
   ['BR_trophy', 'BR', SP.holds[0].v0 - 3.4, F], ['E26', 'EARTH', SP.holds[0].v0 + .05, E], ['BR_nooo', 'BR', SP.out.BR - 1.95, F],
   ['NP_hello', 'NP', SP.fin.NP + 3.3, F], ['E27', 'EARTH', SP.fin.NP + 4.4, E],
