@@ -2,13 +2,14 @@
 // (no state between frames → any frame renders alone, the cloud can split the clip). Load after art.js, fu_face.js. window.RIG:
 //   RIG.vol(s)                 → { sx, sy } with sx·sy = 1 (volume kept): s > 0 stretched up, s < 0 squashed (s = −.25 → 25 % lower, 33 % wider)
 //   RIG.squash(u, j)           → s of an anticipation crouch: down to −j.amp (≈ .2) over j.dur (.12–.15 s), u = time since it began
-//   RIG.land(u, o)             → s of a landing: hit to −o.amp (≈ .25) in o.hit (.04 s ≈ 2–3 frames at 60 fps), then a damped spring (2–3 swings in ≈ .4 s)
+//   RIG.land(u, o)             → { s, air } of a landing, a RUBBER ball (owner 19.12, not jelly): splat to a pancake −o.amp (.5 → height 50 %) in 2 frames,
+//                                hold o.hold (.15–.2 s), pop back into the circle (stretch), 1–2 quick bounces (air in units of r) ≈ .25 s, then still
 //   RIG.jump(T, J)             → { x, y, air, s, vx, vy, phase }: crouch → takeoff (stretch ≈ .15 along the motion) → arc → land (RIG.land)
 //                                J = { t0, crouch: .14, air: .55, h, from: [x, y], to: [x, y], amp: .2, stretch: .15, land: .25 }  (x, y, h in any units)
 //   RIG.click(u)               → s of an emotion switch: a 2–3-frame squash ≈ 10 % + a small overshoot (the face itself changes at once, no blend)
 //   RIG.emote(T, list)         → { emo, u, s }: list = [{ t, emo }…] sorted; the face of the last switch ≤ T and the click of it
 //   RIG.face(b, emo, u)        → writes the FUF face of an emotion into the ball object b (angry · surprise · smirk · laugh · fear, + grumpy = angry, closed)
-//   RIG.idle(T, seed)          → { s (breath ±2 % of the height, 1.2 s), lid (blink every 2–4 s), look ([dx, dy] small eye darts) } — never frozen
+//   RIG.idle(T, seed)          → { s (breath ±1 % of the height, 1.2 s — barely, no wobble), lid (blink every 2–4 s), look ([dx, dy] small eye darts) } — never frozen
 //   RIG.follow(f, T, o)        → the value of a spring follower of f(t) at T (o: w rad/s, z damping, span s): eyes lag the body and catch up (≈ .1 s)
 //   RIG.lag(fx, fy, T, r)      → [dx, dy] look offset (ball units) from the lag of eyes behind a moving body; RIG.lean(fx, T, r) → rot «peck» on a stop
 //   RIG.draw(c, b)             → FUF.ball(c, b) + logs sx·sy into window.RIG_LOG (the volume check: 0.95–1.05)
@@ -19,16 +20,22 @@ window.RIG = (() => {
   const hash = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
   // ---------- volume ----------
-  const vol = s => { const sy = 1 + cl(s, -.4, .4); return { sx: 1 / sy, sy }; };
+  const vol = s => { const sy = 1 + cl(s, -.6, .4); return { sx: 1 / sy, sy }; };   // −.6: the pancake (height 40 %)
 
   // ---------- squash / stretch curves (u = seconds since the event) ----------
   const squash = (u, j = {}) => { const amp = j.amp ?? .2, dur = j.dur ?? .14; return u < 0 ? 0 : -amp * ease.o(seg(u, 0, dur)); };
   function land(u, o = {}) {
-    const amp = o.amp ?? .25, hit = o.hit ?? .04, f = o.f ?? 6.25, tau = o.tau ?? .11, end = o.end ?? .45;
-    if (u < 0) return 0;
-    if (u < hit) return -amp * ease.o(u / hit);
-    const v = u - hit, k = v > end ? 0 : 1 - seg(v, end - .1, end);                               // fades to exactly 0 at the end
-    return -amp * exp(-v / tau) * cos(TAU * f * v) * k;
+    const amp = o.amp ?? .5, hit = o.hit ?? .033, hold = o.hold ?? .17, pop = o.pop ?? .05, h1 = o.bounce ?? .3;
+    if (u < 0) return { s: 0, air: 0 };
+    if (u < hit) return { s: -amp * ease.o(u / hit), air: 0 };                                      // splat: 2 frames
+    if (u < hit + hold) return { s: -amp + .03 * amp * ease.io(seg(u, hit, hit + hold)), air: 0 };  // the pancake holds (barely relaxing)
+    const v = u - hit - hold;                                                                       // pop + bounces (≈ .25 s), all in r units
+    if (v < pop) return { s: lerp(-amp * .97, .16, ease.o(v / pop)), air: 0 };                      // snaps back into the circle, overshoots up
+    const b1 = .15, b2 = .09, w = v - pop;
+    if (w < b1) { const q = w / b1; return { s: .16 * (1 - q) ** 3 + .03 * (1 - q), air: h1 * 4 * q * (1 - q) }; }   // the stretch snaps back to round fast  // hop 1
+    if (w < b1 + .03) return { s: -.12 * sin(Math.PI * (w - b1) / .03), air: 0 };                    // small contact squash (2 frames)
+    if (w < b1 + .03 + b2) { const q = (w - b1 - .03) / b2; return { s: .03 * (1 - q), air: .3 * h1 * 4 * q * (1 - q) }; }   // hop 2 (small)
+    const z = w - b1 - .03 - b2; return { s: z < .033 ? -.05 * sin(Math.PI * z / .033) : 0, air: 0 };   // last tap, then still
   }
   function click(u) {
     if (u < 0 || u > .22) return 0;
@@ -50,7 +57,8 @@ window.RIG = (() => {
       const out = 1 - ease.o(seg(T - t1, 0, .05));
       return { x, y, air: a, s: st * (sp / vmax) * (Math.abs(vy) / sp) - amp * out * .6, vx, vy, phase: 'air' };
     }
-    return { x: B[0], y: B[1], air: 0, s: land(T - t2, { amp: J.land ?? .25 }), vx: 0, vy: 0, phase: 'land', tLand: t2 };
+    const L = land(T - t2, { amp: J.land ?? .5, hold: J.hold ?? .17, bounce: J.bounce ?? .3 });
+    return { x: B[0], y: B[1], air: L.air * (J.r ?? 0), s: L.s, vx: 0, vy: 0, phase: 'land', tLand: t2 };   // J.r: the radius in path units (bounce height)
   }
 
   // ---------- emotions (FUF face props) ----------
@@ -71,7 +79,7 @@ window.RIG = (() => {
 
   // ---------- idle: breath, blinks, eye darts ----------
   function idle(T, seed = 1, o = {}) {
-    const per = o.breath ?? 1.2, s = .02 * sin(TAU * T / per + seed);
+    const per = o.breath ?? 1.2, s = (o.breathAmp ?? .01) * sin(TAU * T / per + seed);
     // blinks: one every 2–4 s (hashed schedule), 0.1 s each (closing 2 frames, open 3); o.noBlink = [[a, b]…] keeps windows clear (frame 0, the loop)
     let lid = 0, t = .8 + 1.2 * hash(seed);
     for (let i = 0; t < T + .2 && i < 40; i++) {

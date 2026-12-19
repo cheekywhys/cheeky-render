@@ -23,9 +23,8 @@
     window.faces = list => { const cv = document.createElement('canvas'), W = 420, H = 470; cv.width = W * list.length; cv.height = H; const g = cv.getContext('2d');
       g.fillStyle = '#20324A'; g.fillRect(0, 0, cv.width, cv.height);
       list.forEach(([emo, u], i) => { const b = { id: 'BR' + i, x: W * i + W / 2, y: 400, r: 170, t: 0, air: 0, rot: 0, sx: 1, sy: 1, look: [0, 0], shadow: 0, keyMode: false, eye: 1.05,
-        flagDraw: (cc, r) => { cc.fillStyle = '#1FA045'; cc.fillRect(-r, -r, 2 * r, 2 * r); cc.fillStyle = '#FEDF00'; cc.beginPath(); cc.moveTo(-.92 * r, 0); cc.lineTo(0, -.62 * r); cc.lineTo(.92 * r, 0); cc.lineTo(0, .62 * r); cc.closePath(); cc.fill();
-          cc.fillStyle = '#1E3C96'; cc.beginPath(); cc.arc(0, 0, .36 * r, 0, Math.PI * 2); cc.fill(); }, inside: [], over: [], props: [] };
-        RIG.face(b, emo, u); FUF.ball(g, b); g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.fillText(emo, W * i + W / 2, 450); });
+        flagDraw: PROBE.flagBR, inside: [], over: [], props: [] };
+        PROBE.BIGFACE(RIG.face(b, emo, u)); FUF.ball(g, b); g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.fillText(emo, W * i + W / 2, 450); });
       return cv.toDataURL('image/png'); };
     window.volume = () => PROBE.volume();
     window.tiles = () => PROBE.tiles();
