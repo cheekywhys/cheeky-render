@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- d2/rig_probe.html — ball_rig_probe_1 (map C + d2/ball_rig.js): window.shot({t}) → PNG of the frame at t (1080 wide); window.frame(T, w) → raw RGBA
+     (video, d2/rig_probe_render.mjs); window.faces(list) → the face sheet (each emotion big); window.volume() → sx·sy over the clip. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="tz_geodata.js"></script><script src="sat_scenes.js"></script><script src="ball_rig.js"></script><script src="rig_probe_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    TL.setCanvas(out); TL.setMeta(PROBE.tlMeta());
+    window.CG = { DUR: PROBE.END };   // d2/cg_render.mjs reads CG.DUR
+    window.shot = async o => { const t0 = performance.now(); await PROBE.prepare(o.t); PROBE.draw(c, o.t); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    window.frame = async (T, w) => { await PROBE.prepare(T); PROBE.draw(c, T);
+      const h = Math.round(w * 16 / 9); if (small.width !== w) { small.width = w; small.height = h; }
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, w, h);
+      const px = sc.getImageData(0, 0, w, h).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // the face sheet: one emotion per cell, big, on a neutral card (u = the time inside the emotion, so a laugh shows its open beat)
+    window.faces = list => { const cv = document.createElement('canvas'), W = 420, H = 470; cv.width = W * list.length; cv.height = H; const g = cv.getContext('2d');
+      g.fillStyle = '#20324A'; g.fillRect(0, 0, cv.width, cv.height);
+      list.forEach(([emo, u], i) => { const b = { id: 'BR' + i, x: W * i + W / 2, y: 400, r: 170, t: 0, air: 0, rot: 0, sx: 1, sy: 1, look: [0, 0], shadow: 0, keyMode: false, eye: 1.05,
+        flagDraw: (cc, r) => { cc.fillStyle = '#1FA045'; cc.fillRect(-r, -r, 2 * r, 2 * r); cc.fillStyle = '#FEDF00'; cc.beginPath(); cc.moveTo(-.92 * r, 0); cc.lineTo(0, -.62 * r); cc.lineTo(.92 * r, 0); cc.lineTo(0, .62 * r); cc.closePath(); cc.fill();
+          cc.fillStyle = '#1E3C96'; cc.beginPath(); cc.arc(0, 0, .36 * r, 0, Math.PI * 2); cc.fill(); }, inside: [], over: [], props: [] };
+        RIG.face(b, emo, u); FUF.ball(g, b); g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.fillText(emo, W * i + W / 2, 450); });
+      return cv.toDataURL('image/png'); };
+    window.volume = () => PROBE.volume();
+    window.tiles = () => PROBE.tiles();
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>
