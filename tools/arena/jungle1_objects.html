@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- tools/arena/jungle1_objects.html — long_jungle_1 fix1, step 1: the new objects drawn large (J1K in jungle1_crypt.js), one panel per call:
+     window.panel(name, t) → PNG dataURL 1920×1080. Names: crypt, skeleton, sarc, chest, cave, traps. Shot by jungle1_objects.mjs. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script>
+<script src="lib/heroes_wear.js"></script><script src="lib/race_wear.js"></script><script src="lib/heroes_wear2.js"></script><script src="lib/heroes_wear3.js"></script><script src="lib/squid_mouths.js"></script><script src="lib/survival_wear.js"></script><script src="lib/survival_wear2.js"></script>
+<script src="battle_core.js"></script><script src="battle_art.js"></script><script src="fusion_art.js"></script>
+<script>window.JUNGLE_V2 = 1;</script><script src="jungle2_art.js"></script><script src="jungle1_crypt.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'survival';
+    await document.fonts.load('900 60px "Arial Black"');
+    const out = document.getElementById('out'), c = out.getContext('2d'), K = J1K, TAU = Math.PI * 2;
+    const ball = (id, x, y, r, t, o = {}) => { const fit = CLIB.outfit(id, t, 'survival') || {};
+      FUF.ball(c, { id, x, y, r, t, shadow: 1, look: o.look || [0, 0], brow: o.brow, wide: o.wide, pain: o.pain, mouth: o.mouth || 'flatP', mouthK: 1, mouthY: fit.mouthY || 0, under: [...(fit.under || [])], over: [...(fit.over || [])], props: [...(fit.props || [])] }); };
+    const label = (s, x, y, k = 1) => { c.save(); c.font = `900 ${34 * k}px "Arial Black"`; c.textAlign = 'center'; c.lineWidth = 8 * k; c.strokeStyle = '#000'; c.strokeText(s, x, y); c.fillStyle = '#FFE680'; c.fillText(s, x, y); c.restore(); };
+    const darkBg = () => { const g = c.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#1E1C28'); g.addColorStop(1, '#3A3640'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+      JST.blocks(c, [[0, 1080], [1920, 1080], [1920, 760], [0, 760]], 4, 9, { pal: ['#4E4C52', '#47454B', '#56545A', '#424046', '#504E56', '#4A484E'], sh: .9, bw: 240, moss: 0 }); };
+    const ground = () => { const g = c.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#5E7A3A'); g.addColorStop(1, '#7A8A4A'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+      for (let k = 0; k < 260; k++) { const x = (Math.sin(k * 91.7) * .5 + .5) * 1920, y = (Math.sin(k * 37.3) * .5 + .5) * 1080; c.fillStyle = k % 3 ? 'rgba(40,70,20,.35)' : 'rgba(140,170,80,.35)'; c.beginPath(); c.ellipse(x, y, 10 + k % 9, 4 + k % 4, 0, 0, TAU); c.fill(); } };
+    const P = {
+      crypt: t => { K.crypt(c, t, { skelOut: 1 }); K.sarcophagus(c, K.CRYPT.sarc.x, K.CRYPT.sarc.y, K.CRYPT.sarc.w, { t });
+        K.skeleton(c, 1450, 900, 64, { t, walk: t * 4, dir: -1 }); ball('PE', 640, 940, 72, t, { look: [.6, 0], brow: 'angry', mouth: 'flatP' }); K.cryptLight(c, t); label('THE CRYPT (inside the cave) — 1920×1080, ball r 72', 960, 1050, .8); },
+      skeleton: t => { darkBg(); const xs = [260, 700, 1140, 1600], poses = [{ walk: 0 }, { walk: 1.6 }, { atk: 1 }, { fall: .45 }];
+        poses.forEach((o, i) => { K.skeleton(c, xs[i] - (i === 3 ? 60 : 0), 900, 80, { t, dir: i % 2 ? -1 : 1, ...o }); }); K.skeleton(c, 1760, 900, 80, { t, fall: 1 });
+        ball('PE', 420, 900, 72, t, { look: [.7, 0], brow: 'angry' }); ['WALK', 'WALK 2', 'SWIPE', 'COLLAPSE', 'BONES'].forEach((s, i) => label(s, [230, 700, 1140, 1540, 1760][i], 1000, .8)); label('SKELETON mini-boss — ball r 72 for scale', 960, 80); },
+      sarc: t => { darkBg(); for (const [x, lid] of [[330, 0], [960, .5], [1560, 1]]) K.sarcophagus(c, x, 880, 430, { t, lid, glow: lid, slamT: t - .3, chest: lid > 0 ? g => K.goldChest(g, x + 30, 880 - 26 - 155 + 60, 300, { t }) : null });
+        ['CLOSED', 'LID SLIDES', 'OPEN — the chest inside'].forEach((s, i) => label(s, [330, 960, 1560][i], 1010, .8)); label('SARCOPHAGUS — carved sandstone, heavy lid', 960, 80); },
+      chest: t => { darkBg(); K.goldChest(c, 520, 860, 420, { t }); K.goldChest(c, 1350, 860, 420, { t, open: 1 }); ball('PE', 900, 880, 72, t, { look: [-.6, 0], wide: 1, mouth: 'ohP' });
+        label('GOLD CHEST closed', 520, 1010, .8); label('open', 1350, 1010, .8); label('chest 420 px wide vs ball 144 px', 960, 80); },
+      cave: t => { ground(); K.caveMouth(c, 960, 820, t); ball('PE', 960, 880, 55, t, { look: [0, -.3], brow: 'sly' }); label('CAVE MOUTH outside — ball r 55 (game scale)', 960, 80); },
+      traps: t => { ground(); const cx = 620, cy = 560; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3; K.punji(c, cx + Math.cos(a) * 190, cy + Math.sin(a) * 110, 50, { t, reveal: 1, seed: i + 1 }); }
+        ball('VN', cx, cy + 10, 55, t, { look: [.5, .1], brow: 'sly', mouth: 'flatP' });
+        K.punji(c, 1180, 820, 50 * 2.4, { t, reveal: 0, seed: 3 }); K.punji(c, 1540, 820, 50 * 2.4, { t, reveal: 1, seed: 5 });
+        label('VN trap field: 7 pits AROUND her, each r 50 < ball 55', 620, 120, .8); label('close-up ×2.4: covered', 1180, 1000, .7); label('open', 1540, 1000, .7); }
+    };
+    window.panel = (name, t = 1.3) => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1920, 1080); P[name](t); return out.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>
