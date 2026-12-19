@@ -26,7 +26,8 @@ window.JUNG = (() => {
   // ---------------- lines (scene time t → video start V(t); end = start + the take length)
   let LINES = [];
   function buildLines() { const D = window.JUNG1_DUR || {}; LINES = J1.LINES.map(l => { const s = (P.LT && P.LT[l.id] != null) ? P.LT[l.id] : l.t, v = V(s), d = D[l.id] || (.35 + .065 * l.text.length);
-      return { id: l.id, who: l.who === 'E' ? 'EARTH' : l.who, s, v, e: v + d, d, text: l.text }; }).sort((a, b) => a.v - b.v); }
+      const C = (P.CUT || []).find(q => q.lines && q.lines[l.id] != null), v2 = C ? C.v0 + C.lines[l.id] : v;   // fix1 19.12: a line inside a cut-in (video time from its start)
+      return { id: l.id, who: l.who === 'E' ? 'EARTH' : l.who, s, v: v2, e: v2 + d, d, text: l.text }; }).sort((a, b) => a.v - b.v); }
   const talking = (who, T) => LINES.find(l => l.who === who && T >= l.v && T < l.e);
   // ---------------- tracks: [s, x, y, o] keys per hero (o: { cut, swim, air, hop })
   const PEDP = id => { const j = P.PED[id]; return JISL.PED[j]; };
@@ -288,7 +289,10 @@ window.JUNG = (() => {
     for (const [id, x, y] of [[q.L.label, 110, 960], [q.R.label, 1640, 110]]) { c.fillStyle = 'rgba(14,10,28,.7)'; c.beginPath(); c.roundRect(x - 10, y - 36, 170, 72, 16); c.fill(); chip(c, id, x + 32, y, 26, T, false); c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(id, x + 72, y); }
     c.restore(); }
   // ---------------- the frame
+  // fix1 19.12: a cut-in (its own location, full screen) while the world is held (P.SLOW hold at q.s, q.d s)
+  const cutAt = T => (P.CUT || []).find(q => T >= q.v0 && T < q.v0 + q.d);
   function draw(c, T, k, o = {}) { c.setTransform(1, 0, 0, 1, 0, 0); const s = S(T); MUSED = new Map();
+    { const q = cutAt(T); if (q) { tlText(c); if (window.TL && TL.cam) TL.cam(1.5); c.save(); c.setTransform(k, 0, 0, k, 0, 0); q.draw(c, T - q.v0, { T, k, talk: who => !!talking(who, T), faces: window.BT_FACES || null }); c.restore(); return; } }
     tlText(c); const q = SPLIT(s); if (window.TL && TL.cam) TL.cam(q ? 1.5 : cam(T).z);
     if (q) split(c, T, k, q); else world(c, T, k, cam(T));
     c.save(); c.setTransform(k, 0, 0, k, 0, 0);
@@ -304,7 +308,7 @@ window.JUNG = (() => {
       if (String(s).trim() && !this.__noTL) TL.text(this, s, x0, y0, x0 + w, y0 + h); return ft.call(this, s, x, y, ...(mw != null ? [mw] : [])); }; }
   // ---------------- build + the stop-list meta + positions for the gas check
   function build() { P = window.J1PLAN(Object.assign(api, { pos: (id, s) => pos(id, s), hero, chip, outAt: id => outAt(id), hp: (id, s) => hp(id, s), V: s => V(s), S: T => S(T) }));
-    GK = P.GAS; GAS_T0 = P.GAS_T0; buildActs(); if (window.J1COMBAT) { window.J1COMBAT(P, Object.assign(api, { hpBar, cam: T => cam(T) })); P.SLOW.sort((a, b) => a.s - b.s); buildActs(); } buildTime(); LEN = P.END; buildLines(); buildGas(); buildOuts(); }
+    GK = P.GAS; GAS_T0 = P.GAS_T0; buildActs(); if (window.J1COMBAT) { window.J1COMBAT(P, Object.assign(api, { hpBar, cam: T => cam(T) })); P.SLOW.sort((a, b) => a.s - b.s); buildActs(); } buildTime(); for (const q of P.CUT || []) q.v0 = V(q.s - 1e-4); LEN = P.END; buildLines(); buildGas(); buildOuts(); }
   build();
   function setData() { const VE = V(P.END);
     const outs = IDS.filter(id => OUT[id]).map(id => ({ id, t: V(OUT[id].s) }));
@@ -317,10 +321,10 @@ window.JUNG = (() => {
   //   P.TRAP [[id, hazId, s0, s1]] — the danger holds the hero (caught / falls / bitten) from s0 to s1 (s1 omitted = till out)
   const trapAt = (id, s) => { const q = (P.TRAP || []).find(([h, , a, b]) => h === id && s >= a && s < (b ?? Math.max(outAt(id), a + 1))); return q ? q[1] : null; };
   function positions(fps = 30) { const F = [], VE = V(P.END); for (let i = 0; i <= VE * fps; i++) { const T = i / fps, s = S(T);
-      F.push({ T: +T.toFixed(4), s: +s.toFixed(4), gas: GAS_ON(s) ? { x: GC.x, y: GC.y, r: +GR(s).toFixed(2) } : null, h: Object.fromEntries(IDS.map(id => { const p = pos(id, s);
+      const cq = cutAt(T); F.push({ T: +T.toFixed(4), s: +s.toFixed(4), cut: cq ? { name: cq.name, tc: +(T - cq.v0).toFixed(4), a: cq.actors ? cq.actors(T - cq.v0) : null } : null, gas: GAS_ON(s) ? { x: GC.x, y: GC.y, r: +GR(s).toFixed(2) } : null, h: Object.fromEntries(IDS.map(id => { const p = pos(id, s);
         return [id, { x: +p.x.toFixed(1), y: +p.y.toFixed(1), hp: +hp(id, s).toFixed(3), hit: +hits(id, s).toFixed(3), out: s >= outAt(id), air: +((p.air || 0) + (p.fly || 0)).toFixed(1), hide: !!p.hide, trap: trapAt(id, s) }]; })) }); }
     const vI = L => L && L.map(([a, b, ...r]) => [+V(a).toFixed(4), +V(b).toFixed(4), ...r]);
     const haz = [...JISL.HAZ.map(z => ({ ...z })), ...(P.HAZ || []).map(z => ({ ...z, on: vI(z.on), off: vI(z.off), draw: undefined })), { id: 'gas', kind: 'gas' }];
     return { fps, len: VE, dur: VE, dps: DPS, frames: F, haz }; }
-  return { draw, setData, positions, cam, pos, hp, hero, get LINES() { return LINES; }, get OUT() { return OUT; }, get LEN() { return V(P.END); }, S: T => S(T), V: s => V(s), GR, GC, IDS, P: () => P, outAt, inGas, combat: () => P.CB && P.CB.report(s => V(s)), bossHp: s => P.CB ? P.CB.bossHp(s) : 100 };
+  return { draw, setData, positions, cutAt: T => { const q = cutAt(T); return q ? { name: q.name, v0: q.v0, d: q.d } : null; }, cam, pos, hp, hero, get LINES() { return LINES; }, get OUT() { return OUT; }, get LEN() { return V(P.END); }, S: T => S(T), V: s => V(s), GR, GC, IDS, P: () => P, outAt, inGas, combat: () => P.CB && P.CB.report(s => V(s)), bossHp: s => P.CB ? P.CB.bossHp(s) : 100 };
 })();

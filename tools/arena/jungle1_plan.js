@@ -22,7 +22,7 @@ window.J1PLAN = api => {
   const ev = (s, n) => P.EV.push([w(s), n]);
   const sfx = (s, n, db = 0) => P.SFX.push([w(s), n, db]);
   const line = (id, s) => { P.LT[id] = w(s); };
-  const pop = (s, key, id, d = 1.8, lift = 0, dx = 0) => fx(s, s + d, 1e9, (g, q, u) => { const p = pos(id, q); A.pop(g, key, p.x + dx, p.y - (p.air || 0) - 175 - lift, u); });   /* lift (19.12): the badge + its label higher, off the face / the HUD icons */
+  const pop = (s, key, id, d = 1.8, lift = 0, dx = 0) => fx(s, s + d, 1e9, (g, q, u) => { const p = pos(id, q); A.pop(g, key, p.x + dx, p.y - (p.air || 0) - 265 - lift, u); });   /* lift (19.12): the badge + its label higher, off the face / the HUD icons */
   const holdP = (id, s0, s1, key, o = {}) => act(id, s0, s1, 'prop', { draw: () => A.hold(A.glyph(key), o) });
   const PE_D = 3050, PE_A = -.198, PEC = { x: GC.x + PE_D * cos(PE_A), y: GC.y + PE_D * sin(PE_A) };   // the cave dead end, on the 3000-circle's outside
   const C2 = { x: GC.x + 1650 * cos(.35), y: GC.y + 1650 * sin(.35) };                                   // crate 2, near the 2100 → 1300 edge
@@ -223,7 +223,7 @@ window.J1PLAN = api => {
 
   // ======================= 1:20 ZONES — split 1 (CN boomerang | VN snare), MN snare, the jaguar, PH springs =======================
   P.SPLIT.push({ a: w(80.5), b: w(85.2), L: { cam: s => ({ x: 7700, y: 1640, z: 1.5 }), only: ['CN'], label: 'CN' }, R: { cam: s => ({ x: 3150, y: 4080, z: 1.5 }), only: ['VN'], label: 'VN' } });
-  pop(80.8, 'boomerang', 'CN'); holdP('CN', 80.8, 270.4, 'boomerang', { k: .55 }); act('CN', 80.6, 81.4, 'hop', { h: 40 }); sfx(80.6, 'jungle/boomerang', -6); ev(80.6, 'split 1');
+  pop(80.8, 'boomerang', 'CN', 1.8, 0, -90);   /* fix1: away from the split line */ holdP('CN', 80.8, 270.4, 'boomerang', { k: .55 }); act('CN', 80.6, 81.4, 'hop', { h: 40 }); sfx(80.6, 'jungle/boomerang', -6); ev(80.6, 'split 1');
   act('VN', 84, 85.4, 'squash', { k: .2 }); sfx(84.6, 'jungle/leaves_rustle', -8);
   fx(85, 92, SNARE.y - 2, (g, s) => J.snareLoop(g, SNARE.x, SNARE.y + 4, R, 0));
   shot(85.2, { at: [2900, 4060], z: 1.45 }, 'fly'); shot(91.6, { at: [2950, 3900], z: 1.4 });
@@ -359,7 +359,16 @@ window.J1PLAN = api => {
 
   // ======================= 5:15 THE GAS CLOSES — PE (dead end), DE (fuel); crowd =======================
   shot(315.6, { at: [PEC.x - 60, PEC.y - 60], z: 1.45 }, 'fly');
-  fx(300, 330, PEC.y - 90, (g, s) => A.caveWall(g, PEC.x + 70, PEC.y - 40, s));
+  // fix1 19.12 (owner): a volumetric cave mouth outside (J1K.caveMouth, its tunnel floor at PE's dead end); PE runs in at 318.2–318.8 and is hidden inside,
+  //   then THE CRYPT cut-in (14 s, the world held): skeleton mini-boss, the sarcophagus, the gold chest, stuck in the side door, the gas covers him.
+  //   PE's position (and so his gas time, his out) is untouched: only drawn 60 px up into the tunnel, then hidden; his out ghost rises at the mouth.
+  const K1 = window.J1K, CUT_S = 318.8;
+  fx(300, 330, PEC.y - 70, (g, s) => K1.caveMouth(g, PEC.x, PEC.y - 60, s));
+  act('PE', 318.2, 999, 'fn', { fn: (s, u, t) => ({ y: PEC.y - 60 * eio(cl(t / .6)) }) }); act('PE', 318.8, 999, 'hide');
+  P.SLOW.push({ s: w(CUT_S), hold: K1.CRYPT_D });
+  P.CUT = [{ name: 'crypt', s: w(CUT_S), d: K1.CRYPT_D, draw: (g, tc, o) => K1.cryptScene(g, tc, o), actors: tc => K1.cryptActors(tc),
+    lines: { J1_PE_wrong: 4.0, J1_E_peru: 12.0 }, sfx: [[5.2, 'battle/hit', -3], [5.9, 'battle/hit', -3], [6.5, 'battle/hit']] }];
+  ev(CUT_S, 'PE into the cave (crypt)');
   act('PE', 313.4, 314.4, 'dodge', { dx: 20, dy: 10, h: 120 }); hit('PE', 314.2, 30); sfx(314.2, 'battle/hit', -4); act('PE', 315, 322, 'face', { brow: 'worried', wide: 1 });
   out('PE', 0, { how: 'gas', dx: 0, dy: 0, h: 40, fd: .9 }); ev(320, 'PE in the gas');
   shot(322.6, { on: 'DE', z: 1.4, dy: -160 }, 'fly');
@@ -373,6 +382,7 @@ window.J1PLAN = api => {
   fx(346, 380, C2.y, (g, s) => A.crate(g, s, CRT2)); fx(349, 355, -1e8, (g, s) => A.plane(g, C2.x, C2.y - 900, s, CRT2.DROP));
   P.MARKS.push({ a: w(346), b: w(356.4), x: C2.x, y: C2.y, pillar: w(354.4), blink: 1 }); sfx(345.8, 'jungle/plane_drone'); sfx(354.4, 'jungle/parachute_land'); ev(346, 'drop 2'); ev(354.4, 'crate 2 lands');
   shot(345.6, { at: [C2.x, C2.y - 150], z: 1.05 }, 'fly'); shot(351.6, { on: 'ES', z: 1.5 }, .5); shot(355.2, { at: [C2.x - 20, C2.y - 60], z: 1.55 }, .5);
+  act('ES', 352.4, 357.6, 'fn', { fn: (s, u, t, p) => { const e = sm(seg(t, 0, .8)) * (1 - sm(seg(t, 4.4, 5.2))); return { x: p.x + 240 * e, y: p.y + 70 * e }; } });   // fix1 19.12: ES was right behind VN (the trap ult's flash fell on VN's face) — 240 px apart
   act('VN', 355.6, 356.4, 'hop', { h: 30 }); act('ES', 356.6, 357.6, 'dodge', { dx: 120, dy: 0 }); pop(357.0, 'ice', 'ES'); holdP('ES', 357.2, 376.2, 'ice', { k: .5 }); sfx(356, 'jungle/crate_open');
   // the grenade at VN: frozen at 358.3, the block rolls out into the gas (the circle is 2100 there)
   fx(357.8, 358.3, 1e9, (g, s, u) => { const a = pos('ES', s); A.iceBurst(g, lerp(a.x, C2.x - 60, u), lerp(a.y - 60, C2.y - 40, u), 0, .2); });
@@ -380,7 +390,7 @@ window.J1PLAN = api => {
   const VB = { x: GC.x + 2300 * cos(.41), y: GC.y + 2300 * sin(.41) };   // stage 3 (17.12): .35 → .41 — the ice block now rolls on a line free of trunks (the same 2300 from the gas centre)
   act('VN', 358.4, 999, 'fn', { fn: (s, u, t) => { const k = eio(cl((t - .8) / 3.2)), th = k * 9, cx = lerp(C2.x - 60, VB.x, k), cy = lerp(C2.y + 10, VB.y, k) - R; return { x: cx - R * Math.sin(th), y: cy + R * Math.cos(th), rot: th,   /* 19.12: rolls about its CENTRE (the ball rotates about its foot) — stays centred in the ice cube */ f: { brow: 'worried', wide: 1, mouth: 'wavyP' } }; } });
   act('VN', 358.4, 999, 'alpha', { a: 1 });
-  fx(358.4, 372, 1e9, (g, s) => { const p = pos('VN', s); if (s < outAt('VN') + 1.2) { const th = p.rot || 0, cx = p.x + R * Math.sin(th), cy = p.y - (p.air || 0) - R * Math.cos(th); J.iceBlock(g, cx, cy + R * 1.225 + 4, R, s); } });
+  fx(358.4, 372, 1e9, (g, s) => { const p = pos('VN', s); if (s < outAt('VN') + 1.2) { const th = p.rot || 0, cx = p.x + R * Math.sin(th), cy = p.y - (p.air || 0) - R * Math.cos(th); g.save(); g.globalAlpha = .5; J.iceBlock(g, cx, cy + R * 1.225 + 4, R, s); g.restore(); } });   /* fix1 19.12 (owner): the ice semi-transparent, VN readable inside */
   out('VN', 0, { how: 'gas', dx: 0, dy: 0, h: 10, fd: .9 });
   shot(359.2, { fn: s => { const p = pos('VN', s); return { x: p.x - 80, y: p.y - 90, z: 1.4 }; } }, .5);
 

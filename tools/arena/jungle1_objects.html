@@ -24,13 +24,18 @@
     const ground = () => { const g = c.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#5E7A3A'); g.addColorStop(1, '#7A8A4A'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
       for (let k = 0; k < 260; k++) { const x = (Math.sin(k * 91.7) * .5 + .5) * 1920, y = (Math.sin(k * 37.3) * .5 + .5) * 1080; c.fillStyle = k % 3 ? 'rgba(40,70,20,.35)' : 'rgba(140,170,80,.35)'; c.beginPath(); c.ellipse(x, y, 10 + k % 9, 4 + k % 4, 0, 0, TAU); c.fill(); } };
     const P = {
-      crypt: t => { K.crypt(c, t, { skelOut: 1 }); K.sarcophagus(c, K.CRYPT.sarc.x, K.CRYPT.sarc.y, K.CRYPT.sarc.w, { t });
-        K.skeleton(c, 1450, 900, 64, { t, walk: t * 4, dir: -1 }); ball('PE', 640, 940, 72, t, { look: [.6, 0], brow: 'angry', mouth: 'flatP' }); K.cryptLight(c, t); label('THE CRYPT (inside the cave) — 1920×1080, ball r 72', 960, 1050, .8); },
+      crypt: t => { K.crypt(c, t, { skelOut: 1 }); K.sarcophagus(c, K.CRYPT.sarc.x, K.CRYPT.sarc.y, K.CRYPT.sarc.w, { t, lid: .55, glow: 1, chest: true });
+        K.skeleton(c, 1450, 940, 64, { t, walk: t * 4, dir: -1 }); ball('PE', 640, 960, 72, t, { look: [.6, 0], brow: 'angry', mouth: 'flatP' }); K.cryptLight(c, t); label('THE CRYPT — exit in the LEFT wall', 960, 1050, .8); },
+      stuck: t => { K.crypt(c, t, { skelOut: 1, gas: .8 }); K.sarcophagus(c, K.CRYPT.sarc.x, K.CRYPT.sarc.y, K.CRYPT.sarc.w, { t, lid: 1 }); const F = K.CRYPT.door.floor;
+        ball('PE', F[0] - 4, F[1] + 26, 72, t, { look: [.7, -.1], wide: 1, brow: 'worried', mouth: 'ohP' }); K.doorFront(c);
+        c.strokeStyle = '#1A1428'; c.lineWidth = 9; c.beginPath(); c.moveTo(F[0] + 60, F[1] - 40); c.quadraticCurveTo(F[0] + 110, F[1] - 10, F[0] + 140, F[1] - 60); c.stroke(); c.strokeStyle = '#C8A060'; c.lineWidth = 5; c.stroke();
+        K.goldChest(c, F[0] + 252, F[1] + 16, 420, { t }); K.cryptLight(c, t, { gas: .8 });
+        label('PE STUCK in the side door: chest 420 across a ~160 px passage', 960, 1050, .8); },      scene: t => { K.cryptScene(c, t, { T: t, talk: () => false }); },
       skeleton: t => { darkBg(); const xs = [260, 700, 1140, 1600], poses = [{ walk: 0 }, { walk: 1.6 }, { atk: 1 }, { fall: .45 }];
         poses.forEach((o, i) => { K.skeleton(c, xs[i] - (i === 3 ? 60 : 0), 900, 80, { t, dir: i % 2 ? -1 : 1, ...o }); }); K.skeleton(c, 1760, 900, 80, { t, fall: 1 });
         ball('PE', 420, 900, 72, t, { look: [.7, 0], brow: 'angry' }); ['WALK', 'WALK 2', 'SWIPE', 'COLLAPSE', 'BONES'].forEach((s, i) => label(s, [230, 700, 1140, 1540, 1760][i], 1000, .8)); label('SKELETON mini-boss — ball r 72 for scale', 960, 80); },
-      sarc: t => { darkBg(); for (const [x, lid] of [[330, 0], [960, .5], [1560, 1]]) K.sarcophagus(c, x, 880, 430, { t, lid, glow: lid, slamT: t - .3, chest: lid > 0 ? g => K.goldChest(g, x + 30, 880 - 26 - 155 + 60, 300, { t }) : null });
-        ['CLOSED', 'LID SLIDES', 'OPEN — the chest inside'].forEach((s, i) => label(s, [330, 960, 1560][i], 1010, .8)); label('SARCOPHAGUS — carved sandstone, heavy lid', 960, 80); },
+      sarc: t => { darkBg(); for (const [x, lid] of [[400, .5], [1080, 1]]) K.sarcophagus(c, x, 900, 504, { t, lid, glow: lid, slamT: t - .3, chest: true });
+        ['LID SLIDES', 'OPEN - the chest (420) lies inside'].forEach((s, i) => label(s, [400, 1080][i], 1010, .8)); label('SARCOPHAGUS 504 = 1.2 x chest 420', 960, 80); },
       chest: t => { darkBg(); K.goldChest(c, 520, 860, 420, { t }); K.goldChest(c, 1350, 860, 420, { t, open: 1 }); ball('PE', 900, 880, 72, t, { look: [-.6, 0], wide: 1, mouth: 'ohP' });
         label('GOLD CHEST closed', 520, 1010, .8); label('open', 1350, 1010, .8); label('chest 420 px wide vs ball 144 px', 960, 80); },
       cave: t => { ground(); K.caveMouth(c, 960, 820, t); ball('PE', 960, 880, 55, t, { look: [0, -.3], brow: 'sly' }); label('CAVE MOUTH outside — ball r 55 (game scale)', 960, 80); },

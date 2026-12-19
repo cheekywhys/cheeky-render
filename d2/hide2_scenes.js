@@ -21,7 +21,7 @@ window.HIDE2 = (() => {
   const PST = [0, gb(7), gb(15), gb(23)], PEN = [gb(7), gb(15), gb(23), gb(31)];
   const TM = [gb(1), gb(9), gb(17), gb(25)];           // the match: the lens stops, flag B fills the glass, «= B» stamp (the drop for the hook)
   const TP = [gb(3), gb(11), gb(19), gb(27)];          // the pop: B jumps out with the cloth (bar downbeats = the strongest kicks)
-  const END = gb(31);                                  // 19.695
+  const END = gb(31) - .05;                            // 19.645: ends 3 frames @60 before the slide settles (the loop is not a double frame)
   const TRD = .25;
   const pStart = n => PST[n], LEN = n => PEN[n] - PST[n], POPL = n => TP[n] - PST[n], LL = n => TM[n] - PST[n];
   let KS = 1;
@@ -384,7 +384,7 @@ window.HIDE2 = (() => {
         E.piece.raise = 240 * up; E.piece.rot = u < 2.1 ? TAU * ease.io(Math.min(1, ph / .8)) : 0; E.piece.flutter = .04 * sin(T * 8);
         B.air += 16 * up; B.sx += .1 * caught; B.sy -= .1 * caught - .03 * up;
         Object.assign(B, { brow: 'sly', wide: 0, lid: .35, mouth: 'smugP' }); B.look = [-.05, -.95 * up - .2 * (1 - up)];
-        if (window.TL && up > .2) TL.obj(c0, 'toss', B.x, top(B) - 120 - 240 * up, 60); }
+      }
     },
     // 2 SUDAN → YEMEN: Yemen takes ALL the stripes (worn as a cape); the green triangle stays hanging, wobbles, falls onto Yemen's head like a hat (apex up)
     hat(E, p, n, s, T, dx, P) {
@@ -419,8 +419,8 @@ window.HIDE2 = (() => {
         if (shock) { A.x += 3 * sin(T * 85); A.over.push(shakeLines(.8, T)); A.inside.push(fearTop(.6)); }
         else { if (B) lookAt(A, B.x, top(B)); A.inside.push(angryTop(sm(u, 1.45, 1.7))); A.sy += .05 * pulse(u - 1.45, .03, .15); } }
       if (!B) return;
-      const on = sm(u, .75, 1.05), push = sin(PI * seg(u, 1.25, 1.45)) + sin(PI * seg(u, 1.87, 2.07));
-      if (u >= .75) { Object.assign(B, { brow: 'sly', wide: 0, lid: .3, mouth: u < 1.05 ? 'smileT' : 'smugP', look: [-.35, -.1] }); B.rot += -.07 * on; B.over.push(shadesOn(on, push));
+      const on = sm(u, .75, 1.15), push = sin(PI * seg(u, 1.25, 1.45)) + sin(PI * seg(u, 1.87, 2.07));
+      if (u >= .75) { Object.assign(B, { brow: 'sly', wide: 0, lid: .3, mouth: u < 1.15 ? 'smileT' : 'smugP', look: [-.35, -.1] }); B.rot += -.07 * on; B.over.push(shadesOn(on, push));
         B.air += 10 * abs(sin(PI * (u - .75) / BEAT)) * on; }
     },
     // 4 CHILE → POLAND (finale): Poland jumps out with the WHOLE cloth, only the blue canton with the star stays on the pole; Chile stares at the canton,
@@ -497,8 +497,8 @@ window.HIDE2 = (() => {
       effects.push({ start: +(t0 + P - .05).toFixed(3), end: +(t0 + P + .75).toFixed(3), name: `pop_${n + 1}` });
       effects.push({ start: +(t0 + LEN(n) - TRD).toFixed(3), end: +(t0 + LEN(n)).toFixed(3), name: n < 3 ? `slide_${n + 1}` : 'slide_loop' }); });
     const a = (n, x, y, name) => actions.push({ start: +(TP[n] + x).toFixed(3), end: +(TP[n] + y).toFixed(3), name });
-    a(0, .62, 2.1, 'russia_tosses'); a(0, .64, 1.55, 'slovenia_stares_hole'); a(1, .35, .75, 'yemen_cape'); a(1, .9, 1.75, 'triangle_falls_hat');
-    a(2, .75, 1.05, 'shades_on_simple'); a(2, .64, 1.45, 'liechtenstein_shock'); a(3, .4, .8, 'poland_hides_cloth_simple'); a(3, .64, 1.5, 'chile_stares_canton'); a(3, 0, 1.0, 'camera_push_6pct');
+    a(0, .62, 2.1, 'russia_tosses'); a(0, .64, 1.55, 'slovenia_stares_hole'); actions.push({ start: +(TP[1] + .35).toFixed(3), end: +(TP[1] + .75).toFixed(3), name: 'yemen_cape', simple: true }); a(1, .9, 1.75, 'triangle_falls_hat');
+    actions.push({ start: +(TP[2] + .75).toFixed(3), end: +(TP[2] + 1.15).toFixed(3), name: 'shades_on', simple: true }); a(2, .64, 1.45, 'liechtenstein_shock'); actions.push({ start: +(TP[3] + .4).toFixed(3), end: +(TP[3] + .8).toFixed(3), name: 'poland_hides_cloth', simple: true }); a(3, .64, 1.5, 'chile_stares_canton'); a(3, 0, 1.0, 'camera_push_6pct');
     effects.push({ start: +(TM[3] - .3).toFixed(3), end: +TM[3].toFixed(3), name: 'finale_dim' });
     const mustSee = PAIRS.map((p, n) => ({ id: 'glass', from: +(TM[n] + .02).toFixed(3), to: +(TP[n] - .02).toFixed(3), name: `glass ${FL[p.b].name}`, key: true }))
       .concat(PAIRS.map((p, n) => ({ id: 'stamp', from: +(TM[n] + .15).toFixed(3), to: +(TP[n] - .02).toFixed(3), name: `= ${FL[p.b].name}` })));

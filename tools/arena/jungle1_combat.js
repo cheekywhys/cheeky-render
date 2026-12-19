@@ -320,8 +320,13 @@ window.J1COMBAT = (P, api) => {
       g.restore(); },
     typhoon: (g, s, u, U) => { const b = tgP(U, 0, s); g.save(); g.lineCap = 'round'; g.globalAlpha = (1 - seg(u, .75, 1)); for (let j = 0; j < 4; j++) { g.strokeStyle = j % 2 ? 'rgba(200,230,255,.9)' : 'rgba(120,170,220,.8)'; g.lineWidth = 12; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = s * 9 + j * PI / 2 + i * .22, r = 20 + i * 5.5; g.lineTo(b.x + r * cos(a), b.y - 80 + r * .5 * sin(a) - i * 4); } g.stroke(); } g.restore(); },
     roar: (g, s, u, U) => { const p = PX(U.a, s); g.save(); g.lineWidth = 16; for (let i = 0; i < 4; i++) { const q = cl(u * 1.6 - i * .18); if (q <= 0 || q >= 1) continue; g.globalAlpha = 1 - q; g.strokeStyle = i % 2 ? '#FFFFFF' : '#FFD040'; g.beginPath(); g.ellipse(p.x, p.y - 40, 120 + 520 * q, (120 + 520 * q) * .5, 0, 0, TAU); g.stroke(); } g.restore(); },
-    traps: (g, s, u, U) => { const b = tgP(U, 0, s), k = eoc(cl(u * 3)); for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .3, x = b.x + 170 * cos(a) * (i ? 1 : 0), y = b.y + 80 * sin(a) * (i ? 1 : 0) + 6; g.save(); g.translate(x, y); g.globalAlpha = 1 - seg(u, .85, 1); g.fillStyle = '#2A1A10'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 60 * k, 22 * k, 0, 0, TAU); g.fill(); g.stroke();
-        g.fillStyle = '#C8C0B0'; for (let j = -2; j <= 2; j++) { g.beginPath(); g.moveTo(j * 20 - 8, 0); g.lineTo(j * 20, -42 * k); g.lineTo(j * 20 + 8, 0); g.closePath(); g.fill(); g.stroke(); } g.restore(); } },
+    // fix1 19.12 (owner): real pits with bamboo stakes (J1K.punji, each ≤ the ball), leaf-covered edges, AROUND VN; ES steps on the one on its side (it opens, a
+    //   ground flash ≤ 0.15 s at the pit, below the face). Drawn on the ground (ult o.y = -1e7: under the balls).
+    traps: (g, s, u, U) => { const v = PX(U.a, s), e = tgP(U, 0, s), k = eoc(cl(u * 4)), K1 = window.J1K; g.save(); g.globalAlpha = 1 - seg(u, .88, 1);
+      const ang = Math.atan2((e.y - v.y) * 2, e.x - v.x); for (let i = 1; i < 6; i++) { const a = ang + i * TAU / 6; K1.punji(g, v.x + 175 * cos(a), v.y + 88 * sin(a) + 6, 46 * k, { t: s, reveal: 0, seed: i + 2 }); }
+      K1.punji(g, e.x, e.y + 6, 48 * k, { t: s, reveal: cl((u - .45) / .08), seed: 1 });
+      const fl = seg(u, .5, .5 + .15 / U.d); if (fl > 0 && fl < 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - fl) * .8; g.strokeStyle = '#FFF2C0'; g.lineWidth = 6; g.beginPath(); g.ellipse(e.x, e.y + 6, 60 + 40 * fl, 20 + 12 * fl, 0, 0, TAU); g.stroke(); }
+      g.restore(); },
     triple: (g, s, u, U) => { const p = PX(U.a, s); U.hits.forEach(([t], i) => { const b = PX(t, s), q = cl((u - i * .12) / .3); if (q > 0 && q < 1) proj(g, lerp(p.x, b.x, q), lerp(p.hy + 30, b.hy + 50, q) - 80 * sin(PI * q), 0, 'medal', s); if (q >= 1) { g.save(); g.globalAlpha = 1 - seg(u, .55, 1); g.translate(b.x, b.hy + 55); g.scale(5, 5); g.strokeStyle = '#FF3030'; g.fillStyle = '#FF3030'; g.lineWidth = 1.2; GL.target(g); g.restore(); } }); },
     rain: (g, s, u, U) => { const b = tgP(U, 0, s), al = sm(cl(u * 4)) * (1 - seg(u, .85, 1)); g.save(); g.globalAlpha = al; g.fillStyle = '#5A6070'; g.strokeStyle = INK; g.lineWidth = 6; for (const [dx, r] of [[-130, 80], [-30, 110], [90, 95], [180, 70]]) { g.beginPath(); g.arc(b.x + dx, b.hy - 300, r, 0, TAU); g.fill(); g.stroke(); }
       g.strokeStyle = 'rgba(150,200,255,.9)'; g.lineWidth = 5; for (let i = 0; i < 26; i++) { const x = b.x - 200 + ((i * 53) % 420), q = (s * 2.4 + i * .37) % 1, y = b.hy - 230 + q * 420; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 10, y + 40); g.stroke(); }
@@ -491,7 +496,7 @@ window.J1COMBAT = (P, api) => {
   // 5:40 CN dodges ES's rapier (A2, first use); crate 2: VN's pit (A2) misses ES, the TRAP FIELD (ult) catches him; ES freezes VN
   atk('ES', 'CN', 339.6, 'A2', 'dodge'); pas('CN', 339.6, 'ghost', .9);
   atk('VN', 'ES', 352.4, 'A2', 'dodge', 0, { ranged: 1, noProj: 1, still: 1 });
-  ult('VN', 353.8, 'traps', [['ES', 'hit', 30, { at: .5 }]], { d: 1.5 });
+  ult('VN', 353.8, 'traps', [['ES', 'hit', 30, { at: .5, noBurst: 1 }]], { d: 1.5, y: -1e7 });   // fix1: no star on ES's face — the pit's own ground flash
   atk('ES', 'VN', 358.3, 'item', 'hit', 80, { ranged: 1, noProj: 1, still: 1, item: 'ice', sfx: false }); P.HIT = P.HIT.filter((q, i, L) => !(q[0] === 'VN' && abs(q[1] - w(358.3)) < .01 && L.findIndex(z => z[0] === 'VN' && abs(z[1] - w(358.3)) < .01) === i));
   // 6:05 KR's MULTIKILL (3 throws: RU crit, GB, PL) → RU's bolt; ES's BULL → GB, GB shoots the grenade, the volley; PL's HUSSARS → ID's counter
   ult('KR', 366.4, 'triple', [['RU', 'crit', 22, { at: .45 }], ['GB', 'hit', 15, { at: .57 }], ['PL', 'hit', 20, { at: .69 }]], { d: 1.4 });

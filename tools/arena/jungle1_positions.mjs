@@ -11,7 +11,7 @@ if ((await p.evaluate('window.ready')) !== true) { console.log('page failed'); p
 const P = await p.evaluate(f => JUNG.positions(f), fps); P.dur = P.len;
 const A = await p.evaluate(() => { const Q = JUNG.P(), V = JUNG.V, L = JUNG.LINES;
   return { END: JUNG.LEN, lines: L.map(l => ({ id: l.id, who: l.who, start: +l.v.toFixed(3), end: +l.e.toFixed(3), s: l.s })),
-    sfx: Q.SFX.map(([s, n, db, r, d]) => [+V(s).toFixed(3), n, +(db || 0).toFixed(2), r || 1, d || 0]).sort((a, b) => a[0] - b[0]), music: Q.MUSIC.map(([s, n]) => [+V(s).toFixed(3), n]),
+    sfx: [...Q.SFX.map(([s, n, db, r, d]) => [+V(s).toFixed(3), n, +(db || 0).toFixed(2), r || 1, d || 0]), ...(Q.CUT || []).flatMap(q => (q.sfx || []).map(([t, n, db]) => [+(q.v0 + t).toFixed(3), n, +(db || 0).toFixed(2), 1, 0]))].sort((a, b) => a[0] - b[0]), music: Q.MUSIC.map(([s, n]) => [+V(s).toFixed(3), n]),
     low: Q.LOW.map(([a, b]) => [+V(a).toFixed(2), +V(b).toFixed(2)]), outs: JUNG.IDS.filter(id => JUNG.OUT[id]).map(id => ({ id, t: +V(JUNG.OUT[id].s).toFixed(2), s: +JUNG.OUT[id].s.toFixed(2), how: JUNG.OUT[id].how })).sort((a, b) => a.t - b.t),
     missingLT: J1.LINES.filter(l => !(Q.LT && Q.LT[l.id] != null)).map(l => l.id), lenLines: L.length }; });
 P.lines = A.lines; await b.close();

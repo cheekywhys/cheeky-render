@@ -5,6 +5,7 @@
 window.J1K = (() => {
   const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, INK = '#1A1428';
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, eoc = u => 1 - Math.pow(1 - cl(u), 3), seg = (t, a, b) => cl((t - a) / (b - a));
+  const eio = u => { u = cl(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }, sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
   const hs = (a, b = 0) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
   const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const shade = (h, k, a = 1) => { const [r, g, b] = rgb(h), f = v => Math.round(cl(v * k, 0, 255)); return `rgba(${f(r)},${f(g)},${f(b)},${a})`; };
@@ -18,11 +19,19 @@ window.J1K = (() => {
   const ROCK = ['#7A6E86', '#6E627A', '#84789A', '#655A70'];                           // the cave rock (the old wall's violet, now with volume)
 
   // =================================================================== THE CRYPT (1920×1080, its own screen)
-  //   back wall with a corbel doorway (the exit, lit by the gas outside), 3 arched niches (loculi), 4 torches, a carved skull relief, side walls in
-  //   perspective, a slab floor, a vault of darkness above; the sarcophagus stands in the middle (drawn by the caller, in depth order with the balls).
-  const CRYPT = { back: 560, top: 40, x0: 230, x1: 1690, door: { x: 380, w: 170, h: 230 }, niches: [{ x: 660, k: 'bones' }, { x: 1270, k: 'urn' }, { x: 1560, k: 'skel' }],
-    torches: [512, 820, 1100, 1415], sarc: { x: 960, y: 790, w: 470 } };
-  function torch(c, x, y, t, k = 1) { c.save(); c.translate(x, y); c.scale(k, k);
+  //   back wall with 2 arched niches (loculi), 4 torches, a carved skull relief; side walls in perspective — the EXIT is an arched passage in the LEFT
+  //   wall (owner 19.12: PE gets stuck with the chest in profile), lit by the gas outside; a slab floor, a vault of darkness above;
+  //   the sarcophagus stands in the middle (drawn by the caller, in depth order with the balls).
+  //   Left wall quad QL: u along the wall from the front (0) to the back corner (1), v up. The door: u 0.36…0.70, jambs to v 0.30, arch to v 0.42.
+  const QL = [[-60, 1080], [420, 560], [420, 40], [-60, -140]], QR = [[1500, 560], [1980, 1080], [1980, -140], [1500, 40]];
+  const qp = (Q, u, v) => { const b0 = lerp(Q[0][0], Q[1][0], u), b1 = lerp(Q[0][1], Q[1][1], u), t0 = lerp(Q[3][0], Q[2][0], u), t1 = lerp(Q[3][1], Q[2][1], u); return [lerp(b0, t0, v), lerp(b1, t1, v)]; };
+  const DOOR = { u0: .36, u1: .70, vj: .30, va: .42 };
+  const CRYPT = { back: 560, top: 40, x0: 420, x1: 1500, QL, door: { ...DOOR, floor: qp(QL, (DOOR.u0 + DOOR.u1) / 2, 0), x: qp(QL, (DOOR.u0 + DOOR.u1) / 2, 0)[0], w: qp(QL, DOOR.u1, 0)[0] - qp(QL, DOOR.u0, 0)[0] },
+    niches: [{ x: 640, k: 'bones' }, { x: 1290, k: 'skel' }], torches: [520, 800, 1120, 1420], sarc: { x: 960, y: 800, w: 504 } };
+  // the door opening on the left wall as a screen polygon (u, v → x, y); ins = inset in u/v (for the frame)
+  function doorPoly(c, ins = 0) { const D = DOOR, P = [], u0 = D.u0 - ins, u1 = D.u1 + ins; P.push(qp(QL, u0, 0)); P.push(qp(QL, u0, D.vj));
+    for (let k = 1; k < 12; k++) { const a = PI - k / 12 * PI, u = lerp(u0, u1, .5 - .5 * cos(PI - a)), v = D.vj + (D.va + ins - D.vj) * sin(a); P.push(qp(QL, u, v)); }
+    P.push(qp(QL, u1, D.vj)); P.push(qp(QL, u1, 0)); poly(c, P); return P; }  function torch(c, x, y, t, k = 1) { c.save(); c.translate(x, y); c.scale(k, k);
     // iron sconce on the wall + a wooden torch with a pitch-soaked head
     c.fillStyle = '#2A262C'; c.beginPath(); c.roundRect(-16, 18, 32, 14, 4); c.fill(); ol(c, 2.5);
     c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 26); c.lineTo(0, 6); c.stroke(); c.strokeStyle = '#3A363E'; c.lineWidth = 4; c.stroke();
@@ -73,43 +82,48 @@ window.J1K = (() => {
     // the slab ledge (a thick stone shelf in front)
     c.fillStyle = lin(c, 0, yb - 6, 0, yb + 18, [[0, '#9A9EAC'], [.35, '#7A7E8C'], [1, '#4A4E5C']]); c.beginPath(); c.roundRect(x - r * 1.28, yb - 6, r * 2.56, 24, 4); c.fill(); ol(c, 3);
     c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - r * 1.2, yb - 3); c.lineTo(x + r * 1.2, yb - 3); c.stroke(); }
+  // the front jamb of the side door, redrawn OVER a ball standing in the passage (so the ball reads as inside the doorway)
+  function doorFront(c) { const D = DOOR, P = [qp(QL, D.u0 - .035, 0), qp(QL, D.u0, 0), qp(QL, D.u0, D.vj + .02), qp(QL, D.u0 - .035, D.vj + .03)]; poly(c, P);
+    c.fillStyle = lin(c, P[0][0], 0, P[1][0], 0, [[0, '#9EA2B0'], [1, '#70748A']]); c.fill(); ol(c, 4); }
   // the whole room. o = { gas (0–1, at the door), t, skelOut (the skeleton has left its niche: its niche is empty) }
-  function crypt(c, t, o = {}) { const B = CRYPT.back, T = CRYPT.top, X0 = CRYPT.x0, X1 = CRYPT.x1, JST = window.JST;
-    // the vault (darkness with ribs), side walls, floor
+  function crypt(c, t, o = {}) { const B = CRYPT.back, T = CRYPT.top, X0 = CRYPT.x0, X1 = CRYPT.x1, JST = window.JST, gas = o.gas || 0;
+    // the vault (darkness), side walls, back wall, floor
     c.fillStyle = lin(c, 0, -200, 0, T + 20, [[0, '#07060C'], [1, '#1C1A26']]); c.fillRect(-10, -10, 1940, T + 30);
-    JST.blocks(c, [[-260, 1080], [X0, B], [X0, T], [-260, -220]], 9, 31, { pal: CRY, sh: .62, bw: 90, moss: .04 });
-    JST.blocks(c, [[X1, B], [2180, 1080], [2180, -220], [X1, T]], 9, 37, { pal: CRY, sh: .46, bw: 90, moss: .04 });
+    JST.blocks(c, QL, 9, 31, { pal: CRY, sh: .66, bw: 80, moss: .04 });
+    JST.blocks(c, QR, 9, 37, { pal: CRY, sh: .46, bw: 80, moss: .04 });
     JST.blocks(c, [[X0, B], [X1, B], [X1, T], [X0, T]], 8, 41, { pal: CRY, sh: .8, bw: 118, moss: .05, carve: .04 });
-    JST.blocks(c, [[-260, 1080], [2180, 1080], [X1, B], [X0, B]], 7, 43, { pal: FLO, sh: .86, bw: 230, moss: 0 });
-    // the ribs of the vault + a projecting cornice along the top of the back wall
+    JST.blocks(c, [[-60, 1080], [1980, 1080], [X1, B], [X0, B]], 7, 43, { pal: FLO, sh: .86, bw: 230, moss: 0 });
     c.fillStyle = lin(c, 0, T - 10, 0, T + 26, [[0, '#8A8E9C'], [1, '#4A4E5C']]); c.fillRect(X0 - 10, T - 6, X1 - X0 + 20, 26); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(X0 - 10, T - 6, X1 - X0 + 20, 26);
-    for (const [x, xf] of [[X0, -260], [X1, 2180]]) { c.strokeStyle = INK; c.lineWidth = 34; c.beginPath(); c.moveTo(x, T); c.lineTo(xf, -220); c.stroke(); c.strokeStyle = '#5A5E6C'; c.lineWidth = 26; c.stroke(); c.strokeStyle = INK; c.lineWidth = 34; c.beginPath(); c.moveTo(x, B); c.lineTo(x, T); c.stroke(); c.strokeStyle = '#6A6E7C'; c.lineWidth = 26; c.stroke(); }
-    // the carved skull relief over the sarcophagus (a stone disc with a skull + crossed bones)
+    for (const [x, xf] of [[X0, -60], [X1, 1980]]) { c.strokeStyle = INK; c.lineWidth = 34; c.beginPath(); c.moveTo(x, T); c.lineTo(xf, -140); c.stroke(); c.strokeStyle = '#5A5E6C'; c.lineWidth = 26; c.stroke(); c.strokeStyle = INK; c.lineWidth = 34; c.beginPath(); c.moveTo(x, B); c.lineTo(x, T); c.stroke(); c.strokeStyle = '#6A6E7C'; c.lineWidth = 26; c.stroke(); }
+    // the carved skull relief over the sarcophagus
     const rx = 960, ry = 250; c.fillStyle = lin(c, rx - 120, ry - 120, rx + 120, ry + 120, [[0, '#8E92A0'], [1, '#4A4E5A']]); c.beginPath(); c.arc(rx, ry, 116, 0, TAU); c.fill(); ol(c, 4);
     c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 3; c.beginPath(); c.arc(rx, ry, 100, PI * 1.05, PI * 1.6); c.stroke(); c.strokeStyle = 'rgba(20,20,30,.5)'; c.lineWidth = 5; c.beginPath(); c.arc(rx, ry, 100, 0, TAU); c.stroke();
     for (const a of [.75, -.75]) bone(c, rx - 70 * cos(a), ry + 70 * sin(a) + 12, rx + 70 * cos(a), ry - 70 * sin(a) + 12, 18, { dk: '#5A5E6A', mid: '#8A8E9A', hi: '#B0B4C0' });
     skull(c, rx, ry - 8, 44, 0, 0); c.fillStyle = 'rgba(80,84,96,.45)'; c.beginPath(); c.arc(rx, ry, 116, 0, TAU); c.fill();
-    // the exit: a corbel doorway in the back wall; outside light (gas yellow-green when o.gas > 0) + a lit floor tongue
-    const D = CRYPT.door, dx0 = D.x - D.w / 2, dx1 = D.x + D.w / 2, dTop = B - D.h, gas = o.gas || 0;
-    const door = () => { c.beginPath(); c.moveTo(dx0, B); c.lineTo(dx0, dTop + 70); for (let k = 1; k <= 3; k++) { const y = dTop + 70 - k * 22, hw = D.w / 2 - k * 16; c.lineTo(D.x - hw - 16, y); c.lineTo(D.x - hw, y); } c.lineTo(D.x + D.w / 2 - 48, dTop + 4);
-      for (let k = 3; k >= 1; k--) { const y = dTop + 70 - k * 22, hw = D.w / 2 - k * 16; c.lineTo(D.x + hw, y); c.lineTo(D.x + hw + 16, y); } c.lineTo(dx1, dTop + 70); c.lineTo(dx1, B); c.closePath(); };
-    c.fillStyle = lin(c, 0, dTop, 0, B, gas > 0 ? [[0, shade('#B8C860', .6 + .4 * gas)], [1, shade('#E8E890', .7 + .3 * gas)]] : [[0, '#5A7A6A'], [1, '#A8C8A0']]); door(); c.fill();
-    c.save(); door(); c.clip(); for (let k = 0; k < 5; k++) { c.fillStyle = 'rgba(40,60,30,.5)'; c.beginPath(); c.moveTo(dx0 + k * 40, B); c.quadraticCurveTo(dx0 + k * 40 + 18, B - 50 - 30 * hs(k, 2), dx0 + k * 40 + 30, B); c.fill(); } c.restore();
-    door(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); for (const sx of [-1, 1]) { c.fillStyle = shade('#7A7E8C', sx < 0 ? 1.1 : .7); c.fillRect(D.x + sx * (D.w / 2 + 6) - 9, dTop + 40, 18, D.h - 40); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(D.x + sx * (D.w / 2 + 6) - 9, dTop + 40, 18, D.h - 40); }
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = lin(c, 0, B, 0, B + 260, [[0, `rgba(${gas > 0 ? '200,220,90' : '150,190,150'},.38)`], [1, 'rgba(0,0,0,0)']]);
-    c.beginPath(); c.moveTo(dx0 + 6, B); c.lineTo(dx1 - 6, B); c.lineTo(dx1 + 120, B + 260); c.lineTo(dx0 - 90, B + 260); c.closePath(); c.fill(); c.restore();
+    // THE EXIT in the left wall: a frame of voussoirs, the passage (outside light, gas yellow-green when o.gas > 0), the lit far reveal (wall thickness)
+    doorPoly(c, .035); c.fillStyle = lin(c, 0, 400, 0, 900, [[0, '#8E92A0'], [1, '#6A6E7C']]); c.fill(); ol(c, 4);
+    const fr = doorPoly(c, .035); c.strokeStyle = 'rgba(30,30,40,.6)'; c.lineWidth = 2.5; const inner = (() => { c.save(); const P = doorPoly(c, 0); c.restore(); return P; })();
+    for (let k = 2; k < inner.length - 2; k += 2) { c.beginPath(); c.moveTo(inner[k][0], inner[k][1]); c.lineTo(fr[k][0], fr[k][1]); c.stroke(); }
+    doorPoly(c, 0); c.fillStyle = lin(c, 0, inner[6][1], 0, inner[0][1], gas > 0 ? [[0, shade('#B8C860', .55 + .4 * gas)], [1, shade('#E8E890', .7 + .3 * gas)]] : [[0, '#4A6A5A'], [1, '#A8C8A0']]); c.fill();
+    c.save(); doorPoly(c, 0); c.clip();
+    const R0 = qp(QL, DOOR.u1, 0), R1 = qp(QL, DOOR.u1, DOOR.va + .02), dep = 54;   // the reveal on the back jamb (u1): the passage goes into the wall, to the left
+    c.fillStyle = lin(c, R0[0] - dep, 0, R0[0], 0, [[0, '#9CA0AE'], [1, '#5E6270']]); c.beginPath(); c.moveTo(R0[0], R0[1]); c.lineTo(R1[0], R1[1]); c.lineTo(R1[0] - dep, R1[1] + 18); c.lineTo(R0[0] - dep, R0[1] + 22); c.closePath(); c.fill(); ol(c, 2.5);
+    for (let k = 0; k < 5; k++) { const p = qp(QL, lerp(DOOR.u0, DOOR.u1, (k + .3) / 5), 0); c.fillStyle = 'rgba(40,60,30,.55)'; c.beginPath(); c.moveTo(p[0] - 14, p[1]); c.quadraticCurveTo(p[0] - 4, p[1] - 50 - 30 * hs(k, 2), p[0] + 10, p[1] - 6); c.fill(); }
+    c.restore(); doorPoly(c, 0); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+    // light spilling from the passage over the floor (to the right) + gas creeping in
+    const F0 = qp(QL, DOOR.u0, 0), F1 = qp(QL, DOOR.u1, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = lin(c, F0[0], 0, F0[0] + 420, 0, [[0, `rgba(${gas > 0 ? '200,220,90' : '150,190,150'},.4)`], [1, 'rgba(0,0,0,0)']]);
+    c.beginPath(); c.moveTo(F0[0], F0[1]); c.lineTo(F1[0], F1[1]); c.lineTo(F1[0] + 380, F1[1] + 40); c.lineTo(F0[0] + 420, F0[1] + 120); c.closePath(); c.fill(); c.restore();
     // niches, then torches (light added later in cryptLight, so the balls get lit too)
     for (const N of CRYPT.niches) niche(c, N.x, B - 34, 176, 262, N.k === 'skel' && o.skelOut ? 'empty' : N.k, t);
     for (const x of CRYPT.torches) torch(c, x, 250, t);
-    // floor detail: scattered bones, a skull, dust; cobwebs in the upper corners
-    bone(c, 1360, 930, 1440, 948, 16); bone(c, 470, 860, 530, 830, 14); skull(c, 1500, 960, 22, .5); bone(c, 300, 1010, 390, 1030, 18);
+    // floor detail: scattered bones, a skull; cobwebs in the upper corners
+    bone(c, 1360, 930, 1440, 948, 16); bone(c, 640, 880, 700, 850, 14); skull(c, 1560, 960, 22, .5); bone(c, 560, 1010, 650, 1030, 18);
     c.strokeStyle = 'rgba(220,220,235,.35)'; c.lineWidth = 1.4; for (const [cx, cy, sx] of [[X0, T, 1], [X1, T, -1]]) { for (let k = 0; k < 6; k++) { const a = k / 5 * PI / 2; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + sx * cos(a) * 170, cy + sin(a) * 170); c.stroke(); }
       for (let q = 1; q <= 4; q++) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 5 * PI / 2, rr = q * 40 + 6 * sin(k * 2 + q); k ? c.lineTo(cx + sx * cos(a) * rr, cy + sin(a) * rr) : c.moveTo(cx + sx * cos(a) * rr, cy + sin(a) * rr); } c.stroke(); } }
-    if (gas > 0) { c.save(); c.globalAlpha = .55 * gas; for (let k = 0; k < 14; k++) { const u = hs(k, 5), px = D.x + (u - .3) * 700 * gas, py = B + 30 + hs(k, 6) * 380 * gas + 10 * sin(t * 1.3 + k);
-      c.fillStyle = k % 2 ? 'rgba(200,210,80,.55)' : 'rgba(170,190,60,.5)'; c.beginPath(); c.arc(px, py, 60 + 50 * hs(k, 7), 0, TAU); c.fill(); } c.restore(); } }
-  // light pass, AFTER the balls: darkness at the edges, warm torch pools, dust in the light; door light
+    if (gas > 0) { c.save(); c.globalAlpha = .55 * gas; for (let k = 0; k < 14; k++) { const u = hs(k, 5), px = F0[0] + 40 + u * 700 * gas, py = F1[1] + (hs(k, 6) - .3) * 380 * gas + 10 * sin(t * 1.3 + k);
+      c.fillStyle = k % 2 ? 'rgba(200,210,80,.55)' : 'rgba(170,190,60,.5)'; c.beginPath(); c.arc(px, py, 60 + 50 * hs(k, 7), 0, TAU); c.fill(); } c.restore(); } }  // light pass, AFTER the balls: darkness at the edges, warm torch pools, dust in the light; door light
   function cryptLight(c, t, o = {}) { const g = c.createRadialGradient(960, 640, 220, 960, 600, 1150); g.addColorStop(0, 'rgba(6,4,12,.18)'); g.addColorStop(.5, 'rgba(6,4,12,.45)'); g.addColorStop(1, 'rgba(6,4,12,.92)'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
-    for (const x of CRYPT.torches) torchLight(c, x, 250, t); const D = CRYPT.door; glow(c, D.x, CRYPT.back - 80, 260, (o.gas || 0) > 0 ? '#D8E870' : '#A8D8B0', .32);
+    for (const x of CRYPT.torches) torchLight(c, x, 250, t); const D = CRYPT.door, dc = qp(QL, (DOOR.u0 + DOOR.u1) / 2, .2); glow(c, dc[0], dc[1], 260, (o.gas || 0) > 0 ? '#D8E870' : '#A8D8B0', .32);
     c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 40; k++) { const x = (hs(k, 1) * 1700 + 110 + t * 12 * (hs(k, 2) - .5)) % 1920, y = 120 + ((hs(k, 3) * 800 + t * 9 * (.3 + hs(k, 4))) % 820); c.fillStyle = `rgba(255,220,170,${.18 + .2 * hs(k, 5)})`; c.beginPath(); c.arc(x, y, 1.6 + 1.8 * hs(k, 6), 0, TAU); c.fill(); } c.restore(); }
 
   // =================================================================== THE SKELETON (mini-boss): volumetric bones (ink rim, ivory gradient, a highlight), a skull with
@@ -194,8 +208,14 @@ window.J1K = (() => {
     const back = (p) => [p[0] + sk, p[1] - d];
     // inside (visible once the lid moves): dark well, inner back wall lit by the gold, then the chest
     const top = [Q.ftl, Q.ftr, back(Q.ftr), back(Q.ftl)];
-    if (lid > 0) { c.fillStyle = '#0E0A10'; poly(c, top); c.fill(); c.save(); poly(c, top); c.clip(); c.fillStyle = lin(c, 0, y0 - h - d, 0, y0 - h, [[0, 'rgba(255,200,80,.55)'], [1, 'rgba(120,70,20,.2)']]); c.fillRect(x - w, y0 - h - d - 40, w * 2, d + 60);
-      if (o.chest) o.chest(c); c.restore(); if (o.glow) glow(c, x + sk / 2, y0 - h - d / 2, w * .7, '#FFD060', .55 * o.glow); }
+    // the opening: a lit rim (the walls' thickness) around a dark well; the gold chest (w / 1.2) lies on the inner floor — only its barrel lid shows
+    //   inside the well, everything else is hidden by the walls (o.chest === true → J1K.goldChest; a function → custom)
+    if (lid > 0) { const tw = w * .045, IN = [[Q.ftl[0] + tw, Q.ftl[1] - tw * .5], [Q.ftr[0] - tw, Q.ftr[1] - tw * .5], [back(Q.ftr)[0] - tw, back(Q.ftr)[1] + tw * .5], [back(Q.ftl)[0] + tw, back(Q.ftl)[1] + tw * .5]];
+      poly(c, top); c.fillStyle = lin(c, 0, y0 - h - d, 0, y0 - h, [[0, shade('#B8AC92', .95)], [1, shade('#B8AC92', 1.12)]]); c.fill(); ol(c, 3);
+      c.fillStyle = '#0E0A10'; poly(c, IN); c.fill(); c.save(); poly(c, IN); c.clip(); c.fillStyle = lin(c, 0, y0 - h - d, 0, y0 - h, [[0, 'rgba(255,200,80,.5)'], [1, 'rgba(120,70,20,.15)']]); c.fillRect(x - w, y0 - h - d - 40, w * 2, d + 60);
+      if (o.chest === true) { const cw = w / 1.2; goldChest(c, x + sk * .5, y0 - h - d * .72 + cw * .5 + cw * .22, cw, { t }); } else if (o.chest) o.chest(c);
+      c.fillStyle = lin(c, 0, IN[0][1] - d * .35, 0, IN[0][1], [[0, 'rgba(10,8,14,0)'], [1, 'rgba(10,8,14,.55)']]); c.fillRect(x - w, IN[0][1] - d * .35, w * 2, d * .35); c.restore(); poly(c, IN); ol(c, 2.5);
+      if (o.glow) glow(c, x + sk / 2, y0 - h - d / 2, w * .7, '#FFD060', .5 * o.glow); }
     // side face (right, in shade) + front face (frieze)
     face(c, [Q.fbr, back(Q.fbr), back(Q.ftr), Q.ftr], '#8E8470', .58, 3);
     JST.blocks(c, [Q.fbl, Q.fbr, Q.ftr, Q.ftl], 2, 513, { pal: SAR, sh: .88, bw: w / 4.2, moss: 0, carve: .9 });
@@ -204,8 +224,8 @@ window.J1K = (() => {
     c.strokeStyle = 'rgba(60,46,30,.55)'; c.lineWidth = 2.5; c.beginPath(); for (let k = 0; k <= 24; k++) { const px = Q.ftl[0] + 10 + k * (w - 20) / 24, py = Q.ftl[1] + h * .08 + (k % 2 ? -h * .04 : h * .04); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
     for (const sx of [-1, 1]) { const px = x + sx * (w / 2 - w * .045); c.fillStyle = lin(c, px - w * .045, 0, px + w * .045, 0, [[0, shade('#B8AC92', 1.05)], [1, shade('#B8AC92', .7)]]); c.fillRect(px - w * .045, y0 - h, w * .09, h); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(px - w * .045, y0 - h, w * .09, h); }
     // the lid: a slab overhanging the box, thickness lt; carved effigy panel (a raised sun-skull disc) on top
-    const lt = w * .07, lo = w * .03, sl = eoc(seg(lid, 0, .8)) * w * .62, tip = seg(lid, .8, 1), lx = x + sl + tip * w * .25, ly = tip * (h + ph) * .9;
-    c.save(); c.translate(lx, ly); c.rotate(.05 * eoc(seg(lid, 0, .8)) + tip * .55); c.translate(-x, 0);
+    const lt = w * .07, lo = w * .03, sl = eoc(seg(lid, 0, .8)) * w * .62, tip = seg(lid, .8, 1), lx = x + sl + tip * w * .5, ly = tip * (h + ph) * 1.05;
+    c.save(); c.translate(lx, ly); c.rotate(.05 * eoc(seg(lid, 0, .8)) + sin(tip * PI) * .5 + tip * .08); c.translate(-x, 0);
     const L0 = [x - w / 2 - lo, y0 - h], L1 = [x + w / 2 + lo, y0 - h], LT = [[L0[0], L0[1] - lt], [L1[0], L1[1] - lt], [L1[0] + sk, L1[1] - lt - d - lo], [L0[0] + sk, L0[1] - lt - d - lo]];
     c.fillStyle = 'rgba(8,6,12,.3)'; poly(c, [[L0[0] + 6, L0[1] + 8], [L1[0] + 6, L1[1] + 8], [L1[0] + sk + 6, L1[1] - d], [L0[0] + sk + 6, L0[1] - d]]); if (lid > 0) c.fill();
     face(c, [L1, [L1[0] + sk, L1[1] - d - lo], [L1[0] + sk, L1[1] - lt - d - lo], [L1[0], L1[1] - lt]], '#8E8470', .55);
@@ -310,17 +330,21 @@ window.J1K = (() => {
     c.fillStyle = lin(c, 0, -ry, 0, ry * .5, [[0, '#6A4A28'], [.6, '#3A2814'], [1, 'rgba(26,16,8,0)']]); c.beginPath(); c.ellipse(0, -ry * .1, r * .98, ry * .95, 0, PI, TAU); c.lineTo(r, ry * .4); c.lineTo(-r, ry * .4); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(30,20,8,.6)'; c.lineWidth = 1.5; for (let k = 0; k < 5; k++) { const a = PI + .2 + k * .6; c.beginPath(); c.moveTo(cos(a) * r * .9, sin(a) * ry * .9); c.lineTo(cos(a) * r * .7, sin(a) * ry * .2); c.stroke(); }
     // bamboo stakes from the bottom, leaning out, back row first
-    const N = 7, ST = []; for (let i = 0; i < N; i++) { const bx = (i / (N - 1) - .5) * r * 1.3 + (hs(seed, i) - .5) * r * .2, by = ry * (.15 + .35 * hs(seed + 1, i)) - (i % 2 ? ry * .3 : 0), L = ry * (1.3 + .4 * hs(seed + 2, i)), a = -PI / 2 + (bx / r) * .45 + (hs(seed + 3, i) - .5) * .2; ST.push({ bx, by, L, a }); }
+    // fix 19.12 (owner: «reeds at game scale»): 4 thick stakes, each a tapered spike — dark bamboo shaft with a node ring, the sharpened top ~45 % light cream,
+    //   a thick ink outline; tips rise just over the rim. Width ≈ a quarter of the pit, so at r 50 a stake is ~12 px wide.
+    const N = 4, ST = []; for (let i = 0; i < N; i++) { const bx = (i / (N - 1) - .5) * r * 1.05 + (hs(seed, i) - .5) * r * .12, by = ry * (.25 + .3 * hs(seed + 1, i)) - (i % 2 ? ry * .28 : 0), L = ry * (1.55 + .3 * hs(seed + 2, i)), a = -PI / 2 + (bx / r) * .5 + (hs(seed + 3, i) - .5) * .15; ST.push({ bx, by, L, a }); }
     ST.sort((p, q) => p.by - q.by); c.restore();
-    for (const S of ST) { const tx = S.bx + cos(S.a) * S.L * eoc(rev * 1.2), ty = S.by + sin(S.a) * S.L * eoc(rev * 1.2), w = r * .13, nx = -sin(S.a), ny = cos(S.a);
-      // clip the part below the far rim inside the hole only (base hidden in the pit)
-      c.save(); c.beginPath(); c.ellipse(0, 0, r, ry, 0, 0, TAU); c.rect(-r * 2, -ry * 6, r * 4, ry * 6 - ry * .2); c.clip();
-      c.beginPath(); c.moveTo(S.bx + nx * w / 2, S.by + ny * w / 2); c.lineTo(tx + nx * w / 2, ty + ny * w / 2); c.lineTo(tx - nx * w / 2 + cos(S.a) * w * 1.4, ty - ny * w / 2 + sin(S.a) * w * 1.4); c.lineTo(S.bx - nx * w / 2, S.by - ny * w / 2); c.closePath();
-      c.fillStyle = lin(c, S.bx + nx * w, S.by + ny * w, S.bx - nx * w, S.by - ny * w, [[0, '#6E7A2A'], [.5, '#B8B058'], [1, '#E8DC90']]); c.fill(); ol(c, 2.2);
-      c.strokeStyle = 'rgba(70,70,20,.8)'; c.lineWidth = 2; for (const q of [.35, .7]) { const px = lerp(S.bx, tx, q), py = lerp(S.by, ty, q); c.beginPath(); c.moveTo(px + nx * w * .55, py + ny * w * .55); c.lineTo(px - nx * w * .55, py - ny * w * .55); c.stroke(); }
-      c.fillStyle = '#F4ECC0'; c.beginPath(); c.moveTo(tx + nx * w / 2, ty + ny * w / 2); c.lineTo(tx - nx * w / 2 + cos(S.a) * w * 1.4, ty - ny * w / 2 + sin(S.a) * w * 1.4); c.lineTo(tx - nx * w * .1 + cos(S.a) * w * .6, ty - ny * w * .1 + sin(S.a) * w * .6); c.closePath(); c.fill(); ol(c, 1.5);
-      c.restore(); }
-    // the near lip of the rim over the stakes' bases
+    for (const S of ST) { const k = eoc(rev * 1.2), L = S.L * k, w = r * .25, ux = cos(S.a), uy = sin(S.a), nx = -uy, ny = ux, tx = S.bx + ux * L, ty = S.by + uy * L, mx = S.bx + ux * L * .55, my = S.by + uy * L * .55;
+      if (L < 2) continue; c.save(); c.beginPath(); c.ellipse(0, 0, r, ry, 0, 0, TAU); c.rect(-r * 2, -ry * 6, r * 4, ry * 6 - ry * .2); c.clip();
+      const shape = () => { c.beginPath(); c.moveTo(S.bx + nx * w / 2, S.by + ny * w / 2); c.lineTo(mx + nx * w * .46, my + ny * w * .46); c.lineTo(tx, ty); c.lineTo(mx - nx * w * .46, my - ny * w * .46); c.lineTo(S.bx - nx * w / 2, S.by - ny * w / 2); c.closePath(); };
+      shape(); c.lineWidth = Math.max(3, r * .09); c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke();
+      shape(); c.fillStyle = lin(c, S.bx + nx * w, S.by + ny * w, S.bx - nx * w, S.by - ny * w, [[0, '#4E5A1A'], [.55, '#8E9838'], [1, '#B8BC60']]); c.fill();
+      // the sharpened top: a light cream cut face from the shoulder to the point
+      c.beginPath(); c.moveTo(mx + nx * w * .46, my + ny * w * .46); c.lineTo(tx, ty); c.lineTo(mx - nx * w * .46, my - ny * w * .46); c.closePath(); c.fillStyle = lin(c, mx, my, tx, ty, [[0, '#E8DCA8'], [1, '#FFFBEA']]); c.fill();
+      c.lineWidth = Math.max(2, r * .05); c.strokeStyle = INK; c.stroke();
+      c.strokeStyle = 'rgba(40,40,10,.85)'; c.lineWidth = Math.max(2, r * .05); const qx = S.bx + ux * L * .28, qy = S.by + uy * L * .28; c.beginPath(); c.moveTo(qx + nx * w * .5, qy + ny * w * .5); c.lineTo(qx - nx * w * .5, qy - ny * w * .5); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(lerp(mx, tx, .4) - nx * w * .1, lerp(my, ty, .4) - ny * w * .1, w * .09, w * .2, S.a + PI / 2, 0, TAU); c.fill();
+      c.restore(); }    // the near lip of the rim over the stakes' bases
     c.fillStyle = lin(c, 0, 0, 0, ry * 1.25, [[0, '#B08A58'], [1, '#6A4A26']]); c.beginPath(); c.ellipse(0, 0, r * 1.22, ry * 1.25, 0, 0, PI); c.ellipse(0, 0, r, ry, 0, PI, 0, true); c.closePath(); c.fill(); ol(c, 2.5);
     c.strokeStyle = 'rgba(255,240,200,.45)'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, r * 1.02, ry * 1.04, 0, .15, PI - .15); c.stroke();
     // the cover: a mat of palm leaves over the hole (rev 0) that sags and drops in (rev 1); leftover leaves + grass around the edge stay
@@ -332,5 +356,71 @@ window.J1K = (() => {
       c.strokeStyle = '#6AB03A'; c.lineWidth = 2; for (const q of [-1, 0, 1]) { c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + q * 5, gy - 10, gx + q * 9 + 2 * sin(t * 2 + k), gy - 18 - 4 * abs(q - .3)); c.stroke(); } }
     c.restore(); }
 
-  return { CRYPT, crypt, cryptLight, niche, torch, torchLight, skull, bone, skeleton, sarcophagus, goldChest, rock, crystals, caveMouth, punji };
+  // =================================================================== THE CRYPT SCENE (fix1 19.12): the cut-in inside the cave, Tc = 0…CRYPT_D s of its own time.
+  //   o = { T (video time, for the ball's idle motion), talk(id) → true while that hero speaks, faces (BT_FACES or null), k (screen scale) }
+  //   0 PE comes in by the side door · 1.0 the skeleton wakes in its niche, 1.9 hops down, walks at PE · 4.2–6.6 the fight (3 hits), 6.6 it falls to bones ·
+  //   7.4 PE at the sarcophagus, 8.0–9.4 pushes the lid off · 9.4 the gold chest out · 10.2–11.8 PE drags it to the side door · 11.8 stuck (the chest across
+  //   the passage, wider than the door), the gas pours in 11.0–13.6 · 13.4 fade.
+  const CRYPT_D = 14;
+  const PEP = Tc => {   // PE's path in the room: [x, y(contact), dir, air, sx/sy squash, rot]
+    const K = [[0, 150, 860], [2.2, 520, 900], [3.2, 500, 920], [4.2, 470, 930]];
+    let x, y, dir = 1, air = 0, sq = 0, rot = 0, mv = 1;
+    if (Tc < 4.2) { let i = 0; while (i < K.length - 2 && Tc > K[i + 1][0]) i++; const [a, ax, ay] = K[i], [b, bx, by] = K[i + 1], u = eio(cl((Tc - a) / (b - a))); x = lerp(ax, bx, u); y = lerp(ay, by, u); dir = 1; if (Tc > 2.2) { x += 14 * sin(Tc * 9); dir = 1; } }
+    else if (Tc < 6.8) { // the fight: a dodge back + up at 4.5, lunges that hit at 5.2, 5.9, 6.5
+      x = 470; y = 930; const dg = seg(Tc, 4.4, 4.9); x -= 90 * sin(PI * dg); air += 70 * sin(PI * dg);
+      for (const h of [5.2, 5.9, 6.5]) { const l = seg(Tc, h - .3, h + .15); x += 190 * sin(PI * l); if (l > 0 && l < 1) rot += .2 * sin(PI * l); }
+      x += 10 * sin(Tc * 11); }
+    else if (Tc < 8.0) { const u = eio(seg(Tc, 6.8, 7.6)); x = lerp(470, 640, u); y = lerp(930, 860, u); air = 30 * abs(sin(Tc * 9)); }
+    else if (Tc < 9.4) { const u = seg(Tc, 8.0, 9.4); x = 640 + 40 * eoc(u) + 8 * sin(Tc * 14); y = 860; sq = .1 * abs(sin(Tc * 7)); rot = .12; }
+    else if (Tc < 10.2) { const u = eio(seg(Tc, 9.4, 10.2)); x = lerp(680, 520, u); y = lerp(860, 930, u); air = 50 * sin(PI * u); dir = -1; }
+    else if (Tc < 11.8) { const u = eio(seg(Tc, 10.2, 11.8)); x = lerp(520, 190, u); y = lerp(930, 830, u); dir = 1; rot = -.15; sq = .06 * abs(sin(Tc * 10)); }   // walks backwards, pulling (faces the chest)
+    else { x = 190 + 8 * sin(Tc * 17); y = 830; dir = 1; rot = -.12 + .06 * sin(Tc * 9); sq = .1 * abs(sin(Tc * 6)); }   // stuck: tugs at the chest again and again
+    return { x, y, dir, air, sq, rot, mv }; };
+  const CHP = Tc => {   // the chest: null = still inside the sarcophagus; else { x, yb, rot }
+    if (Tc < 9.4) return null; if (Tc < 10.2) { const u = eio(seg(Tc, 9.4, 10.2)); return { x: lerp(960, 760, u), yb: lerp(700, 960, u) - 220 * sin(PI * u), rot: .3 * sin(PI * u) }; }
+    if (Tc < 11.8) { const u = eio(seg(Tc, 10.2, 11.8)); return { x: lerp(760, 482, u), yb: lerp(960, 846, u), rot: .04 * sin(Tc * 12) }; }
+    return { x: 482 + 5 * sin(Tc * 23), yb: 846, rot: .03 * sin(Tc * 19) }; };
+  const SKP = Tc => {   // the skeleton: { x, y, u, walk, dir, atk, hit, fall, eyes, behind (in the niche) }
+    const N = CRYPT.niches.find(q => q.k === 'skel'), eyes = cl((Tc - 1.0) / .5);
+    if (Tc < 1.9) return { x: N.x, y: CRYPT.back - 40, u: 40, walk: 0, dir: -1, atk: 0, hit: 0, fall: 0, eyes, niche: 1, shake: Tc > 1.2 ? 4 * sin(Tc * 40) : 0 };
+    if (Tc < 2.5) { const u = seg(Tc, 1.9, 2.5); return { x: lerp(N.x, N.x + 40, u), y: lerp(CRYPT.back - 40, 700, u) - 120 * sin(PI * u), u: lerp(40, 60, u), walk: 0, dir: -1, eyes }; }
+    if (Tc < 4.2) { const u = eio(seg(Tc, 2.5, 4.2)); const P0 = [N.x + 40, 700], P1 = [1380, 930], P2 = [760, 940], q = u < .45 ? [lerp(P0[0], P1[0], u / .45), lerp(P0[1], P1[1], u / .45)] : [lerp(P1[0], P2[0], (u - .45) / .55), lerp(P1[1], P2[1], (u - .45) / .55)];
+      return { x: q[0], y: q[1], u: lerp(60, 64, u), walk: Tc * 5, dir: u < .45 ? 1 : -1, eyes }; }
+    const fall = eoc(seg(Tc, 6.6, 7.3)), hit = Math.max(...[5.2, 5.9, 6.5].map(h => Tc >= h && Tc < h + .3 ? 1 - (Tc - h) / .3 : 0));
+    let x = 760 - 30 * sin(PI * seg(Tc, 4.3, 4.9)); for (const h of [5.2, 5.9, 6.5]) x += 60 * eoc(seg(Tc, h, h + .25)) * (1 - seg(Tc, h + .25, h + .6));
+    const atk = Math.max(sin(PI * seg(Tc, 4.2, 4.9)), sin(PI * seg(Tc, 5.4, 5.8)));
+    return { x: x + (fall ? 0 : 6 * sin(Tc * 8)), y: 940, u: 64, walk: fall ? 0 : Tc * 3, dir: -1, atk: fall ? 0 : atk, hit, fall, eyes: 1 - fall }; };
+  const GASK = Tc => sm(seg(Tc, 11.0, 13.6));
+  function cryptScene(c, Tc, o = {}) { const T = o.T ?? Tc, t = Tc, gas = GASK(Tc), sk = SKP(Tc), pe = PEP(Tc), ch = CHP(Tc), lid = eio(seg(Tc, 8.0, 9.4));
+    c.save(); crypt(c, t, { skelOut: Tc >= 1.9, gas });
+    if (sk.niche) { c.save(); c.translate(sk.shake || 0, 0); skeleton(c, sk.x, sk.y, sk.u, { t, walk: 0, dir: -1, eyes: sk.eyes }); c.restore(); }
+    const A = [];
+    A.push({ y: CRYPT.sarc.y, draw: () => sarcophagus(c, CRYPT.sarc.x, CRYPT.sarc.y, CRYPT.sarc.w, { t, lid, glow: lid > .3 ? 1 : 0, chest: !ch }) });
+    if (!sk.niche) A.push({ y: sk.y, draw: () => { skeleton(c, sk.x, sk.y, sk.u, { t, walk: sk.walk, dir: sk.dir, atk: sk.atk, hit: sk.hit, fall: sk.fall, eyes: sk.eyes });
+      if (sk.hit > 0) { c.save(); c.globalAlpha = sk.hit; c.strokeStyle = '#FFFFFF'; c.lineWidth = 8; c.beginPath(); c.arc(sk.x, sk.y - sk.u * 2.4, sk.u * (1.2 + .5 * (1 - sk.hit)), 0, TAU); c.stroke(); c.restore(); } } });
+    if (ch) A.push({ y: ch.yb + 1, draw: () => { c.save(); c.translate(ch.x, ch.yb); c.rotate(ch.rot); goldChest(c, 0, 0, 420, { t }); c.restore(); } });
+    A.push({ y: Tc >= 11.8 ? ch.yb - 1 : pe.y, draw: () => peBall(c, pe, Tc, T, gas, o) });
+    A.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    if (Tc >= 10.6) doorFront(c);
+    if (ch && Tc >= 11.8) { c.save(); c.translate(ch.x, ch.yb); c.rotate(ch.rot); goldChest(c, 0, 0, 420, { t }); c.restore(); }   // the chest in front: across the passage, PE behind it in the doorway
+    cryptLight(c, t, { gas });
+    // the cut's edges: 0.3 s from / to black
+    const fd = Math.max(1 - Tc / .3, seg(Tc, CRYPT_D - .35, CRYPT_D)); if (fd > 0) { c.fillStyle = `rgba(0,0,0,${fd})`; c.fillRect(-10, -10, 1940, 1100); }
+    c.restore(); }
+  function peBall(c, pe, Tc, T, gas, o) { const R = 72, fit = CLIB.outfit('PE', T, 'survival'), talk = o.talk ? o.talk('PE') : false, step = abs(sin(Tc * 9)) * (pe.mv ? 12 : 0);
+    const stuck = Tc >= 11.8, fight = Tc >= 4.2 && Tc < 6.8;
+    let mouth = fight ? 'gaspP' : stuck ? 'wavyP' : 'ohP', brow = fight ? 'angry' : 'worried', wide = fight ? 0 : 1, look = [pe.dir * .7, Tc > 8 && Tc < 9.4 ? .1 : -.05], mk = 1;
+    if (Tc < 1.2) { mouth = 'ohP'; look = [.6, -.2]; brow = 'up'; }
+    if (talk) { mouth = 'gaspP'; mk = .55 + .45 * abs(sin(T * 16)); }
+    const A = (pe.air || 0) + step, sx = 1 + (pe.sq || 0), sy = 1 - (pe.sq || 0);
+    c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(pe.x + 10, pe.y + 6, R * .9 / (1 + A / 200), R * .3 / (1 + A / 200), 0, 0, TAU); c.fill(); c.restore();
+    FUF.ball(c, { id: 'PE', x: pe.x, y: pe.y + 4, r: R, t: T, shadow: 0, air: A, look, brow, wide, pain: stuck ? 1 : 0, squint: gas > .4 ? .4 : 0, mouth, mouthK: mk, sx, sy, rot: pe.rot || 0,
+      mouthY: fit.mouthY || 0, under: [...(fit.under || [])], over: [...(fit.over || [])], props: [...(fit.props || [])] });
+    const cy = pe.y + 4 - A - R;
+    if (gas > 0) { c.save(); c.globalAlpha = gas * .5; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#C8E060'; c.beginPath(); c.arc(pe.x, cy, R * 1.03, 0, TAU); c.fill(); c.restore();
+      for (let k = 0; k < 3; k++) { const u = (Tc * .9 + k / 3) % 1; c.fillStyle = `rgba(225,235,110,${.55 * (1 - u) * gas})`; c.beginPath(); c.arc(pe.x + (k - 1) * 36, cy - R - 20 - u * 70, 10 + 12 * u, 0, TAU); c.fill(); } }
+    if (o.faces) { const M = c.getTransform(); o.faces.push({ id: 'PE', x: M.a * pe.x + M.e, y: M.d * cy + M.f, r: R * M.a, mouth, talk }); } }
+  // the room's dynamic objects for the checks: PE's and the skeleton's centres (room px) at Tc
+  const cryptActors = Tc => { const p = PEP(Tc), k = SKP(Tc); return { PE: { x: p.x, y: p.y - (p.air || 0) - 72 }, SK: { x: k.x, y: k.y, fall: k.fall || 0 } }; };
+  return { CRYPT, CRYPT_D, cryptScene, cryptActors, crypt, doorFront, cryptLight, niche, torch, torchLight, skull, bone, skeleton, sarcophagus, goldChest, rock, crystals, caveMouth, punji };
 })();
