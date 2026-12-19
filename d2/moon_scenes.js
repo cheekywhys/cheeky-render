@@ -16,7 +16,7 @@ window.MOON = (() => {
   const T_DROP = gb(0), T_BRAKE = gb(5) - .4, T_TOUCH = gb(5), R1 = gb(7), R2 = gb(8);
   const S2 = gb(4), S3 = gb(11), S4 = gb(18), END = gb(25);                 // scenes 0 | 3.344 | 7.445 | 11.547 | 15.648
   const ROLL_L = [S3, S3 + 1.355], STEP_E = gb(12) + 1.5 * BEAT, BACK_E = gb(12) + 2.5 * BEAT, ROLL_R = [BACK_E, BACK_E + 1.355], STEP_W = gb(17);
-  const T_KICK = gb(20), WIND = [S4, S4 + .45], DASH = [S4 + .45, T_KICK], BOUNCE = [T_KICK, T_KICK + .55], HOP2 = [gb(22), gb(22) + .95], HOP1 = [gb(3), 3.5];   // hops back to the centre 13.89–14.84
+  const T_KICK = gb(20), WIND = [S4, S4 + .45], DASH = [S4 + .45, T_KICK], BOUNCE = [T_KICK, T_KICK + .55], HOP2 = [gb(22), gb(22) + .95], HOP1 = [gb(3) - .15, 3.5];   /* 19.12 draft: ≥ 0.8 s (stop-list p.4) */   // hops back to the centre 13.89–14.84
 
   // ================= geography (Mercator world units of map C) =================
   const X = lon => P.x(lon), Y = lat => P.y(lat), W = ll => [X(ll[0]), Y(ll[1])];
@@ -144,7 +144,7 @@ window.MOON = (() => {
     for (const cx of [-.3, .3]) { c.fillStyle = '#141018'; c.beginPath(); c.roundRect((cx - .26) * r, -.33 * r, .52 * r, .35 * r, .12 * r); c.fill(); c.stroke();
       const sh = (T * .35 + cx) % 1; c.fillStyle = 'rgba(255,255,255,.42)'; c.beginPath(); c.moveTo((cx - .17) * r, -.27 * r); c.lineTo((cx - .04) * r, -.27 * r); c.lineTo((cx - .16) * r, -.07 * r); c.closePath(); c.fill();
       c.fillStyle = 'rgba(160,200,255,.18)'; c.fillRect((cx - .2 + .3 * sh) * r, -.3 * r, .05 * r, .28 * r); }
-    if (window.TL) TL.obj(c, 'shades', 0, -.15 * r, .6 * r); c.restore(); };
+    c.restore(); };   /* 19.12: the shades are part of the ball, not an object over it */
   const lookAt = (b, px, py, cy) => { b.look = [cl((px - b.x) / (2.5 * b.r), -1, 1), cl((py - cy) / (2.5 * b.r), -1, 1)]; };
 
   // Moon face by time (mouths: smugP · smileT · ohP · wavyP · pressP · flatP · dizzyP; never the ball's at the same moment)
@@ -164,7 +164,7 @@ window.MOON = (() => {
     else if (T < S4 + .3) { set({ brow: 'worried', wide: .6, lid: 0, mouth: 'wavyP' }); b.look = [-1, .2]; }
     else if (T < T_KICK - .45) { set({ brow: 'angry', browK: 1.1, wide: .1, lid: .1, mouth: 'flatP' }); b.inside.push(angryTop(.6)); }
     else if (T < T_KICK) { set({ brow: 'up', wide: 1, lid: 0, dots: true, mouth: 'ohP' }); b.over.push(shakeLines(.8, T)); }
-    else if (T < T_KICK + .47) { set({ dizzy: 1, mouth: 'dizzyP', brow: 'up' }); }
+    else if (T < T_KICK + .47) { set({ dizzy: 1, mouth: 'wavyP', brow: 'up' }); }   /* closed mouth: ohP right before → open ≤ 0.5 s (19.12) */
     else if (T < T_KICK + 1.4) { set({ brow: 'angry', browK: .9, wide: 0, lid: .25, mouth: 'flatP' }); b.look = [0, 1]; }
     else set({ brow: 'sly', lid: .35 * sm(T, T_KICK + 1.4, T_KICK + 1.7), mouth: 'smugP', wide: 0 });
     if (T < T_DROP || T > T_KICK + 1.4) b.lid = Math.max(b.lid || 0, blink(T, 2));
@@ -265,20 +265,20 @@ window.MOON = (() => {
     { const k = eoc(seg(T, R1, R1 + .14)), x0 = M.x - M.r, x1 = M.x + M.r, y = M.y - M.r - 52;
       dashed(c, x0, y, M.y, fade * k); dashed(c, x1, y, M.y, fade * k);
       const xm = (x0 + x1) / 2, h = (x1 - x0) / 2 * k; arrowLine(c, xm - h, xm + h, y, fade);
-      stampLabel(c, '3,475 km', xm, y - 50, R1, T, 58, fade); if (window.TL && k > .9) TL.box(c, 'ruler_moon', x0, y - 90, x1, y + 24); }
+      stampLabel(c, '3,475 km', xm, y - 50, R1, T, 58, fade); if (window.TL && k > .9) TL.box(c, 'ruler_moon', x0, y - 14, x1, y + 24); }   /* the arrow only: the label is its overlay */
     // Australia: Steep Point → Cape Byron, a dimension line under the Moon
     { const k = eoc(seg(T, R2, R2 + .14)), sp = toS(cam, ...W(SP)), cb = toS(cam, ...W(CB)), y = M.y + M.r + 112 * cam.s / (S0 * LAND.z);
       for (const p of [sp, cb]) { dashed(c, p[0], p[1], y, fade * k); c.save(); c.globalAlpha *= fade * k; c.fillStyle = '#FFFFFF'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.arc(p[0], p[1], 11, 0, TAU); c.fill(); c.stroke(); c.restore(); }
       const xm = (sp[0] + cb[0]) / 2, h = (cb[0] - sp[0]) / 2 * k; arrowLine(c, xm - h, xm + h, y, fade);
-      stampLabel(c, '~4,000 km', sp[0] + .38 * (cb[0] - sp[0]), y - 50, R2, T, 58, fade);   /* owner 19.12: left of the middle, clear of the ball */ if (window.TL && k > .9) TL.box(c, 'ruler_au', sp[0], y - 90, cb[0], y + 24); }
+      stampLabel(c, '~4,000 km', sp[0] + .38 * (cb[0] - sp[0]), y - 50, R2, T, 58, fade);   /* owner 19.12: left of the middle, clear of the ball */ if (window.TL && k > .9) TL.box(c, 'ruler_au', sp[0], y - 14, cb[0], y + 24); }
   }
 
   // ================= title =================
   function title(c) {
-    ART.txt(c, 'THE MOON vs', 540, 118, { size: 74, stroke: 15 });
-    const w = textW('AUSTRALIA', 74), x = 540 - 44; ART.txt(c, 'AUSTRALIA', x, 210, { size: 74, stroke: 15 });
-    mindBlown(c, x + w / 2 + 56, 212, 36, T0);
-    if (window.TL) TL.overlay(c, 'emoji', x + w / 2 + 14, 150, x + w / 2 + 100, 252);
+    ART.txt(c, 'THE MOON vs', 540, 138, { size: 74, stroke: 15 });   /* 19.12: out of the 5 % top margin */
+    const w = textW('AUSTRALIA', 74), x = 540 - 44; ART.txt(c, 'AUSTRALIA', x, 230, { size: 74, stroke: 15 });
+    mindBlown(c, x + w / 2 + 56, 232, 36, T0);
+    if (window.TL) TL.overlay(c, 'emoji', x + w / 2 + 14, 170, x + w / 2 + 100, 272);
   }
   // 🤯 drawn by hand (the cloud has no emoji font, and Segoe's file may not go to the public repo): a yellow face, eyes wide, mouth open,
   // the top of the head blown off into a puff of smoke with a little burst
@@ -334,7 +334,7 @@ window.MOON = (() => {
     moonFace(T, moonB, M, A);
     const ballFirst = M.h > .35 || (T < T_TOUCH && Math.hypot(A.x - M.x, A.cy - M.y) < M.r + .3 * A.r);   // under the falling Moon it is hidden, it shows once it runs out
     if (ballFirst) FUF.ball(c, ballB);
-    FUF.ball(c, moonB); if (window.TL) TL.obj(c, 'moon_disc', M.x, M.y, M.r);
+    FUF.ball(c, moonB);   /* 19.12: no second 'moon_disc' object — it «covered» the moon in must_see */
     if (!ballFirst) FUF.ball(c, ballB);
     // the kick: impact star
     { const u = T - T_KICK; if (u >= 0 && u < .3) { const k = 1 - u / .3, d = A.dir || [.55, .83], px = M.x + d[0] * M.r * .98, py = M.y + d[1] * M.r * .98; c.save(); c.translate(px, py); c.globalAlpha = k;
@@ -370,9 +370,8 @@ window.MOON = (() => {
         { start: f3(HOP1[0]), end: f3(HOP1[1]), name: 'au_escapes_to_tasmania' },
         { start: f3(ROLL_L[0]), end: f3(ROLL_L[1]), name: 'moon_rolls_left' },
         { start: f3(ROLL_R[0]), end: f3(ROLL_R[1]), name: 'moon_rolls_right' },
-        { start: f3(DASH[0]), end: f3(DASH[1]), name: 'au_dash' },
-        { start: f3(T_KICK), end: f3(END), name: 'moon_flies_to_camera' },
-        { start: f3(BOUNCE[0]), end: f3(BOUNCE[1]), name: 'au_bounces_back' }],
+        { start: f3(WIND[0]), end: f3(BOUNCE[1]), name: 'au_winds_up_dashes_kicks_bounces' },   /* one continuous action (19.12) */
+        { start: f3(T_KICK), end: f3(END), name: 'moon_flies_to_camera' }],
       effects: [{ start: f3(T_TOUCH), end: f3(T_TOUCH + .08), name: 'glitch' }, { start: f3(T_TOUCH), end: f3(T_TOUCH + .6), name: 'push_5pct' },
         { start: f3(STEP_E), end: f3(STEP_E + .3), name: 'step_east' }, { start: f3(BACK_E), end: f3(BACK_E + .3), name: 'step_back' },
         { start: f3(STEP_W), end: f3(STEP_W + .3), name: 'step_west' }, { start: f3(S4), end: f3(S4 + .3), name: 'step_back2' },
