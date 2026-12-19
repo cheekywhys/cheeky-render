@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- tools/arena/squid_cover2.html — long_squid_cover base2 (13.12): 1280×720, by notes/refs/squid/cover_scheme.png. Only our 5 players + the guard with the rifle,
+     at the scheme's places and sizes; strong horror (eyes popping, small pupils, open mouths, sweat), frozen running to the left (one leg up, leaning forward);
+     the red aim dot on BR's forehead. NO doll, NO arena props: the left part is empty, background = plain sand + a blue wall with a painted sky.
+     window.draw() → dataURL; tools/arena/squid_cover.mjs tools/arena/squid_cover2.html base2.png saves it. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out" width="1280" height="720"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script><script src="lib/squid_wear.js"></script>
+<script src="squid_art.js"></script>
+<script>
+(() => {
+  const cv = document.getElementById('out'), c = cv.getContext('2d'), W = 1280, H = 720, TAU = Math.PI * 2, PI = Math.PI, INK = ART.INK, { hash } = FRA;
+  window.SQUID_NUM = { GB: 47, KR: 4, BR: 51, FR: 43, IN: 41 }; SQUID_WEAR(Object.keys(window.SQUID_NUM));
+  // the scheme's circles: centre + radius (px); y = ball centre
+  const PL = window.COVER_PL = { BR: { x: 760, y: 380, r: 84 }, IN: { x: 470, y: 410, r: 79 }, GB: { x: 560, y: 520, r: 99 }, FR: { x: 800, y: 580, r: 94 }, KR: { x: 1000, y: 560, r: 94 } };
+  const GUARD = { x: 1200, y: 380, r: 49 };   // centre
+  const HOR = 170;   // the foot of the wall
+  const glove = (...q) => FUF.glove(c, ...q);
+  const drop = (x, y, s) => { c.save(); c.fillStyle = '#9FE4FF'; c.strokeStyle = INK; c.lineWidth = .18 * s; c.beginPath(); c.moveTo(x, y - 1.4 * s); c.quadraticCurveTo(x + .9 * s, y, x, y + .55 * s); c.quadraticCurveTo(x - .9 * s, y, x, y - 1.4 * s); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(x - .22 * s, y - .25 * s, .14 * s, .26 * s, -.3, 0, TAU); c.fill(); c.restore(); };
+  function cloud(x, y, s) { c.save(); c.fillStyle = '#FFFFFF'; c.strokeStyle = 'rgba(120,170,220,.6)'; c.lineWidth = 3;
+    const P = new Path2D(); for (const [dx, dy, r] of [[-1.1, .15, .55], [-.45, -.25, .75], [.35, -.35, .8], [1.05, .05, .6], [0, .25, .6]]) P.ellipse(x + dx * s, y + dy * s, r * s, r * s * .85, 0, 0, TAU);
+    c.fill(P); c.restore(); c.save(); c.fillStyle = 'rgba(170,205,240,.55)'; c.beginPath(); c.ellipse(x, y + .45 * s, 1.35 * s, .22 * s, 0, 0, TAU); c.fill(); c.restore(); }
+  function background() {
+    // the wall: a painted sky, light → deeper blue, a few flat cartoon clouds, a white-blue trim at its foot
+    let g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#3E9BEA'); g.addColorStop(1, '#8CCBFA'); c.fillStyle = g; c.fillRect(0, 0, W, HOR);
+    for (const [x, y, s] of [[150, 70, 38], [520, 55, 44], [880, 95, 34], [1170, 50, 40]]) cloud(x, y, s);
+    c.fillStyle = '#2C7FD0'; c.fillRect(0, HOR - 14, W, 14); c.fillStyle = '#BFE3FF'; c.fillRect(0, HOR - 14, W, 3);
+    // the sand: warm, lighter towards us, a soft shadow under the wall, speckles
+    g = c.createLinearGradient(0, HOR, 0, H); g.addColorStop(0, '#E9A94E'); g.addColorStop(.35, '#F4BE62'); g.addColorStop(1, '#F8CB74'); c.fillStyle = g; c.fillRect(0, HOR, W, H - HOR);
+    g = c.createLinearGradient(0, HOR, 0, HOR + 40); g.addColorStop(0, 'rgba(120,60,10,.35)'); g.addColorStop(1, 'rgba(120,60,10,0)'); c.fillStyle = g; c.fillRect(0, HOR, W, 40);
+    for (let i = 0; i < 1400; i++) { const x = hash(i * 1.7) * W, y = HOR + Math.pow(hash(i * 2.9), .8) * (H - HOR), k = (y - HOR) / (H - HOR);
+      c.fillStyle = hash(i * 5.3) > .5 ? `rgba(190,120,40,${.25 + .2 * k})` : `rgba(255,235,180,${.35 + .2 * k})`; c.fillRect(x, y, 1.5 + 2 * k, 1.2 + 1.5 * k); }
+  }
+  function shadow(x, y, r, k = 1) { c.save(); c.fillStyle = 'rgba(90,45,5,.36)'; c.beginPath(); c.ellipse(x, y, r * 1.0 * k, r * .19, 0, 0, TAU); c.fill(); c.restore(); }
+  // a frozen sprint towards the doll (left): leaning forward (CCW), the back leg up, arms in the swing, horror face looking left
+  function runner(id, m) {
+    const p = PL[id], r = p.r, fit = CLIB.outfit(id, 0, 'squid'), props = [...(fit.props || [])], lean = m.lean ?? -.2;
+    const w = m.swing ?? 1;   // arms: front (left) arm forward-up, back arm back
+    props.push((cc, rr) => { glove(-.85 * rr, -.05 * rr, -(m.reach ?? 1.2) * rr, (-.55 * w) * rr, .36 * rr, .5, m.hand || 'open'); glove(.8 * rr, -.05 * rr, (m.reachB ?? 1.12) * rr, (-.15 * w) * rr, .36 * rr, -.4, m.hand || 'open'); });
+    props.push((cc, rr) => { const n = m.drops || 2; for (let i = 0; i < n; i++) drop((i % 2 ? .62 : -.7) * rr + i * .05 * rr, (-.62 + .3 * i) * rr, .13 * rr); });
+    // shoes: the front foot on the ground, the back one lifted high behind (frozen mid-stride)
+    const shoe = (c2, x, y, s, a) => { c2.save(); c2.translate(x, y); c2.rotate(a); c2.fillStyle = '#FFFFFF'; c2.strokeStyle = INK; c2.lineWidth = .16 * s;
+      c2.beginPath(); c2.moveTo(-.9 * s, .35 * s); c2.quadraticCurveTo(-1.0 * s, -.45 * s, -.1 * s, -.5 * s); c2.quadraticCurveTo(.9 * s, -.45 * s, 1.05 * s, .35 * s); c2.closePath(); c2.fill(); c2.stroke();
+      c2.fillStyle = '#1E9C7A'; c2.fillRect(-.9 * s, .2 * s, 1.95 * s, .18 * s); c2.restore(); };
+    const leg = (c2, pts, w) => { c2.lineCap = 'round'; c2.lineJoin = 'round'; c2.beginPath(); c2.moveTo(...pts[0]); c2.quadraticCurveTo(...pts[1], ...pts[2]);
+      c2.strokeStyle = INK; c2.lineWidth = w * 1.5; c2.stroke(); c2.strokeStyle = '#2FA387'; c2.lineWidth = w; c2.stroke(); };
+    // the front leg planted under the body; the back leg kicked up behind (the ball runs left, so «behind» = +x)
+    const shoes = (c2, rr) => { const w = .2 * rr;
+      leg(c2, [[.3 * rr, .7 * rr], [.95 * rr, .78 * rr], [1.22 * rr, .42 * rr]], w); shoe(c2, 1.3 * rr, .36 * rr, .26 * rr, -1.2);
+      leg(c2, [[-.25 * rr, .75 * rr], [-.32 * rr, .98 * rr], [-.42 * rr, 1.12 * rr]], w); shoe(c2, -.5 * rr, 1.18 * rr, .26 * rr, .15); };
+    shadow(p.x + r * .05, p.y + r * .98, r * .95);
+    c.save(); c.translate(p.x, p.y); c.rotate(lean);
+    FUF.ball(c, { id, x: 0, y: r, r, t: 0, shadow: 0, look: m.look || [-.85, -.05], lid: 0, brow: 'up', browK: 1.4, wide: 1, eye: m.eye || 1.12, jit: [0, 0], fear: .12,
+      mouth: m.mouth, mouthK: m.mouthK ?? 1.35, happy: 0, sx: 1, sy: 1, mouthY: 0, under: [shoes], inside: [], props, over: [] });
+    c.restore();
+  }
+  window.draw = () => {
+    c.setTransform(1, 0, 0, 1, 0, 0); background();
+    // ---- the guard (right, behind): red suit, ○ mask, the rifle aimed at BR's forehead
+    const br = PL.BR, dot = [br.x - 10, br.y - br.r * .58];
+    shadow(GUARD.x, GUARD.y + GUARD.r * 1.0, GUARD.r * .9);
+    const aim = Math.atan2(dot[1] - (GUARD.y + GUARD.r * .42), dot[0] - (GUARD.x - GUARD.r * .7));
+    SQA.guard(c, GUARD.x, GUARD.y + GUARD.r, GUARD.r, { t: 0, aim, sym: 'circle' });
+    // ---- players, back to front
+    runner('BR', { mouth: 'ohP', mouthK: 1.6, lean: -.2, drops: 2 });
+    runner('IN', { mouth: 'gaspP', mouthK: 1.4, lean: -.24, look: [-.9, -.1], drops: 2, reachB: .95 });
+    runner('GB', { mouth: 'ohP', mouthK: 1.55, lean: -.22, drops: 3, reach: 1.15, reachB: 1.0 });
+    runner('KR', { mouth: 'ohP', mouthK: 1.6, lean: -.18, look: [-.95, 0], drops: 3, reach: 1.05 });
+    runner('FR', { mouth: 'gaspP', mouthK: 1.45, lean: -.26, drops: 2, reach: 1.05, reachB: 1.0 });
+    // ---- the red aim dot on BR's forehead (drawn last: always on top)
+    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(dot[0], dot[1], 0, dot[0], dot[1], 34); lg.addColorStop(0, 'rgba(255,40,40,1)'); lg.addColorStop(1, 'rgba(255,0,0,0)');
+    c.fillStyle = lg; c.fillRect(dot[0] - 34, dot[1] - 34, 68, 68); c.restore();
+    c.save(); c.fillStyle = '#FF1010'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5; c.beginPath(); c.arc(dot[0], dot[1], 9, 0, TAU); c.fill(); c.stroke(); c.restore();
+    return cv.toDataURL('image/png');
+  };
+  window.ready = true;
+})();
+</script></body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- d2/rt.html — map_style_v2 check viewer (MAP B with home colours + relief / rivers / forest tint, variants old / v2 …): window.shot({place, variant, w}) → PNG dataURL + ms -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script>
+<script src="tz_geodata.js"></script><script src="data/country_colors.js"></script><script src="map_style.js"></script><script src="data/relief/rivers.js"></script>
+<script src="rt_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('900 60px "Arial Black"');
+    const out = document.getElementById('out'), c = out.getContext('2d');
+    await RT.init(1080, 1920);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 16 / 9); RT.resize(out.width, out.height); } };
+    window.shot = o => { const w = o.w || 1080; size(w); const t0 = performance.now(); for (let i = 0; i < (o.n || 1); i++) RT.draw(c, o.place, o.variant, w / 1080, o.t || 0); c.getImageData(0, 0, 1, 1); const ms = (performance.now() - t0) / (o.n || 1);
+      return { url: out.toDataURL('image/png'), ms }; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

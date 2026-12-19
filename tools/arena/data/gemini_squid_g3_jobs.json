@@ -1,0 +1,26 @@
+{
+ "pieces": [
+  {
+   "name": "MA_hold",
+   "voice": "Orus",
+   "style": "a quick pleading whisper to the glass under his feet, begging it, scared, two words only",
+   "say": "Please hold!",
+   "check": "Please hold!",
+   "soft": [
+    "please",
+    "hold"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "MA_hold"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

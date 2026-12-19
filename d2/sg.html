@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- d2/sg.html — suarez_ghana_1: window.shot({t, w, cam}) → PNG dataURL of the frame at time t, w px wide (1080 = full), cam = optional
+     camera override [px,pd,ph, ax,ad,ah, F] for the close-ups; window.frame(T, w) → raw RGBA for a renderer. Fonts: only OFL (d2/fonts_ofl). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Anton";src:url("fonts_ofl/Anton-Regular.ttf") format("truetype")}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script><script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="sg_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('60px "Anton"');
+    if (!document.fonts.check('60px "Anton"')) throw new Error('Anton not loaded from d2/fonts_ofl');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out); TL.setMeta(SGS.tlMeta());
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 16 / 9); } };
+    window.shot = o => { const w = o.w || 1080; size(w); const t0 = performance.now(); SGS.draw(c, o.t, w / 1080, o.cam || null); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    window.frame = (T, w) => { size(w); SGS.draw(c, T, w / 1080); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

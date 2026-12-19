@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- d2/cg.html — controlled_germany_1 (map C): await window.frameAt(t) → PNG dataURL; window.frame(T, w) → raw RGBA (video). Engines d2/sat_scenes.js + d2/cg_scenes.js, data d2/data/cg_terr.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Anton";src:url("fonts_ofl/Anton-Regular.ttf") format("truetype")}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script>
+<script src="tz_geodata.js"></script><script src="data/country_colors.js"></script><script src="map_style.js"></script><script src="data/relief/rivers.js"></script><script src="sat_scenes.js"></script><script src="data/cg_terr.js"></script><script src="cg_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('60px "Anton"'); if (!document.fonts.check('60px "Anton"')) throw new Error('Anton not loaded from d2/fonts_ofl');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    window.frameAt = async (t, fmt = 'image/png') => { const t0 = performance.now(); await CG.prepare(t); const t1 = performance.now(); CG.draw(c, t); return { url: out.toDataURL(fmt, .92), load: t1 - t0, draw: performance.now() - t1 }; };
+    window.meta = () => CG.meta();
+    // video: draw at 1080×1920 (the engine works in 1080 px), scale down to w, return raw RGBA as a dataURL (d2/cg_render.mjs)
+    TL.setCanvas(out); CG.setTLCanvas(out); TL.setMeta(CG.tlMeta());
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    window.frame = async (T, w) => { await CG.prepare(T); CG.draw(c, T);
+      const h = Math.round(w * 16 / 9); if (small.width !== w) { small.width = w; small.height = h; }
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, w, h);
+      const px = sc.getImageData(0, 0, w, h).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

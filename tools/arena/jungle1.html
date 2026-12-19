@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- tools/arena/jungle1.html — long_jungle_1 «LAST BALL STANDING» (the full video): window.shot({t, w}) → PNG dataURL (+ faces, text boxes), window.isl({x, y, z, t, w}) → the island alone,
+     window.frame(T, w) → raw RGBA for a renderer, window.setData() → length + stop-list meta. The island: jungle_island.js; the engine: scene_jungle1.js; the plan: jungle1_plan.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script>
+<script src="lib/heroes_wear.js"></script><script src="lib/race_wear.js"></script><script src="lib/heroes_wear2.js"></script><script src="lib/heroes_wear3.js"></script><script src="lib/squid_mouths.js"></script><script src="lib/survival_wear.js"></script><script src="lib/survival_wear2.js"></script>
+<script src="battle_core.js"></script><script src="battle_art.js"></script><script src="fusion_art.js"></script>
+<script>window.JUNGLE_V2 = 1;</script><script src="jungle2_art.js"></script><script src="jungle_island.js"></script><script src="jungle2_move.js"></script><script src="jungle_art.js"></script><script src="jungle_beasts.js"></script><script src="jungle1_art.js"></script>
+<script src="jungle1_lines.js"></script><script src="data/jungle1_speech.js"></script><script src="jungle1_plan.js"></script><script src="jungle1_combat.js"></script><script src="scene_jungle1.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'survival';
+    await document.fonts.load('900 60px "Arial Black"');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.isl = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); const t0 = performance.now(); JISL.draw(c, { x: o.x, y: o.y, z: o.z }, o.t || 0, w / 1920); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    if (window.JUNG) {
+      window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); window.BT_FACES = []; window.BT_TEXT = []; const t0 = performance.now(); JUNG.draw(c, o.t, w / 1920, o);
+        const r = { url: o.noImg ? null : out.toDataURL('image/png'), ms: performance.now() - t0, faces: window.BT_FACES, text: window.BT_TEXT }; window.BT_FACES = window.BT_TEXT = null; return r; };
+      window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); JUNG.draw(c, T, w / 1920, {}); const px = c.getImageData(0, 0, out.width, out.height).data;
+        return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+      window.setData = () => JUNG.setData && JUNG.setData();
+    }
+    const t0 = performance.now(); JISL.overview(); window.bakeMs = performance.now() - t0;
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- tools/arena/battle_probe.html — long_arena_probe («АРЕНА», battle engine): window.shot({t, w}) → PNG dataURL (+ faces, text boxes, health bars of that frame),
+     window.frame(T, w) → raw RGBA (dataURL) for a renderer, window.heroShot(id, t, w) → one hero big with its weapon, window.iconShot(kind, key, t, s) → one icon big,
+     window.setData() → length + stop-list meta. Fight: battle_core.js + modules battle_w_* / battle_a_* / battle_arena_*. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script>
+<script src="lib/heroes_wear.js"></script><script src="lib/race_wear.js"></script><script src="lib/heroes_wear2.js"></script><script src="lib/squid_mouths.js"></script>
+<script src="battle_core.js"></script><script src="battle_art.js"></script>
+<script src="battle_w_staff.js"></script><script src="battle_w_blaster.js"></script><script src="battle_w_katana.js"></script><script src="battle_w_gloves.js"></script>
+<script src="battle_w_hook.js"></script><script src="battle_w_axe.js"></script><script src="battle_w_bow.js"></script><script src="battle_w_hammer.js"></script>
+<script src="battle_a_cloak.js"></script><script src="battle_a_sheep.js"></script><script src="battle_a_egg.js"></script>
+<script src="battle_arena_colosseum.js"></script><script src="scene_battle.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'heroes';
+    await document.fonts.load('900 60px "Arial Black"');
+    window.SQUID_SPEECH = [];   // no voices in the probe: closed mouths, kinds spread by lib/squid_mouths.js
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); window.BT_FACES = []; window.BT_TEXT = []; window.BT_BARS = []; const t0 = performance.now(); BATTLE.draw(c, o.t, w / 1920);
+      const r = { url: o.noImg ? null : out.toDataURL('image/png'), ms: performance.now() - t0, faces: window.BT_FACES, text: window.BT_TEXT, bars: window.BT_BARS, cam: BATTLE.camAt(o.t) };
+      window.BT_FACES = window.BT_TEXT = window.BT_BARS = null; return r; };
+    window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); BATTLE.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // the heroes sheet: one hero big on sand, its weapon in hand (attack pose phase p), flag share measured (outfit only — FU_KEY)
+    window.heroShot = (id, t, w = 960, p = -1) => { size(w); const k = w / 1920; c.setTransform(k, 0, 0, k, 0, 0);
+      const g = c.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#E9D7B0'); g.addColorStop(.55, '#D8B57A'); g.addColorStop(1, '#B88A50'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+      const d = BATTLE.CAST[BATTLE.IX[id]], W = BCORE.W[d.weapon];
+      window.FU_KEY = true; window.FU_SHARE = {}; const fit = CLIB.outfit(id, t, 'heroes');
+      FUF.ball(c, { id, x: 860, y: 900, r: 300, t, shadow: 1, look: [.3, .05], brow: 'angry', squint: .3, mouth: 'tightT', under: fit.under || [], inside: fit.inside || [], props: fit.props || [], over: fit.over || [], measure: true, flagO: id === 'JP' ? { disc: .25 } : undefined });
+      window.FU_KEY = false; const share = window.FU_SHARE[id];
+      c.save(); c.translate(860, 600); W.hold(c, 300, { p, w: W.wind / W.dur, t, own: null, cast: 0, up: 0 }); c.restore();
+      return { url: out.toDataURL('image/png'), share }; };
+    window.iconShot = (kind, key, t, s = 300) => { size(s * 2); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height); c.fillStyle = '#20182C'; c.fillRect(0, 0, out.width, out.height);
+      c.translate(s, s * 9 / 16); BATTLE.drawIcon(c, kind, key, s * .82, t); c.setTransform(1, 0, 0, 1, 0, 0); return out.toDataURL('image/png'); };
+    window.setData = () => { const T = BATTLE.T, L = BATTLE.LOG;
+      const actions = [...L.filter(e => e.type === 'ko').map(e => ({ start: e.t, end: e.t + 2.4, name: `${e.who} knocked out` })), ...L.filter(e => e.type === 'slam').map(e => ({ start: e.t - 1.3, end: e.t + .6, name: 'hammer jump + slam' })),
+        ...L.filter(e => e.type === 'latch').map(e => ({ start: e.t - .6, end: e.t + .7, name: `${e.who} hook ${e.dst}` }))];
+      const effects = L.filter(e => ['crit', 'beam', 'slam'].includes(e.type)).map(e => ({ start: e.t, end: e.t + .3, name: e.type }));
+      const events = [0.2, ...L.filter(e => ['crit', 'stun', 'ko', 'ult', 'artifact', 'latch', 'slam', 'beam'].includes(e.type)).map(e => e.t), 7.0].filter(t => t >= 0 && t <= T.END).sort((a, b) => a - b).map(t => ({ t }));
+      if (window.TL && TL.setMeta) TL.setMeta({ end: T.END, cuts: [], scenes: [], firstEvent: 0.2, title: { present: true, required: false }, actions, effects, events, mustSee: [], speech: [] });
+      return T.END; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

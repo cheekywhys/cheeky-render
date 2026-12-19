@@ -1,0 +1,46 @@
+{
+ "pieces": [
+  {
+   "name": "FR_coming",
+   "voice": "Despina",
+   "style": "spoken in ENGLISH with a light French accent, cold and determined, say every English word exactly",
+   "say": "Australia, I'm coming for you.",
+   "check": "Australia, I'm coming for you.",
+   "soft": [
+    "australia",
+    "i'm",
+    "coming",
+    "for",
+    "you"
+   ]
+  },
+  {
+   "name": "FR_found",
+   "voice": "Despina",
+   "style": "spoken in ENGLISH with a light French accent, sly and triumphant, two English words: found you",
+   "say": "Found you!",
+   "check": "Found you!",
+   "soft": [
+    "found",
+    "you"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "FR_coming"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "FR_found"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

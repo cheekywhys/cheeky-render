@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- tools/arena/squid_scenes.html — long_squid_scenes (the 3 scenes + the award, one 45 s clip): window.setData(), window.shot({t, w}) → PNG + faces, window.frame(T, w) → raw RGBA. World 1920×1080. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script><script src="lib/squid_wear.js"></script><script src="lib/squid_mouths.js"></script>
+<script>window.SQUID_SPEECH = null;</script><script src="final_model.js"></script><script src="squid_art.js"></script><script src="final_art.js"></script><script src="scenes_art.js"></script><script src="scene_squid_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'squid'; window.SQUID_NUM = SSC.NUM; SQUID_WEAR(SSC.IDS);
+    await document.fonts.load('900 60px "Arial Black"');
+    await FNA.load('bg', 'data/squid/final_bg.png'); await SCA.load('dorm', 'data/squid/dorm_bg.png'); await SCA.load('dinner', 'data/squid/dinner_bg.png');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.setData = () => { if (window.TL && TL.setMeta) TL.setMeta(SSC.tlMeta()); return SSC.DUR; };
+    window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none'; window.SQ_FACES = []; const t0 = performance.now(); SSC.draw(c, o.t, w / 1920);
+      const faces = window.SQ_FACES; window.SQ_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
+    window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); SSC.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- d2/scene_test.html?s=DIOMEDE&w=540 — quick look at one live scene: window.shot({rt}) → PNG dataURL + paint ms -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out"></canvas>
+<script src="art.js"></script><script src="life.js"></script><script src="kit.js"></script>
+<script src="aruba.js"></script><script src="diomede.js"></script><script src="stpierre.js"></script><script src="antarctica.js"></script>
+<script>
+(async () => {
+  try {
+    await ART.init(); await KIT.load();
+    const q = new URLSearchParams(location.search), W = +(q.get('w') || 540), S = window[q.get('s') || 'DIOMEDE'], ks = W / 1080;
+    const out = document.getElementById('out'); out.width = W; out.height = Math.round(W * 16 / 9); const c = out.getContext('2d', { willReadFrequently: true });
+    const t0 = performance.now(); S.setup(ks); window.loadMs = performance.now() - t0;
+    window.shot = o => { const t = performance.now(); S.paint(c, o.rt, ks, { hud: false }); c.setTransform(ks, 0, 0, ks, 0, 0); if (o.hud) { ART.header(c, { A: o.A || 'US', B: o.B || 'RU', num: o.num || '3.8 KM', red: 1 }); ART.place(c, o.place || 'DIOMEDE ISLANDS'); } c.getImageData(0, 0, 2, 2); return { url: out.toDataURL('image/png'), ms: performance.now() - t }; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

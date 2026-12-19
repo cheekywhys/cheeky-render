@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- tools/arena/race_full.html — long_race_1 («ГОНКА ЧЕРЕЗ МИР», the whole video: start + London (the probe) + stages 2–5 + finish + podium): window.shot({t, w}) → PNG dataURL (+ faces of that frame),
+     window.frame(T, w) → raw RGBA (dataURL) for a renderer, window.carShot(ids, t, w) → the cars sheet. World 1920×1080. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script><script src="lib/race_wear.js"></script>
+<script src="lib/squid_mouths.js"></script><script src="scenes_art.js"></script>
+<script src="race_model.js"></script><script src="race_stages_model.js"></script><script src="race_cars.js"></script><script src="race_london.js"></script>
+<script src="race_w_common.js"></script><script src="race_w_sahara.js"></script><script src="race_w_amazon.js" onerror="0"></script><script src="race_w_alps.js" onerror="0"></script><script src="race_w_vegas.js" onerror="0"></script><script src="race_w_canyon.js" onerror="0"></script>
+<script src="race_stages_fx.js"></script><script src="data/race_speech.js" onerror="window.RACE_SPEECH = null"></script><script src="race_stages_scene.js"></script><script src="scene_race.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'race';
+    await document.fonts.load('900 60px "Arial Black"');
+    window.SQUID_SPEECH = (window.RACE_SPEECH || RACE.PLAN);   // lib/squid_mouths.js: a speaker keeps an open mouth; no mouth on > ~30 % of the faces
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.shot = o => { const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); window.RACE_FACES = []; const t0 = performance.now(); RACE.draw(c, o.t, w / 1920);
+      const faces = window.RACE_FACES; window.RACE_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces }; };
+    window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); RACE.draw(c, T, w / 1920); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // the cars sheet: each car big on a soft backdrop with its name
+    window.carShot = (id, t, w = 1920) => { size(w); const k = w / 1920; c.setTransform(k, 0, 0, k, 0, 0);
+      const g = c.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#8FA4BE'); g.addColorStop(.62, '#C9D3DE'); g.addColorStop(.63, '#4A4E58'); g.addColorStop(1, '#30333C'); c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+      RACE.drawSolo(c, id, t, 960, 900, 2.6, k); return out.toDataURL('image/png'); };
+    // the cloud renderer (render_race.mjs): the length + the stop-list meta (no data needed, the race is tools/arena/race_model.js)
+    window.setData = () => { const T = RMODEL.T, J = RMODEL.JUMP, sp = window.SQUID_SPEECH || [];
+      const actions = [{ start: T.LEAF_UP[0], end: T.LEAF_UP[1], name: 'Tower Bridge opens' }, { start: T.LEAF_DOWN[0], end: T.LEAF_DOWN[1], name: 'Tower Bridge closes' },
+        ...['NG', 'IT'].map(id => ({ start: J[id].tL, end: J[id].tLand, name: `${id} jumps the bridge` })), { start: T.CUP[0], end: T.CUP[1], name: 'GB cup out' }];
+      const effects = [{ start: T.SPLASH, end: T.SPLASH + .3, name: 'puddle splash' }, ...T.LIGHTS.map(t => ({ start: t, end: t + .15, name: 'start light' }))];
+      const events = [2.55, 3.3, T.LIGHTS[0], T.GO, T.IT_GO, T.RAIN, T.SPLASH, T.LEAF_UP[0], J.NG.tL, J.IT.tL, T.BONG, T.GB_STOP, ...sp.map(L => L.start)].sort((a, b) => a - b).map(t => ({ t }));
+      if (window.TL && TL.setMeta) TL.setMeta({ end: T.END, cuts: [], scenes: [], firstEvent: 2.55, title: { present: false, required: false }, actions, effects, events, mustSee: [], speech: sp.map(L => ({ who: L.who, start: L.start, end: L.end })) });
+      return T.END; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

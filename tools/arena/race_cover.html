@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- tools/arena/race_cover.html — long_race_cover (14.12): the cover BASE by notes/refs/race/cover_scheme.png, NO text (the title «WHO WINS?» is added later by code).
+     Background: 4 worlds of the race in diagonal strips (Sahara → Amazon → Alps → Vegas), drawn by the stage code (RSTG.back/front).
+     Left behind: the giant snowball (RALP.snowball, Nigeria inside) with light from behind it and flying snow lumps.
+     Front: DE, IN, JP, MX, BR in their cars (RACE.drawSolo), all the same face size, scared, looking back; a light speed blur.
+     Layout in 1280×720 units; window.draw(W) → dataURL at W×W·9/16. tools/arena/race_cover.mjs saves cover_base.png + cover_base_2x.png. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script><script src="lib/race_wear.js"></script>
+<script src="scenes_art.js"></script>
+<script src="race_model.js"></script><script src="race_stages_model.js"></script><script src="race_cars.js"></script><script src="race_london.js"></script>
+<script src="race_w_common.js"></script><script src="race_w_sahara.js"></script><script src="race_w_amazon.js"></script><script src="race_w_alps.js"></script><script src="race_w_vegas.js"></script><script src="race_w_canyon.js"></script>
+<script src="race_stages_fx.js"></script><script src="data/race_speech.js" onerror="window.RACE_SPEECH = null"></script><script src="race_stages_scene.js"></script><script src="scene_race.js"></script>
+<script>
+(() => {
+  try {
+    CLIB.theme = 'race';
+    const out = document.getElementById('out'), c = out.getContext('2d'), TAU = Math.PI * 2, INK = ART.INK, hash = FRA.hash;
+    // ---- the layout (1280×720 units). Face = the ball's centre, R = ball radius (≥ 14 % of 720 in diameter → R ≥ 50.4)
+    const R = 54;
+    const CARS = window.COVER_PL = { BR: { x: 570, y: 300 }, MX: { x: 1180, y: 400 }, JP: { x: 455, y: 470 }, DE: { x: 300, y: 565 }, IN: { x: 700, y: 590 } };
+    // edit 14.12 (owner): JP never over MX's van (MX alone on the right under the title zone), all 5 faces uncovered
+    const ORDER = ['BR', 'MX', 'JP', 'DE', 'IN'];   // back → front
+    const BALL = { x: 225, y: 335, r: 205 };        // the snowball (centre, radius)
+    const TEXT_ZONE = window.COVER_TEXT = [760, 20, 1260, 230];   // edit 14.12: the owner's zone   // kept empty for «WHO WINS?»
+    // the 4 worlds: stage time, camera shift (world px), strip edges (top x → bottom x)
+    // edit 14.12 (owner): the Amazon strip — saturated bright green (its own stronger filter); Vegas — no billboard inside the title zone (RVEG_HIDE)
+    const FILT = 'saturate(1.3) contrast(1.05)';
+    const WORLDS = [['SAH', .3, -150, FILT], ['AMA', .3, 0, 'saturate(2.3) brightness(1.08) contrast(1.12) hue-rotate(-12deg)'], ['ALP', .3, 0, FILT], ['VEG', .3, 700, FILT]];
+    const HIDE = [760 * 1.5 - 60, 20 * 1.5 - 60, 1260 * 1.5 + 60, 230 * 1.5 + 60];   // the title zone in 1920 units (+ a margin for a sign's half size)
+    const EDGES = [[-10, -10], [440, 200], [760, 520], [1080, 840], [1300, 1300]];
+    // the faces: scared, looking back at the ball (up-left), open mouths, sweat; all different mouths
+    const SCARED = { look: [-1, -.3], brow: 'up', browK: 1.5, wide: 1, fear: .15, lid: 0, happy: 0, squint: 0, sweat: 1, jit: [0, 0], rot: 0, sx: 1, sy: 1, steer: true,
+      drip: 0, blush: 0, red: 0, frost: 0, wet: 0, dizzy: 0, pale: 0, wheelie: 0, pool: undefined };
+    // edit 14.12 (owner): BR and MX scared too, nobody waves or smiles — both hands on the wheel, open «fear» mouths only
+    const FACE = { DE: { mouth: 'gaspP', mouthK: 1.5, free: 'wheel' }, IN: { mouth: 'ohP', mouthK: 1.6, free: 'wheel' }, JP: { mouth: 'ohP', mouthK: 1.5, free: 'wheel' },   // yellT read as a grin
+      MX: { mouth: 'gaspP', mouthK: 1.6, free: 'wheel', look: [-1, -.2] }, BR: { mouth: 'ohP', mouthK: 1.5, free: 'none', look: [-1, .05] } };   // BR: the free arm's sleeve crossed the left eye → only the steering hand   // BR: looking up put the brow over the left eye
+    window.RACE_MOOD_OVR = Object.fromEntries(Object.keys(FACE).map(id => [id, { ...SCARED, ...FACE[id] }]));
+    const T = RSTM.STAGES.find(s => s.world === 'ALP').t0 + 20;   // the time for the cars (outfits, wheels)
+    // where the face sits in a car (measured once at scale 1)
+    const probe = document.createElement('canvas'); probe.width = 8; probe.height = 8;
+    const geo = {}; for (const id of ORDER) { window.RACE_FACES = []; RACE.drawSolo(probe.getContext('2d'), id, T, 0, 0, 1, 1); const f = RACE_FACES.find(q => q.id === id); window.RACE_FACES = null; geo[id] = f; }
+    window.COVER_GEO = geo;
+    const layer = document.createElement('canvas');
+    function strips(K, W, H) {
+      for (let i = 0; i < 4; i++) { const [w, f, dx, filt] = WORLDS[i], s = RSTM.STAGES.find(q => q.world === w), t = s.t0 + (s.t1 - s.t0) * f, cm = RSTG.camAt(t), cam = { ...cm, x: cm.x + dx, z: .7 };
+        window.RVEG_HIDE = w === 'VEG' ? (x, y) => x > HIDE[0] && x < HIDE[2] && y > HIDE[1] && y < HIDE[3] : null;
+        layer.width = W; layer.height = H; const g = layer.getContext('2d'); g.setTransform(W / 1920, 0, 0, W / 1920, 0, 0); RSTG.back(g, cam, t); RSTG.front(g, cam, t); window.RVEG_HIDE = null;
+        c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.beginPath(); c.moveTo(EDGES[i][0], 0); c.lineTo(EDGES[i + 1][0], 0); c.lineTo(EDGES[i + 1][1], 720); c.lineTo(EDGES[i][1], 720); c.closePath(); c.clip();
+        c.setTransform(1, 0, 0, 1, 0, 0); c.filter = filt; c.drawImage(layer, 0, 0); c.filter = 'none'; c.restore(); }
+      // the seams: a bright line with a soft glow
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); for (let i = 1; i < 4; i++) { const [a, b] = EDGES[i];
+        c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 16; c.beginPath(); c.moveTo(a, 0); c.lineTo(b, 720); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 4; c.stroke(); } c.restore();
+      // depth: the top a bit lighter (haze), the bottom a bit darker
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); let gr = c.createLinearGradient(0, 0, 0, 720); gr.addColorStop(0, 'rgba(255,255,255,.06)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,8,30,.28)'); c.fillStyle = gr; c.fillRect(0, 0, 1280, 720); c.restore(); }
+    // the light from behind the ball: a warm glow + rays to the right
+    function backLight(K) { c.save(); c.setTransform(K, 0, 0, K, 0, 0); c.globalCompositeOperation = 'screen';
+      const cx = BALL.x + 40, cy = BALL.y - 30; let g = c.createRadialGradient(cx, cy, BALL.r * .6, cx, cy, BALL.r * 2.6); g.addColorStop(0, 'rgba(255,246,214,.95)'); g.addColorStop(.35, 'rgba(255,214,140,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+      for (let k = 0; k < 9; k++) { const a = -.75 + k * .2 + .06 * hash(k), L = 1100; g = c.createLinearGradient(cx, cy, cx + Math.cos(a) * L, cy + Math.sin(a) * L); g.addColorStop(0, 'rgba(255,240,200,.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a - .045) * L, cy + Math.sin(a - .045) * L); c.lineTo(cx + Math.cos(a + .045) * L, cy + Math.sin(a + .045) * L); c.closePath(); c.fill(); }
+      // a bright rim halo right around the ball (the light comes from behind it)
+      g = c.createRadialGradient(BALL.x, BALL.y, BALL.r * .95, BALL.x, BALL.y, BALL.r * 1.5); g.addColorStop(0, 'rgba(255,236,180,.95)'); g.addColorStop(.4, 'rgba(255,214,140,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+      c.restore(); }
+    function lump(x, y, r, a) { c.save(); c.translate(x, y); c.rotate(a);
+      c.fillStyle = 'rgba(120,150,195,.95)'; c.beginPath(); c.ellipse(r * .12, r * .14, r, r * .86, 0, 0, TAU); c.fill();
+      c.fillStyle = '#FFFFFF'; c.beginPath(); for (let k = 0; k <= 12; k++) { const q = k / 12 * TAU, rr = r * (1 + .12 * Math.sin(q * 3 + a * 5)); k ? c.lineTo(Math.cos(q) * rr, Math.sin(q) * rr * .88) : c.moveTo(Math.cos(q) * rr, Math.sin(q) * rr * .88); } c.closePath(); c.fill();
+      c.strokeStyle = INK; c.lineWidth = Math.max(1.5, r * .09); c.stroke(); c.restore(); }
+    function snowball(K) { c.save(); c.setTransform(K, 0, 0, K, 0, 0);
+      // snow spray at the foot of the ball (rolling to the right)
+      c.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 26; i++) { const u = hash(i * 3.3), x = BALL.x + BALL.r * (.3 + .9 * u), y = BALL.y + BALL.r * (.85 - .5 * u * u) + 20 * hash(i * 7.1); c.beginPath(); c.arc(x, y, 6 + 16 * hash(i * 1.9) * (1 - u * .5), 0, TAU); c.fill(); }
+      RALP.snowball(c, BALL.x, BALL.y + BALL.r, BALL.r, .9, 3.2, (x, y, r) => {
+        const fr = r * 1.25; FUF.ball(c, { id: 'NG', x: x + 18, y: y + fr * .35, r: fr, t: 0, shadow: 0, wide: 1, brow: 'up', browK: 1.3, mouth: 'wheeP', mouthK: 1.3, look: [.9, .1], happy: .3, jit: [0, 0] }); });
+      // flying lumps between the ball and the pack (motion streaks behind them)
+      const L = [[430, 210, 22], [500, 300, 14], [395, 470, 26], [520, 420, 11], [470, 140, 12], [585, 230, 9], [350, 600, 18], [560, 520, 8], [455, 560, 13]];
+      for (const [x, y, r] of L) { const g = c.createLinearGradient(x - r * 5, y, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.55)'); c.fillStyle = g; c.fillRect(x - r * 5, y - r * .5, r * 5, r); lump(x, y, r, x * .01); }
+      c.restore(); }
+    function car(id, K) {
+      const P = CARS[id], f = geo[id], sc = R / f.r, X = P.x - f.x * sc, Y = P.y - f.y * sc;
+      layer.width = out.width; layer.height = out.height; const g = layer.getContext('2d'); RACE.drawSolo(g, id, T, X, Y, sc, K);
+      // speed lines behind the car (left), at body height
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); for (let k = 0; k < 5; k++) { const y = Y - (20 + 30 * k) * sc * .9, x1 = X - 150 * sc - 20 * hash(k + P.x), len = 120 + 90 * hash(k * 2 + P.y);
+        const gr = c.createLinearGradient(x1 - len, 0, x1, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.7)'); c.strokeStyle = gr; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1 - len, y); c.lineTo(x1, y); c.stroke(); } c.restore();
+      // a light speed blur: ghost copies trailing left, then the sharp car
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); for (let k = 4; k >= 1; k--) { c.globalAlpha = .1 + .04 * (4 - k); c.drawImage(layer, -k * 6 * K, 0); } c.globalAlpha = 1; c.drawImage(layer, 0, 0); c.restore(); }
+    // the box of each car's pixels (1280 units) + its face — for the layout check (race_cover.mjs)
+    window.carBoxes = () => { const W = 1280, H = 720, r = {}; for (const id of ORDER) { const P = CARS[id], f = geo[id], sc = R / f.r, X = P.x - f.x * sc, Y = P.y - f.y * sc;
+      layer.width = W * 2; layer.height = H * 2; const g = layer.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.translate(W / 2, H / 2); RACE.drawSolo(g, id, T, X, Y, sc, 1);
+      // drawSolo resets the transform: draw again at an offset origin by shifting X/Y instead
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W * 2, H * 2); RACE.drawSolo(g, id, T, X + W / 2, Y + H / 2, sc, 1);
+      const d = g.getImageData(0, 0, W * 2, H * 2).data; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let y = 0; y < H * 2; y += 2) for (let x = 0; x < W * 2; x += 2) if (d[(y * W * 2 + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      r[id] = { box: [x0 - W / 2, y0 - H / 2, x1 - W / 2, y1 - H / 2].map(Math.round), face: [P.x, P.y, R] }; } return r; };
+    // pixel check (1280 units): each car alone → alpha mask; a face is covered if a car drawn LATER has pixels inside its circle; JP×MX = shared pixels
+    window.overlaps = () => { const W = 1280, H = 720, A = {}; layer.width = W; layer.height = H; const g = layer.getContext('2d');
+      for (const id of ORDER) { const P = CARS[id], f = geo[id], sc = R / f.r; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); RACE.drawSolo(g, id, T, P.x - f.x * sc, P.y - f.y * sc, sc, 1);
+        const d = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = d[i * 4 + 3] > 60 ? 1 : 0; A[id] = m; }
+      const res = { faces: {}, JPxMX: 0, textZone: 0 };
+      ORDER.forEach((id, k) => { const [cx, cy] = [CARS[id].x, CARS[id].y]; let n = 0, cov = 0, out = 0;
+        for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { if ((x - cx) ** 2 + (y - cy) ** 2 > R * R) continue; n++;
+          if (x < 0 || y < 0 || x >= W || y >= H) { out++; continue; } if (ORDER.slice(k + 1).some(o => A[o][y * W + x])) cov++; }
+        res.faces[id] = { coveredPct: +(100 * cov / n).toFixed(1), outPct: +(100 * out / n).toFixed(1) }; });
+      for (let i = 0; i < W * H; i++) if (A.JP[i] && A.MX[i]) res.JPxMX++;
+      const [x0, y0, x1, y1] = [760, 20, 1260, 230]; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (ORDER.some(o => A[o][y * W + x])) res.textZone++;
+      return res; };
+    window.draw = (W = 1280) => {
+      out.width = W; out.height = Math.round(W * 9 / 16); const K = W / 1280; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, out.width, out.height);
+      strips(K, out.width, out.height); backLight(K); snowball(K); for (const id of ORDER) car(id, K);
+      // a soft vignette, warm light bias from the left
+      c.save(); c.setTransform(K, 0, 0, K, 0, 0); const g = c.createRadialGradient(640, 380, 420, 640, 380, 900); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,30,.35)'); c.fillStyle = g; c.fillRect(0, 0, 1280, 720); c.restore();
+      return out.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

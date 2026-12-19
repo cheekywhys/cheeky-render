@@ -1,0 +1,193 @@
+{
+ "pieces": [
+  {
+   "name": "J_E_welcome",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon survival tournament, clear and lively, a big opening announcement",
+   "say": "Welcome to Last Ball Standing!",
+   "check": "Welcome to Last Ball Standing!",
+   "soft": [
+    "welcome",
+    "to",
+    "last",
+    "ball",
+    "standing"
+   ]
+  },
+  {
+   "name": "J_E_island",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon survival tournament, clear and lively, a little pause, then mock suspense",
+   "say": "The island is huge… and the gas is coming.",
+   "check": "The island is huge… and the gas is coming.",
+   "soft": [
+    "the",
+    "island",
+    "is",
+    "huge",
+    "and",
+    "gas",
+    "coming"
+   ]
+  },
+  {
+   "name": "J_RU_come",
+   "voice": "Charon",
+   "style": "gruff, deep and confident, chasing someone smaller",
+   "say": "Come here, little one!",
+   "check": "Come here, little one!",
+   "soft": [
+    "come",
+    "here",
+    "little",
+    "one"
+   ]
+  },
+  {
+   "name": "J_KE_slow",
+   "voice": "Laomedeia",
+   "style": "perky, cheerful and quick, laughing while dodging",
+   "say": "Too slow, my friend!",
+   "check": "Too slow, my friend!",
+   "soft": [
+    "too",
+    "slow",
+    "my",
+    "friend"
+   ]
+  },
+  {
+   "name": "J_E_drop",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon survival tournament, clear and lively, excited, pointing at the sky",
+   "say": "Supply drop incoming!",
+   "check": "Supply drop incoming!",
+   "soft": [
+    "supply",
+    "drop",
+    "incoming"
+   ]
+  },
+  {
+   "name": "J_ES_box",
+   "voice": "Pulcherrima",
+   "style": "fiery, passionate and dramatic, claiming a prize",
+   "say": "This box is mine!",
+   "check": "This box is mine!",
+   "soft": [
+    "this",
+    "box",
+    "is",
+    "mine"
+   ]
+  },
+  {
+   "name": "J_GB_was",
+   "voice": "Schedar",
+   "style": "prim, dry and very polite British understatement, one word",
+   "say": "Was.",
+   "check": "Was.",
+   "soft": [
+    "was"
+   ]
+  },
+  {
+   "name": "J_ID_lunch",
+   "voice": "Gacrux",
+   "style": "calm, confident and pleased, relaxed",
+   "say": "Lunch is served.",
+   "check": "Lunch is served.",
+   "soft": [
+    "lunch",
+    "is",
+    "served"
+   ]
+  },
+  {
+   "name": "J_E_gas",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon survival tournament, clear and lively, urgent mock alarm",
+   "say": "Attention! The gas is moving!",
+   "check": "Attention! The gas is moving!",
+   "soft": [
+    "attention",
+    "the",
+    "gas",
+    "is",
+    "moving"
+   ]
+  },
+  {
+   "name": "J_RU_breath",
+   "voice": "Charon",
+   "style": "stubborn and proud, strained, standing in poison gas",
+   "say": "I can hold my breath!",
+   "check": "I can hold my breath!",
+   "soft": [
+    "i",
+    "can",
+    "hold",
+    "my",
+    "breath"
+   ]
+  },
+  {
+   "name": "J_KE_cough",
+   "voice": "Laomedeia",
+   "style": "coughing twice first, then perky and cheerful again",
+   "say": "Cough, cough… still fast!",
+   "check": "Cough, cough… still fast!",
+   "soft": [
+    "cough",
+    "still",
+    "fast"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "J_E_welcome",
+    "J_E_island",
+    "J_E_drop",
+    "J_E_gas"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "J_RU_come",
+    "J_RU_breath"
+   ]
+  },
+  {
+   "name": "j02",
+   "pieces": [
+    "J_KE_slow",
+    "J_KE_cough"
+   ]
+  },
+  {
+   "name": "j03",
+   "pieces": [
+    "J_ES_box"
+   ]
+  },
+  {
+   "name": "j04",
+   "pieces": [
+    "J_GB_was"
+   ]
+  },
+  {
+   "name": "j05",
+   "pieces": [
+    "J_ID_lunch"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

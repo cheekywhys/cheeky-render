@@ -1,0 +1,26 @@
+{
+ "pieces": [
+  {
+   "name": "IE_cold",
+   "voice": "Puck",
+   "style": "a shivering shout, the word so stretched, then cold; the line starts with so",
+   "say": "Sooo cold!",
+   "check": "Sooo cold!",
+   "soft": [
+    "sooo",
+    "cold"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "IE_cold"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

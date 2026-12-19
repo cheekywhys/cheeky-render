@@ -1,0 +1,205 @@
+{
+ "pieces": [
+  {
+   "name": "SPK_game2",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Game two. Tug of war.",
+   "check": "Game two. Tug of war.",
+   "soft": [
+    "game",
+    "two",
+    "tug",
+    "of",
+    "war"
+   ]
+  },
+  {
+   "name": "SPK_nine",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Nine players per team.",
+   "check": "Nine players per team.",
+   "soft": [
+    "nine",
+    "players",
+    "per",
+    "team"
+   ]
+  },
+  {
+   "name": "SPK_over2",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Game two is over.",
+   "check": "Game two is over.",
+   "soft": [
+    "game",
+    "two",
+    "is",
+    "over"
+   ]
+  },
+  {
+   "name": "PULL_a",
+   "voice": "Puck",
+   "style": "one of a team of players shouting together while pulling a heavy rope with all their strength, strained and loud, one short word",
+   "say": "Pull!",
+   "check": "Pull!",
+   "soft": [
+    "pull"
+   ]
+  },
+  {
+   "name": "PULL_b",
+   "voice": "Charon",
+   "style": "one of a team of players shouting together while pulling a heavy rope with all their strength, strained and loud, one short word",
+   "say": "Pull!",
+   "check": "Pull!",
+   "soft": [
+    "pull"
+   ]
+  },
+  {
+   "name": "PULL_c",
+   "voice": "Zephyr",
+   "style": "one of a team of players shouting together while pulling a heavy rope with all their strength, strained and loud, one short word",
+   "say": "Pull!",
+   "check": "Pull!",
+   "soft": [
+    "pull"
+   ]
+  },
+  {
+   "name": "CA_hold",
+   "voice": "Vindemiatrix",
+   "style": "desperate, straining, shouting to her team while being dragged toward the edge",
+   "say": "Hold on!",
+   "check": "Hold on!",
+   "soft": [
+    "hold",
+    "on"
+   ]
+  },
+  {
+   "name": "BR_easy",
+   "voice": "Fenrir",
+   "style": "cocky and overconfident, a short laugh in the voice",
+   "say": "Too easy!",
+   "check": "Too easy!",
+   "soft": [
+    "too",
+    "easy"
+   ]
+  },
+  {
+   "name": "BR_hold",
+   "voice": "Fenrir",
+   "style": "panicked, shouting to his team while lying on his belly and being dragged",
+   "say": "Hold on!",
+   "check": "Hold on!",
+   "soft": [
+    "hold",
+    "on"
+   ]
+  },
+  {
+   "name": "GR_hold",
+   "voice": "Rasalgethi",
+   "style": "scared, straining, shouting to his team",
+   "say": "Hold on!",
+   "check": "Hold on!",
+   "soft": [
+    "hold",
+    "on"
+   ]
+  },
+  {
+   "name": "GR_lean",
+   "voice": "Rasalgethi",
+   "style": "a calm, firm captain's command, loud and clear",
+   "say": "Lean back!",
+   "check": "Lean back!",
+   "soft": [
+    "lean",
+    "back"
+   ]
+  },
+  {
+   "name": "GR_three",
+   "voice": "Rasalgethi",
+   "style": "a firm, quick captain's command, loud",
+   "say": "Three steps!",
+   "check": "Three steps!",
+   "soft": [
+    "three",
+    "steps"
+   ]
+  },
+  {
+   "name": "GR_did",
+   "voice": "Rasalgethi",
+   "style": "overjoyed and breathless, almost laughing",
+   "say": "We did it!",
+   "check": "We did it!",
+   "soft": [
+    "we",
+    "did",
+    "it"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "SPK_game2",
+    "SPK_nine",
+    "SPK_over2"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "PULL_a"
+   ]
+  },
+  {
+   "name": "j02",
+   "pieces": [
+    "PULL_b"
+   ]
+  },
+  {
+   "name": "j03",
+   "pieces": [
+    "PULL_c"
+   ]
+  },
+  {
+   "name": "j04",
+   "pieces": [
+    "CA_hold"
+   ]
+  },
+  {
+   "name": "j05",
+   "pieces": [
+    "BR_easy",
+    "BR_hold"
+   ]
+  },
+  {
+   "name": "j06",
+   "pieces": [
+    "GR_hold",
+    "GR_lean",
+    "GR_three",
+    "GR_did"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

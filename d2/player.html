@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- d2/player.html?w=540 — the whole of distances_2 in ONE page: the MapLibre map is built once; window.frame(T) moves the
+     camera (jumpTo), switches the pair's flags, waits for the map to settle, paints the overlay (d2/story.js) and returns
+     the frame at width w as a PNG dataURL. window.lastMeasure: each ball painted alone and compared with its previous frame
+     (changed pixels), for the «no still ball» check. Same layers as scene.html (B + A), NE II 2048² everywhere, 4096²
+     only for the two northern quadrants of the close-ups (four 4096² textures lose the WebGL context). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../map_test/node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>html,body{margin:0;background:#0B2E7A;overflow:hidden}#map{position:absolute;left:0;top:0;width:1080px;height:1920px}</style>
+</head><body>
+<div id="map"></div>
+<script src="../map_test/node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<script src="art.js"></script>
+<script src="life.js"></script>
+<script src="story.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), OW = +(Q.get('w') || 540), OH = Math.round(OW * 16 / 9);
+const LAND = '#5DBB46', SHELF = '#7CD6FF';
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+window.ready = false;
+
+(async () => {
+  await ART.init();
+  const style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1556C8' } }] };
+  const gj = (id, file) => style.sources[id] = { type: 'geojson', data: new URL(`data/${file}.json`, location.href).href, tolerance: .25, buffer: 64 };
+  gj('land', 'land'); gj('ice', 'ice'); gj('borders', 'borders'); gj('flags', 'flags');
+  style.sources.dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 13 };
+  const L = l => style.layers.push(l), F0 = ['==', ['get', 'pair'], 1];
+  L({ id: 'depth', type: 'color-relief', source: 'dem', paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+    -7000, '#0A2F8C', -3500, '#0D3FAE', -1200, '#1452C6', -200, '#1C6AD8', -60, '#2584E2', -25, '#2FA4EA', -8, '#3AB6EC', 0, '#4CC4EE', 30, '#55C8EE'] } });
+  L({ id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': LAND } });
+  L({ id: 'ice', type: 'fill', source: 'ice', paint: { 'fill-color': '#F1F8FC' } });
+  L({ id: 'flagsA', type: 'fill', source: 'flags', filter: F0, layout: { 'fill-sort-key': ['get', 'k'] }, paint: { 'fill-color': ['get', 'col'] } });
+  L({ id: 'hill', type: 'hillshade', source: 'dem', paint: { 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'viewport',
+    'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 7, .6, 9.5, .3, 11, .12],
+    'hillshade-shadow-color': 'rgba(30,20,70,.55)', 'hillshade-highlight-color': 'rgba(255,248,220,.5)', 'hillshade-accent-color': 'rgba(60,50,40,.25)' } });
+  const Y = 85.0511, quads = [['nw', -180, 0, Y, 0], ['ne', 0, 180, Y, 0], ['sw', -180, 0, 0, -Y], ['se', 0, 180, 0, -Y]];
+  const rOp = (stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+  for (const [q, x0, x1, y0, y1] of quads) {
+    const north = y0 > 0;
+    style.sources['ne2' + q] = { type: 'image', url: new URL(`../map_test/data/ne2/m_${q}_2k.jpg`, location.href).href, coordinates: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] };
+    L({ id: 'ne2' + q, type: 'raster', source: 'ne2' + q, paint: { 'raster-opacity': rOp([6, 1, 8, 0]), 'raster-saturation': .35, 'raster-contrast': .12, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+    if (north && Q.get('hi')) {
+      style.sources['ne2h' + q] = { type: 'image', url: new URL(`../map_test/data/ne2/m_${q}.jpg`, location.href).href, coordinates: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] };
+      L({ id: 'ne2h' + q, type: 'raster', source: 'ne2h' + q, paint: { 'raster-opacity': rOp([2.9, 0, 3, 1, 6, 1, 8, 0]), 'raster-saturation': .35, 'raster-contrast': .12, 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+    }
+  }
+  L({ id: 'ice2', type: 'fill', source: 'ice', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 1, '#EAF5FD', 8, '#F1F8FC'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 8, 0] } });
+  style.sources.demS = { type: 'raster-dem', tiles: style.sources.dem.tiles, tileSize: 256, encoding: 'terrarium', maxzoom: 13, bounds: [-180, -85.05, 180, -66.6] };
+  L({ id: 'hillS', type: 'hillshade', source: 'demS', paint: { 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'viewport',
+    'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 1, .5, 6, .6, 8, 0], 'hillshade-shadow-color': 'rgba(60,120,200,.7)', 'hillshade-highlight-color': 'rgba(255,255,255,.9)', 'hillshade-accent-color': 'rgba(70,120,190,.5)' } });
+  L({ id: 'flagsB', type: 'fill', source: 'flags', filter: F0, layout: { 'fill-sort-key': ['get', 'k'] }, paint: { 'fill-color': ['get', 'col'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, .86, 8, 0] } });
+  const zi = (a, b, c, d) => ['interpolate', ['linear'], ['zoom'], 2, a, 5, b, 9, c, 12, d];
+  L({ id: 'shadow', type: 'line', source: 'land', paint: { 'line-color': 'rgba(5,20,70,.45)', 'line-width': zi(5, 8, 12, 16), 'line-blur': zi(5, 8, 12, 16), 'line-translate': [5, 8] } });
+  L({ id: 'shelf1', type: 'line', source: 'land', paint: { 'line-color': SHELF, 'line-opacity': .4, 'line-width': zi(18, 34, 46, 60), 'line-blur': zi(14, 26, 34, 46) } });
+  L({ id: 'shelf2', type: 'line', source: 'land', paint: { 'line-color': '#C4EEFF', 'line-opacity': .55, 'line-width': zi(5, 10, 16, 22), 'line-blur': zi(4, 7, 10, 14) } });
+  L({ id: 'beach', type: 'line', source: 'land', minzoom: 8, layout: { visibility: 'none' }, paint: { 'line-color': '#F3D9A0', 'line-width': zi(0, 0, 20, 36), 'line-offset': zi(0, 0, 9, 16) } });
+  L({ id: 'foam', type: 'line', source: 'land', minzoom: 7, paint: { 'line-color': '#FFFFFF', 'line-opacity': .75, 'line-width': zi(0, 0, 4, 6), 'line-offset': zi(0, 0, -7, -10), 'line-blur': 1.5, 'line-dasharray': [3, 2] } });
+  L({ id: 'coast', type: 'line', source: 'land', paint: { 'line-color': '#F4FBFF', 'line-opacity': .9, 'line-width': zi(1.4, 2.4, 3.2, 4) } });
+  L({ id: 'borders', type: 'line', source: 'borders', paint: { 'line-color': '#24401F', 'line-opacity': .5, 'line-width': zi(.7, 1.3, 2, 2.4) } });
+
+  const cam0 = STORY.camera(0);
+  const map = new maplibregl.Map({ container: 'map', style, center: cam0.c, zoom: cam0.z, interactive: false, attributionControl: false, fadeDuration: 0,
+    preserveDrawingBuffer: true, renderWorldCopies: true, pixelRatio: 1, maxZoom: 14 });
+  map.on('error', e => console.warn('map error', e.error && e.error.message));
+  let lost = false; map.getCanvas().addEventListener('webglcontextlost', () => { lost = true; console.warn('WEBGL CONTEXT LOST'); });
+  await new Promise(r => map.once('idle', r));
+  for (const id of (Q.get('skip') || '').split(',').filter(Boolean)) if (map.getLayer(id)) map.removeLayer(id);   // debugging: drop layers
+  const mc = map.getCanvas();
+  const settle = () => new Promise(r => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; map.once('idle', fin); setTimeout(fin, 30000); map.triggerRepaint(); });
+
+  const ov = document.createElement('canvas'); ov.width = 1080; ov.height = 1920; const c = ov.getContext('2d');
+  const work = document.createElement('canvas'); work.width = 1080; work.height = 1920; const wc = work.getContext('2d');
+  const out = document.createElement('canvas'); out.width = OW; out.height = OH; const oc = out.getContext('2d'); oc.imageSmoothingQuality = 'high';
+  const small = document.createElement('canvas'); small.width = 108; small.height = 192; const sc = small.getContext('2d', { willReadFrequently: true });
+  const meas = document.createElement('canvas'); meas.width = 1080; meas.height = 1920; const mm = meas.getContext('2d', { willReadFrequently: true });
+  document.getElementById('map').style.visibility = 'hidden';
+
+  // capture every ball painted on the overlay (for the measurements)
+  const origBall = LIFE.ball; let cap = null;
+  LIFE.ball = (cx, b) => { if (cap && cx === c) cap.push(b); origBall(cx, b); };
+  const prev = {};
+  let key = '';
+
+  window.frame = async T => {
+    const cam = STORY.camera(T), pi = STORY.pairAt(T), pr = STORY.P[pi], ph = STORY.phase(pr, T), revealed = ph.rt !== undefined;
+    const k2 = pi + ':' + revealed;
+    if (k2 !== key) {
+      key = k2; const flagF = ['all', ['==', ['get', 'pair'], pi + 1], revealed ? true : ['==', ['get', 'reveal'], 0]];
+      map.setFilter('flagsA', flagF); map.setFilter('flagsB', flagF);
+      map.setLayoutProperty('beach', 'visibility', pi === 1 && revealed ? 'visible' : 'none');
+    }
+    map.jumpTo({ center: cam.c, zoom: cam.z });
+    await settle();
+    const M = { P: ll => { const p = map.project(ll); return [p.x, p.y]; }, zoom: cam.z };
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1080, 1920);
+    if (ph.ph === 'dive') {
+      const k = ph.k;
+      for (let i = 1; i <= 7; i++) { const s = 1 + .035 * i * k * (pi === 0 ? 1.5 : 3), a = (pi === 0 ? .1 : .22) * k; c.globalAlpha = a; c.drawImage(mc, 540 - 540 * s + i * 14 * k, 960 - 960 * s, 1080 * s, 1920 * s); }
+      c.globalAlpha = 1;
+    }
+    if (ph.ph === 'whip') { const k = ph.k; for (let i = 1; i <= 7; i++) { c.globalAlpha = .2 * k; c.drawImage(mc, -i * 26 * k, 0); } c.globalAlpha = 1; }
+    // cloud shadows (not on ice) and glints (only on water), anchored to the map
+    sc.drawImage(mc, 0, 0, 108, 192);
+    const px = sc.getImageData(0, 0, 108, 192).data, water = (x, y) => { if (x < 0 || y < 0 || x >= 1080 || y >= 1920) return false; const i = ((y / 10 | 0) * 108 + (x / 10 | 0)) * 4; return px[i + 2] > px[i] + 60 && px[i + 2] > px[i + 1] - 10; };
+    const ws = 512 * 2 ** cam.z, wx = (cam.c[0] + 180) / 360 * ws, wy = (1 - Math.log(Math.tan(Math.PI / 4 + cam.c[1] * Math.PI / 360)) / Math.PI) / 2 * ws;
+    const z0 = Math.floor(cam.z), s0 = 2 ** (cam.z - z0), cell = 420;
+    const ox = wx / s0, oy = wy / s0, gx0 = Math.floor((ox - 540 / s0) / cell) - 1, gx1 = Math.floor((ox + 540 / s0) / cell) + 1, gy0 = Math.floor((oy - 960 / s0) / cell) - 1, gy1 = Math.floor((oy + 960 / s0) / cell) + 1;
+    c.save(); c.filter = 'blur(26px)';
+    for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) {
+      const h = hash(gx * 91.7 + gy * 13.3 + z0 * 7); if (h > .55) continue;
+      const cx = (gx + hash(gx + gy * 3.1)) * cell + T * 9, cy = (gy + hash(gx * 2.3 + gy)) * cell, sx = (cx - ox) * s0 + 540, sy = (cy - oy) * s0 + 960, rr = (90 + 120 * hash(gx * 5 + gy)) * s0;
+      { const ix = Math.min(107, Math.max(0, sx / 10 | 0)), iy = Math.min(191, Math.max(0, sy / 10 | 0)), j = (iy * 108 + ix) * 4; if (px[j] > 185 && px[j + 1] > 185 && px[j + 2] > 185) continue; }
+      c.fillStyle = 'rgba(8,22,60,.16)'; c.beginPath(); c.ellipse(sx, sy, rr * 1.5, rr, .3, 0, 7); c.ellipse(sx + rr * .9, sy - rr * .3, rr, rr * .7, 0, 0, 7); c.fill();
+    }
+    c.restore();
+    c.save(); const gc = 150;
+    const hx0 = Math.floor((ox - 540 / s0) / gc), hx1 = Math.floor((ox + 540 / s0) / gc), hy0 = Math.floor((oy - 960 / s0) / gc), hy1 = Math.floor((oy + 960 / s0) / gc);
+    for (let gx = hx0; gx <= hx1; gx++) for (let gy = hy0; gy <= hy1; gy++) {
+      const h = hash(gx * 17.1 + gy * 3.7 + z0), sx = ((gx + h) * gc - ox) * s0 + 540, sy = ((gy + hash(gy * 7.7 + gx)) * gc - oy) * s0 + 960;
+      if (!water(sx, sy) || h > .6) continue;
+      const a = Math.pow(Math.max(0, Math.sin(T * 3.2 + h * 40)), 2) * .55; if (a < .04) continue;
+      const L2 = 6 + 10 * hash(h * 9); c.strokeStyle = `rgba(235,250,255,${a})`; c.lineWidth = 2.4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(sx - L2, sy + 2); c.quadraticCurveTo(sx, sy - 3, sx + L2, sy + 2); c.stroke();
+    }
+    c.restore();
+    cap = []; STORY.paint(c, T, M); const balls = cap; cap = null;
+    // compose: map + overlay, with the camera shake, then down to the output size
+    const sh = STORY.shake(T), sk = sh[0] || sh[1] ? 1.04 : 1;
+    wc.setTransform(1, 0, 0, 1, 0, 0); wc.fillStyle = '#1556C8'; wc.fillRect(0, 0, 1080, 1920);
+    wc.translate(540 + sh[0], 960 + sh[1]); wc.scale(sk, sk); wc.translate(-540, -960);
+    wc.drawImage(mc, 0, 0); wc.drawImage(ov, 0, 0);
+    oc.drawImage(work, 0, 0, OW, OH);
+    // a dead GPU process leaves a black frame (the 2D canvases die too): sample the header area, it is never black
+    { const hd = oc.getImageData(0, 0, OW, Math.round(OH * .12)).data; let lit = 0; for (let k = 0; k < hd.length; k += 4 * 97) if (hd[k] + hd[k + 1] + hd[k + 2] > 60) lit++; if (lit < 20) lost = true; }
+    // measurements: each ball alone, compared with the same ball in the previous frame
+    const m = [];
+    for (const b of balls) {
+      const r = b.r, x0 = Math.round(b.x - 2 * r), y0 = Math.round(b.y - 3.4 * r), w = Math.ceil(4 * r), h = Math.ceil(4.2 * r);
+      mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, 1080, 1920); origBall(mm, b);
+      const d = mm.getImageData(x0, y0, w, h).data, pv = prev[b.id];
+      let changed = null;
+      if (pv && pv.w === w && pv.h === h && pv.x0 === x0 && pv.y0 === y0) { changed = 0; for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - pv.d[k]) > 6 || Math.abs(d[k + 1] - pv.d[k + 1]) > 6 || Math.abs(d[k + 2] - pv.d[k + 2]) > 6 || Math.abs(d[k + 3] - pv.d[k + 3]) > 6) changed++; }
+      else if (pv) changed = -1;   // moved or resized on screen: not still
+      prev[b.id] = { d, w, h, x0, y0 };
+      m.push({ id: b.id, r: +r.toFixed(1), x: +b.x.toFixed(1), y: +b.y.toFixed(1), changed, area: Math.round(Math.PI * r * r) });
+    }
+    window.lastMeasure = { T, pair: pi + 1, phase: ph.ph, cam, balls: m, lost };
+    return out.toDataURL('image/png');
+  };
+  window.info = () => ({ P: STORY.P.map(p => ({ s: p.s, rev: p.rev, e: p.e, A: p.A, B: p.B })), GAG: STORY.GAG, WHIP: STORY.WHIP, SH1: STORY.SH1, DUR: STORY.DUR });
+  window.ready = true;
+})().catch(e => { console.error('FAIL ' + e.stack); window.ready = 'fail'; });
+</script></body></html>

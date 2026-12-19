@@ -1,0 +1,33 @@
+{
+ "pieces": [
+  {
+   "name": "J1_E_gas",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon survival tournament, clear and lively; urgent alarm, then thrilled on ULTIMATES",
+   "say": "The gas is moving... and your ULTIMATES are ready!",
+   "check": "The gas is moving... and your ULTIMATES are ready!",
+   "soft": [
+    "the",
+    "gas",
+    "is",
+    "moving",
+    "and",
+    "your",
+    "ultimates",
+    "are",
+    "ready"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "k00",
+   "pieces": [
+    "J1_E_gas"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

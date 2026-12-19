@@ -1,0 +1,194 @@
+{
+ "pieces": [
+  {
+   "name": "SPK_game4",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Final game. Squid game.",
+   "check": "Final game. Squid game.",
+   "soft": [
+    "final",
+    "game",
+    "squid"
+   ]
+  },
+  {
+   "name": "SPK_out004",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Player zero zero four, eliminated.",
+   "check": "Player zero zero four, eliminated.",
+   "soft": [
+    "player",
+    "zero",
+    "four",
+    "eliminated"
+   ]
+  },
+  {
+   "name": "SPK_over4",
+   "voice": "Kore",
+   "style": "a calm, cold, perfectly polite woman announcing over a stadium loudspeaker, slow and even, no emotion",
+   "say": "Game over.",
+   "check": "Game over.",
+   "soft": [
+    "game",
+    "over"
+   ]
+  },
+  {
+   "name": "KR_mygame",
+   "voice": "Zephyr",
+   "style": "cocky and fired up, a short confident shout before a fight",
+   "say": "My game!",
+   "check": "My game!",
+   "soft": [
+    "my",
+    "game"
+   ]
+  },
+  {
+   "name": "GB_nottoday",
+   "voice": "Rasalgethi",
+   "style": "firm and defiant, a short confident answer, clipped",
+   "say": "Not today!",
+   "check": "Not today!",
+   "soft": [
+    "not",
+    "today"
+   ]
+  },
+  {
+   "name": "KR_outofway",
+   "voice": "Zephyr",
+   "style": "a fierce battle shout while charging forward, fast",
+   "say": "Out of my way!",
+   "check": "Out of my way!",
+   "soft": [
+    "out",
+    "of",
+    "my",
+    "way"
+   ]
+  },
+  {
+   "name": "GB_nicetry",
+   "voice": "Rasalgethi",
+   "style": "smug and mocking, a short teasing remark",
+   "say": "Nice try!",
+   "check": "Nice try!",
+   "soft": [
+    "nice",
+    "try"
+   ]
+  },
+  {
+   "name": "GB_cheers",
+   "voice": "Rasalgethi",
+   "style": "overjoyed, a happy victory shout, one word",
+   "say": "Cheers!",
+   "check": "Cheers!",
+   "soft": [
+    "cheers"
+   ]
+  },
+  {
+   "name": "KR_hah",
+   "voice": "Zephyr",
+   "style": "a sly triumphant one-syllable laugh-shout, having tricked the opponent, very short",
+   "say": "Hah!",
+   "check": "Hah!",
+   "soft": [
+    "hah"
+   ]
+  },
+  {
+   "name": "GB_isthatall",
+   "voice": "Rasalgethi",
+   "style": "cocky and mocking, quick, blocking an attack with ease",
+   "say": "Is that all?",
+   "check": "Is that all?",
+   "soft": [
+    "is",
+    "that",
+    "all"
+   ]
+  },
+  {
+   "name": "KR_comeon",
+   "voice": "Zephyr",
+   "style": "aggressive and impatient, provoking the opponent, a short quick shout",
+   "say": "Come on!",
+   "check": "Come on!",
+   "soft": [
+    "come",
+    "on"
+   ]
+  },
+  {
+   "name": "GB_whoa",
+   "voice": "Rasalgethi",
+   "style": "a sudden startled cry, losing balance on the edge of a line, one short word",
+   "say": "Whoa!",
+   "check": "Whoa!",
+   "soft": [
+    "whoa"
+   ]
+  },
+  {
+   "name": "GB_giveup",
+   "voice": "Rasalgethi",
+   "style": "out of breath and exhausted, panting, but still demanding, short",
+   "say": "Give up!",
+   "check": "Give up!",
+   "soft": [
+    "give",
+    "up"
+   ]
+  },
+  {
+   "name": "KR_never",
+   "voice": "Zephyr",
+   "style": "out of breath and exhausted, but stubborn and defiant, one firm word",
+   "say": "Never!",
+   "check": "Never!",
+   "soft": [
+    "never"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "SPK_game4",
+    "SPK_out004",
+    "SPK_over4"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "KR_mygame",
+    "KR_outofway",
+    "KR_hah",
+    "KR_comeon",
+    "KR_never"
+   ]
+  },
+  {
+   "name": "j02",
+   "pieces": [
+    "GB_nottoday",
+    "GB_nicetry",
+    "GB_cheers",
+    "GB_isthatall",
+    "GB_whoa",
+    "GB_giveup"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}
