@@ -233,9 +233,10 @@ window.JUNG = (() => {
       c.globalCompositeOperation = 'source-over'; }
     c.restore(); }
   // ---------------- screen space: the broadcast window, the scoreboard (24), the minimap
-  function windowBox(c, T, k, show, text) { if (!show) return; const { a, b } = show, inU = eoc(seg(T, a, a + .4)), outU = seg(T, b - .4, b), sl = (1 - inU) + eio(outU); if (inU <= 0 || outU >= 1) return;
-    const W = 470, H = 290, X = 300 - (W + 340) * sl, Y = 60; c.save(); c.globalAlpha = 1 - outU * .5; c.__noText = X < 290;
-    c.fillStyle = 'rgba(10,8,20,.45)'; c.beginPath(); c.roundRect(X + 10, Y + 12, W, H, 22); c.fill(); if (window.TL && TL.box && 1 - outU * .5 > .7) TL.box(c, 'opaque:window', X, Y, X + W, Y + H);
+  function windowBox(c, T, k, show, text) { if (!show) return; const { a, b } = show, inU = sm(seg(T, a, a + .3)), outU = seg(T, b - .35, b); if (inU <= 0 || outU >= 1) return;
+    /* fix 19.12 (owner, 4:06): no slide over the flags panel / off the left edge — the window stays right of the panel (X 300) and fades in/out in place */
+    const W = 470, H = 290, X = 300, Y = 60; c.save(); c.globalAlpha = inU * (1 - outU); c.__noText = false; if (window.WINLOG) window.WINLOG.push({ T, X, Y, W, H, al: inU * (1 - outU) });
+    c.fillStyle = 'rgba(10,8,20,.45)'; c.beginPath(); c.roundRect(X + 10, Y + 12, W, H, 22); c.fill(); if (window.TL && TL.box && inU * (1 - outU) > .7) TL.box(c, 'opaque:window', X, Y, X + W, Y + H);
     c.save(); c.beginPath(); c.roundRect(X, Y, W, H, 22); c.clip();
     c.fillStyle = BART.lin(c, 0, Y, 0, Y + H, [[0, '#1A2A5A'], [.7, '#2A1A4A'], [1, '#120C24']]); c.fillRect(X, Y, W, H);
     for (const sx of [.2, .8]) { c.fillStyle = BART.lin(c, 0, Y, 0, Y + H, [[0, 'rgba(255,240,190,.35)'], [1, 'rgba(255,240,190,0)']]); c.beginPath(); c.moveTo(X + W * sx - 20, Y); c.lineTo(X + W * sx + 20, Y); c.lineTo(X + W * sx + 120 * (sx < .5 ? 1 : -1) + 60, Y + H); c.lineTo(X + W * sx + 120 * (sx < .5 ? 1 : -1) - 60, Y + H); c.closePath(); c.fill(); }

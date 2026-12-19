@@ -527,7 +527,7 @@ window.J1COMBAT = (P, api) => {
   // ---------------- the bar chunks + hit-stops (after all the lists)
   for (const [id, s, d] of CB.CHUNK) fx(s, s + .7, 1e9, (g, ss, u) => { const p = pos(id, ss); if (ss >= (P.OUT[id] ? 1e9 : 1e9)) return; const x = p.x, y = p.y + 16, wd = 104 * d / 100; g.save(); g.translate(x + 52 - wd / 2 + 60 * eoc(u), y + 7 - 90 * eoc(u) + 160 * u * u); g.rotate(2.5 * u);
     g.globalAlpha = 1 - seg(u, .6, 1); g.fillStyle = '#FF3A2A'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.beginPath(); g.roundRect(-wd / 2, -7, wd, 14, 5); g.fill(); g.stroke(); g.restore();
-    if (u < .3) { g.save(); g.globalAlpha = 1 - u / .3; g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x + 30, y + 7, 40, 0, TAU); g.fill(); g.restore(); } });
+    if (u < .14) { g.save(); g.globalAlpha = .45 * (1 - u / .14); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x + 30, y + 7, 34, 0, TAU); g.fill(); g.restore(); } });   /* fix 19.12 (owner, 6:39): the bar-chip flash was a solid white disc ~0.3 s — now half-transparent, < 0.1 s */
   CB.hs = (id, s) => { for (const [h, t] of CB.HS) if (h === id && s >= t && s < t + HSD) return t; return s; };
   // the boss bar (100 − the hits; 0 at the crumble)
   CB.bossHp = s => Math.max(0, 100 - CB.BOSS.reduce((m, [t, d]) => m + (s >= t ? d : 0), 0));
