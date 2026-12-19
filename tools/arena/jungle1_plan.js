@@ -170,10 +170,14 @@ window.J1PLAN = api => {
   out('CH', 34.4, { how: 'fling', dx: 560, dy: 140, h: 260 }); sfx(34.2, 'battle/hit'); ev(34.4, 'CH out'); P.SHAKE.push([w(34.4), 1]);
   tr('PT', [[31.4, 8960, 4560], [32.4, 9000, 4580], [34.6, 9350, 4760, { swim: 1 }], [58, 9700, 4500, { swim: 1 }], [110, 10430, 3920], [126, 10200, 4350, { swim: 1 }], [131.6, 9260, 4560, { swim: 1 }], [133.4, 9200, 4550]]);
   // SOUTH COAST — GB alone: looks round, hides under the palms
-  tr('GB', [[33, 7300, 4550], [35.6, 7420, 4440], [64, 7500, 4400], [100, 8400, 4300], [129.5, 9050, 4600], [144.5, 9100, 4580], [165, 8300, 4000], [205, 7000, 3500], [300, 5600, 2900], [336, 5200, 2650], [372, 4900, 2450], [376, 4800, 2400], [398, 4700, 2330], [418, 4650, 2080], [431, 4700, 2200], [435.4, 5100, 2350]]);
+  tr('GB', [[33, 7300, 4550], [35.6, 7420, 4440], [64, 7500, 4400], [100, 8400, 4300], [129.5, 9050, 4600], [144.5, 9100, 4580], [165, 8300, 4000], [205, 7000, 3500], [300, 5600, 2900], [336, 5200, 2650], [372, 4900, 2450], [376, 4800, 2400], [398, 4700, 2330], [411.6, 4666, 2160], [413, 4600, 2120], [414.5, 4560, 2230], [416, 4640, 2330], [417.5, 4760, 2280], [419, 4800, 2150], [420.5, 4700, 2060], [422, 4600, 2120], [423.5, 4620, 2260], [425, 4740, 2320], [426.5, 4840, 2240], [428, 4780, 2100], [429.5, 4660, 2170], [431, 4720, 2290], [432.5, 4860, 2300], [434, 5000, 2260], [435.4, 5100, 2350], [437, 5160, 2290], [438.5, 5080, 2240], [440, 5060, 2300], [441.5, 4960, 2400], [443, 5160, 2270]]);   // owner 19.12: the duel on the move — they circle, close in and part
   look('GB', 32.0, 33);
   // RIVER MOUTH (crate C4, ID opens it 66.9 — «Mine. Bye!»): PH jumps ID — ID's silat counter — PH, wounded, runs to the palm
-  tr('ID', [[31.4, 8270, 3440], [33, 8250, 3500], [45, 8150, 3500], [60, 8250, 3500], [66.4, 8150, 3500], [66.8, 8160, 3510], [68, 8250, 3480], [100, 7400, 3900], [150, 8240, 4120], [160, 8240, 4120], [175, 7400, 3700], [205, 6400, 3300], [262, 5800, 2900], [300, 5300, 2600], [383, 4500, 2250], [418, 4250, 2160], [431, 4950, 2100], [434, 5080, 2000], [447, 5050, 1990], [450, 4420, 2050], [453.4, 4420, 2050]]);
+  tr('ID', [[31.4, 8270, 3440], [33, 8250, 3500], [45, 8150, 3500], [60, 8250, 3500], [66.4, 8150, 3500], [66.8, 8160, 3510], [68, 8250, 3480], [100, 7400, 3900], [150, 8240, 4120], [160, 8240, 4120], [175, 7400, 3700], [205, 6400, 3300], [262, 5800, 2900], [300, 5300, 2600], [383, 4500, 2250], [411.6, 4296, 2176], [413, 4330, 2060], [414.5, 4420, 2000], [416, 4380, 2120], [417.5, 4280, 2200], [419, 4300, 2080], [420.5, 4400, 2000], [422, 4480, 2100], [423.5, 4420, 2200], [425, 4520, 2140], [426.5, 4560, 2020], [428, 4500, 1980], [429.5, 4620, 2040], [431, 4950, 2100], [432.5, 5010, 1990], [434, 5080, 2000], [435.2, 4960, 2080], [436.4, 5000, 1950], [437.6, 5100, 2010], [438.8, 4990, 2080], [440, 4960, 1970], [441.2, 5060, 1960], [442.4, 5090, 2060], [443.6, 5040, 2000], [447, 5050, 1990], [450, 4420, 2050], [453.4, 4420, 2050]]);
+for (const id of ['GB', 'ID']) { const L = P.TRACK[id], a0 = w(411.7), a1 = w(443.7); let flip = id === 'GB' ? 1 : -1;   // the inserts (INS) stretch some legs to 3–4 s: split long legs with a sidestep
+  for (let i = 0; i < L.length - 1; i++) { const A = L[i], B = L[i + 1]; if (B[0] > a0 && B[0] <= a1 && B[0] - A[0] > 1.6) { const dx = B[1] - A[1], dy = B[2] - A[2], l = Math.hypot(dx, dy) || 1; flip = -flip;
+      L.splice(i + 1, 0, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - dy / l * 110 * flip, (A[2] + B[2]) / 2 + dx / l * 110 * flip]); i--; } }
+  for (const k of L) if (k[0] > a0 && k[0] <= a1) k[3] = { ...(k[3] || {}), lin: 1 }; }   // owner 19.12: the duel at a steady pace, no stops at the turn points
   holdP('ID', 67.6, 120, 'clover', { k: .01 });
   tr('PH', [[31.3, 8420, 3520], [33.6, 8700, 3900], [115, 8600, 3420], [118.4, 8600, 3420], [240, 7450, 2480], [261.6, 7450, 2480]]);
   // CAVES — CN + ES: CN's kick, ES's ghost dodge, ES runs down the slope
@@ -194,7 +198,7 @@ window.J1PLAN = api => {
   tr('CU', [[33.8, 5120, 4690], [37.4, 5170, 4700], [39.6, 5150, 4600], [40.8, 5000, 4590]]); act('CU', 33.6, 34.0, 'hop', { h: 30 }); act('CU', 33.9, 43.8, 'prop', { draw: () => A.hold(BAT, { a: -.6 }) });
   tr('TR', [[34, 4860, 4640], [35.5, 4870, 4800], [36.4, 4950, 4800], [37.6, 5080, 4860], [39.2, 5060, 4870], [40.2, 4960, 4870], [41, 4880, 4760], [42.0, 4890, 4610], [43.2, 4890, 4600], [61, 4900, 4600], [64, 4800, 4500], [120, 3600, 3900], [199, 2830, 4280], [202, 2860, 4260], [212, 3300, 3900], [270, 4200, 2900], [286, 4470, 2290]]);
   out('CU', 43.8, { how: 'fling', dx: 720, dy: -230, h: 300, spin: 9 }); sfx(43.6, 'battle/hit'); ev(43.8, 'CU out'); P.SHAKE.push([w(43.8), .8]);
-  tr('SA', [[34.6, 5000, 4840], [37.2, 5000, 4850], [38.8, 4500, 4850], [64, 4550, 4800], [72.6, 6650, 3650], [74.6, 6594, 3354], [79, 6646, 3460], [150, 3300, 4300], [190.6, 2760, 4320], [192.6, 2655, 4345]]);
+  tr('SA', [[34.6, 5000, 4840], [37.2, 5000, 4850], [38.8, 4500, 4850], [40.8, 3820, 4880], [60, 3880, 4830], [64, 4550, 4800], [72.6, 6650, 3650], [74.6, 6594, 3354], [79, 6646, 3460], [150, 3300, 4300], [190.6, 2760, 4320], [192.6, 2655, 4345]]);
   // TEMPLE — RU, MA, KR: MA's punch on KR, KR's medal off RU's armour and KR runs wounded; MA never tires, dances round the slow RU (two misses);
   //   RU's staff on the ground → the crack → MA stunned → RU's heavy blow (59.8)
   tr('KR', [[34, 4580, 3150], [35, 4540, 3120], [37, 4300, 2950], [61, 4300, 2950], [64, 5250, 3560], [120, 5100, 3000], [220, 4900, 2700], [286, 4400, 2200], [310, 4400, 2200], [313, 4900, 2600], [365, 4900, 2600], [368.2, 4900, 2600], [368.9, 4760, 2700]]);   /* 19.12: KR steps out from behind the boulder — fully visible for RU's bolt */
@@ -266,7 +270,7 @@ window.J1PLAN = api => {
   fx(125, 160, PALM_ZA.y, (g, s) => A.bigPalm(g, PALM_ZA.x, PALM_ZA.y, s, s > w(140) && s < w(141) ? .06 * sin((s - w(140)) * 30) : .02 * sin(s), seg(s, w(140), w(141.8)), 3, .1, .25, 40));
   hit('ZA', 140.0, 10); out('ZA', 141.6, { how: 'flip', dx: 60, dy: 30, h: 60, spin: 3 }); sfx(140.0, 'battle/hit'); sfx(140.6, 'jungle/coconut_barrage', -3); ev(141.6, 'ZA out');
   shot(137.8, { at: [9200, 4480], z: 1.4 }, .5);
-  act('GB', 145.0, 145.8, 'hop', { h: 30 }); pop(145.6, 'rocket', 'GB'); holdP('GB', 145.6, 443.6, 'rocket', { k: .6 }); sfx(145.5, 'jungle/crate_open');
+  act('GB', 145.0, 145.8, 'hop', { h: 30 }); pop(145.6, 'rocket', 'GB', 1.8, 0, 120);   /* fix1: off ES's face behind */ holdP('GB', 145.6, 443.6, 'rocket', { k: .6 }); sfx(145.5, 'jungle/crate_open');
   shot(144.6, { on: 'GB', z: 1.7 }, .5); shot(149.2, { on: ['ES', 'GB'], z: 1.45 }, .5);
   const volley = (s0, from, tx, ty, n = 4, gap = .22) => { for (let i = 0; i < n; i++) { const t0 = s0 + i * gap, x1 = tx + (i - n / 2) * 70, y1 = ty + (i % 2) * 40;
       fx(t0, t0 + .55, 1e9, (g, s, u) => { const p = pos(from, s), x0 = p.x + 60, y0 = p.y - 70, x = lerp(x0, x1, u), y = lerp(y0, y1, u) - 160 * sin(PI * u); A.rocket(g, x, y, Math.atan2(y1 - y0 - 320 * cos(PI * u), x1 - x0), s); });
@@ -367,7 +371,7 @@ window.J1PLAN = api => {
   act('PE', 318.2, 999, 'fn', { fn: (s, u, t) => ({ y: PEC.y - 60 * eio(cl(t / .6)) }) }); act('PE', 318.8, 999, 'hide');
   P.SLOW.push({ s: w(CUT_S), hold: K1.CRYPT_D });
   P.CUT = [{ name: 'crypt', s: w(CUT_S), d: K1.CRYPT_D, draw: (g, tc, o) => K1.cryptScene(g, tc, o), actors: tc => K1.cryptActors(tc),
-    lines: { J1_PE_wrong: 4.0, J1_E_peru: 12.0 }, sfx: [[5.2, 'battle/hit', -3], [5.9, 'battle/hit', -3], [6.5, 'battle/hit']] }];
+    lines: { J1_PE_wrong: 2.2, J1_E_peru: 11.8 }, sfx: [[4.45, 'battle/hit', -3], [5.3, 'battle/hit', -2], [6.6, 'battle/hit'], [11.3, 'battle/hit', -6], [11.85, 'battle/hit', -6], [12.4, 'battle/hit', -6]] }];   // owner 19.12: the pokes, the skeleton's blow, the chest on the jambs
   ev(CUT_S, 'PE into the cave (crypt)');
   act('PE', 313.4, 314.4, 'dodge', { dx: 20, dy: 10, h: 120 }); hit('PE', 314.2, 30); sfx(314.2, 'battle/hit', -4); act('PE', 315, 322, 'face', { brow: 'worried', wide: 1 });
   out('PE', 0, { how: 'gas', dx: 0, dy: 0, h: 40, fd: .9 }); ev(320, 'PE in the gas');
@@ -390,6 +394,8 @@ window.J1PLAN = api => {
   const VB = { x: GC.x + 2300 * cos(.41), y: GC.y + 2300 * sin(.41) };   // stage 3 (17.12): .35 → .41 — the ice block now rolls on a line free of trunks (the same 2300 from the gas centre)
   act('VN', 358.4, 999, 'fn', { fn: (s, u, t) => { const k = eio(cl((t - .8) / 3.2)), th = k * 9, cx = lerp(C2.x - 60, VB.x, k), cy = lerp(C2.y + 10, VB.y, k) - R; return { x: cx - R * Math.sin(th), y: cy + R * Math.cos(th), rot: th,   /* 19.12: rolls about its CENTRE (the ball rotates about its foot) — stays centred in the ice cube */ f: { brow: 'worried', wide: 1, mouth: 'wavyP' } }; } });
   act('VN', 358.4, 999, 'alpha', { a: 1 });
+  // fix1 19.12: the owner's allowed stops (no idle shuffle; tools/still_check.mjs skips them): frozen in the ice, caught in the pit, hiding behind the boulder, stunned
+  P.STILL = [['VN', w(358.3), w(999), 'frozen'], ['ES', w(354.25), w(355.0), 'trapped (pit)'], ['KR', w(365.2), w(368), 'hiding'], ['MA', w(59.1), w(60.2), 'stunned'], ['TR', w(294.9), w(296), 'stunned']];
   fx(358.4, 372, 1e9, (g, s) => { const p = pos('VN', s); if (s < outAt('VN') + 1.2) { const th = p.rot || 0, cx = p.x + R * Math.sin(th), cy = p.y - (p.air || 0) - R * Math.cos(th); g.save(); g.globalAlpha = .5; J.iceBlock(g, cx, cy + R * 1.225 + 4, R, s); g.restore(); } });   /* fix1 19.12 (owner): the ice semi-transparent, VN readable inside */
   out('VN', 0, { how: 'gas', dx: 0, dy: 0, h: 10, fd: .9 });
   shot(359.2, { fn: s => { const p = pos('VN', s); return { x: p.x - 80, y: p.y - 90, z: 1.4 }; } }, .5);
@@ -433,7 +439,14 @@ window.J1PLAN = api => {
   fx(442.6, 443.6, 1e9, (g, s, u) => { const a = pos('GB', s), b = pos('ID', s), back = u > .55, q = back ? (u - .55) / .45 : u / .55, x0 = back ? b.x : a.x, y0 = back ? b.y : a.y, x1 = back ? a.x : b.x, y1 = back ? a.y : b.y;
     A.rocket(g, lerp(x0, x1, q), lerp(y0, y1, q) - 80, Math.atan2(y1 - y0, x1 - x0), s); }); sfx(442.6, 'battle/shot'); P.STRIKE.push([w(442.6), 'GB']); act('ID', 443.0, 443.4, 'squash', { k: .25 });
   P.SLOW.push({ s: w(443.35), d: .25, k: .5 }, { s: w(443.6), hold: .3 }); out('GB', 443.6, { how: 'boom', dx: 380, dy: -40, h: 420, fd: 1.6, mouth: 'wavyP' }); sfx(443.6, 'battle/explosion'); P.SHAKE.push([w(443.6), 1.8]); ev(443.6, 'GB out');
-  shot(442.2, { fn: s => { const a = pos('GB', s), b = pos('ID', s); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 70, z: 1.6 }; } }, .4);
+  // owner 19.12 (answer to step 2): no standing apart in the duel — an exchange with what they already have: ID's coconuts, GB dodges and fires his rockets, ID dodges.
+  //   Visual only (coco / volley carry no damage): the HP, the heal and the outcome are untouched. 1) the duel's start 417.5–423; 2) around GB's tea 436.4–442.4.
+  for (const [id, ph] of [['GB', 0], ['ID', Math.PI]]) act(id, 411.8, 443.5, 'fn', { fn: (s, u, t, q) => { const k = sm(cl(u * 12)) * sm(cl((1 - u) * 45)); return { x: q.x + k * 75 * Math.sin(2.1 * s + ph), y: q.y + k * 42 * Math.cos(2.1 * s + ph) }; } });   // they circle each other all the duel long (in pos(): the throws follow them)
+  coco(412.9, 2); act('GB', 413.4, 414.3, 'dodge', { dx: -60, dy: 30, h: 50 }); volley(414.6, 'GB', 4300, 2210, 3, .22); act('ID', 414.9, 415.8, 'dodge', { dx: 70, dy: -30, h: 70 }); coco(416.3, 2); act('GB', 416.7, 417.6, 'dodge', { dx: 60, dy: -20, h: 50 });
+  coco(418.2, 3); act('GB', 418.8, 419.8, 'dodge', { dx: 70, dy: -30, h: 60 }); volley(420.0, 'GB', 4210, 2220, 3, .22); act('ID', 420.3, 421.2, 'dodge', { dx: -70, dy: 40, h: 70 });
+  coco(421.6, 2); act('GB', 422.0, 422.9, 'dodge', { dx: -50, dy: 30, h: 50 }); act('ID', 422.9, 423.6, 'hop', { h: 40, n: 2 });
+  coco(436.6, 3); act('GB', 437.2, 438.1, 'dodge', { dx: 70, dy: 20, h: 50 }); volley(439.0, 'GB', 5110, 2050, 3, .2); act('ID', 439.4, 440.3, 'dodge', { dx: -80, dy: -20, h: 70 });
+  coco(440.6, 2); act('GB', 441.0, 441.9, 'dodge', { dx: -60, dy: 10, h: 40 });  shot(442.2, { fn: s => { const a = pos('GB', s), b = pos('ID', s); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 70, z: 1.6 }; } }, .4);
 
   // ======================= 7:25 THE HELICOPTER — ID climbs the ladder, the window, the pull-back over the gassed island =======================
   shot(447.8, { on: 'ID', z: 1.35 }, .8); sfx(447.8, 'jungle/gas_hiss', -6); sfx(448.6, 'jungle/waterfall', -8);

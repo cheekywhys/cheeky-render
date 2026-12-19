@@ -114,8 +114,16 @@ window.JUNG = (() => {
   const OPENM = ['wheeP', 'gaspP', 'laughP'], BROWS = ['sly', 'up', 'angry', 'worried'];
   function hero(c, id, T, o = {}) { const nt = c.__noTL; c.__noTL = 1; try { return heroRaw(c, id, T, o); } finally { c.__noTL = nt; } }
   const NLDIR = new Map(), NLPREV = new Map();
-  function heroRaw(c, id, T, o = {}) { const s = S(T), p = o.p || pos(id, s), i = IDS.indexOf(id), O = OUT[id], out = O && s >= O.s, ou = out ? s - O.s : 0;
-    if (p.hide && !out) return;
+  // fix1 19.12 (owner «НИКТО НЕ СТОИТ»): a ball that stops on its track keeps moving — a fighter's shuffle (±26 px sideways, ±12 px in depth, small hops),
+  //   faded in by how slow the track is. Only DRAWN (pos(), the gas and the outs are untouched). Off when hidden / in the plane / on a canopy / swimming /
+  //   trapped / in P.STILL [[id, s0, s1, why]] (frozen, stunned, hiding — the owner's allowed stops).
+  const stillAt = (id, s) => (P.STILL || []).some(([h, a, b]) => h === id && s >= a && s < b);
+  function drift(id, s, p) { if (!window.JUNGLE_V2 || p.hide || p.inPlane || p.chute > 0 || p.ped || p.swim || p.yb || stillAt(id, s) || trapAt(id, s)) return null;
+    const a = pos(id, s - .15), b = pos(id, s + .15), sp = hyp(b.x - a.x, b.y - a.y) / .3, k = 1 - sm(cl(sp / 90)); if (k < .01) return null; const i = IDS.indexOf(id);
+    return { x: k * 26 * sin(s * 2.4 + i * 1.7), y: k * 12 * sin(s * 1.9 + i * 2.9), air: k * 14 * abs(sin(s * 4.6 + i)) }; }   // the hops never cancel a slow walk (the sideways sway could)
+  function heroRaw(c, id, T, o = {}) { const s = S(T), p0 = o.p || pos(id, s), i = IDS.indexOf(id), O = OUT[id], out = O && s >= O.s, ou = out ? s - O.s : 0;
+    if (p0.hide) { if (out && !O.noGhost && ou < 2.2) ghost(c, p0.x, p0.y, ou); return; }   // fix1 19.12: a hidden hero (PE in the cave) is out unseen — only its ghost rises from where it hides
+    const dr = out ? null : drift(id, s, p0), p = dr ? Object.assign({}, p0, { x: p0.x + dr.x, y: p0.y + dr.y, air: (p0.air || 0) + dr.air }) : p0;
     const fit = CLIB.outfit(id, T, 'survival'), h = hp(id, s), gas = !out && inGas(p.x, p.y, s), poi = !out && poisoned(id, s), cough = (gas || (poi && P.COUGH_POISON)) && (Math.floor(s * 2.2 + i) % 3 === 0);
     // the KO motion: fling (parabola + spin, lands), then a ghost rises from the landing point
     let x = p.x, y = p.y, A = PH * (p.ped || 0) + (p.air || 0) + (p.fly || 0), rot = p.rot || 0, sx = p.sx || 1, sy = p.sy || 1, alpha = p.alpha ?? 1;
@@ -187,7 +195,7 @@ window.JUNG = (() => {
     if (cough && !L) puff(c, x + p.dir * R * .8, y - A - R * .7, s);
     // a hit flash (white ring) in the first 0.25 s after a hit
     for (const [hid, ht] of P.HIT) if (hid === id && s >= ht && s < ht + .25) { const u = (s - ht) / .25; c.save(); c.globalAlpha = 1 - u; c.strokeStyle = '#FFFFFF'; c.lineWidth = 10; c.beginPath(); c.arc(x, cy0, R * (1.1 + .6 * u), 0, TAU); c.stroke(); c.restore(); }
-    if (W2 && c.__cuts && alpha > .3 && !p.yb) c.__cuts.push([x, cy0, R * 1.4]);   // stage 3b: the hole in the crowns over this ball (face readable)
+    if (W2 && c.__cuts && alpha > .3 && !p.yb) c.__cuts.push([x, cy0, R * (window.JCUT_K || 1.4), id]);   /* fix1 19.12: 1.8 ball, 15 % crown (jungle1.html) */   // stage 3b: the hole in the crowns over this ball (face readable)
     if (window.BT_FACES && alpha > .5) { const M = c.getTransform(); window.BT_FACES.push({ id, x: M.a * x + M.e, y: M.d * cy0 + M.f, r: R * M.a * (p.sc || 1), mouth, talk: !!L }); }
     const barF = g => { if (p.inPlane || A > 120) return; if (P.CB) { if (!out && !p.swim && alpha > .5 && !p.ped) P.CB.bar(g, id, x, y + (W2 ? 30 : 16), h, s, gas || poi, T, hpBar); } else if (!out && (h < 99.5 || gas) && !p.swim && alpha > .5) hpBar(g, x, y + (W2 ? 30 : 16), h, gas || poi, s); };
     if (W2 && c.__bars) { const M = c.getTransform(); c.__bars.push(g => { g.save(); g.setTransform(M); barF(g); g.restore(); }); } else barF(c); }   // stage 3b: the bar drawn after the crowns (never covered)   // V2: the bar lower, the ground shadow shows
@@ -326,5 +334,9 @@ window.JUNG = (() => {
     const vI = L => L && L.map(([a, b, ...r]) => [+V(a).toFixed(4), +V(b).toFixed(4), ...r]);
     const haz = [...JISL.HAZ.map(z => ({ ...z })), ...(P.HAZ || []).map(z => ({ ...z, on: vI(z.on), off: vI(z.off), draw: undefined })), { id: 'gas', kind: 'gas' }];
     return { fps, len: VE, dur: VE, dps: DPS, frames: F, haz }; }
-  return { draw, setData, positions, cutAt: T => { const q = cutAt(T); return q ? { name: q.name, v0: q.v0, d: q.d } : null; }, cam, pos, hp, hero, get LINES() { return LINES; }, get OUT() { return OUT; }, get LEN() { return V(P.END); }, S: T => S(T), V: s => V(s), GR, GC, IDS, P: () => P, outAt, inGas, combat: () => P.CB && P.CB.report(s => V(s)), bossHp: s => P.CB ? P.CB.bossHp(s) : 100 };
+  // fix1 19.12: the drawn point of a hero (pos + drift) and who the camera shows, for tools/arena/jungle1_still_check.mjs
+  function drawn(id, T) { const s = S(T), p = pos(id, s), d = s >= outAt(id) ? null : drift(id, s, p); return { x: p.x + (d ? d.x : 0), y: p.y + (d ? d.y : 0), air: (p.air || 0) + (p.fly || 0) + (d ? d.air : 0), hide: !!p.hide, out: s >= outAt(id), still: stillAt(id, s), trap: !!trapAt(id, s), plane: !!(p.inPlane || p.chute > 0 || p.yb), ped: !!p.ped }; }
+  function onScreen(T) { const s = S(T); if (cutAt(T)) return []; const q = SPLIT(s); if (q) return [...q.L.only, ...q.R.only]; const cm = cam(T), hw = 960 / cm.z, hh = 540 / cm.z;
+    return IDS.filter(id => { const p = pos(id, s); return p.x > cm.x - hw - 20 && p.x < cm.x + hw + 20 && p.y - (p.air || 0) > cm.y - hh + 40 && p.y - (p.air || 0) < cm.y + hh + 60; }); }
+  return { draw, setData, positions, drawn, onScreen, cutAt: T => { const q = cutAt(T); return q ? { name: q.name, v0: q.v0, d: q.d } : null; }, cam, pos, hp, hero, get LINES() { return LINES; }, get OUT() { return OUT; }, get LEN() { return V(P.END); }, S: T => S(T), V: s => V(s), GR, GC, IDS, P: () => P, outAt, inGas, combat: () => P.CB && P.CB.report(s => V(s)), bossHp: s => P.CB ? P.CB.bossHp(s) : 100 };
 })();

@@ -391,7 +391,7 @@ window.HIDE2 = (() => {
       const { A, B } = E, u = s - P, FALL = .9, LAND = 1.75, HS = .45, st = [p.x0 + dx + 4 / 3 * p.pu, FT + 3 * p.pu];
       if (u >= .64 && u < LAND) { Object.assign(A, { brow: 'worried', wide: .5, lid: 0, mouth: 'wavyP' }); A.look = [-.2, -1]; }
       if (u >= LAND) { Object.assign(A, { brow: 'up', wide: 1, lid: 0, dots: true, mouth: 'oWideP', look: [.8, -.4] }); A.x += 4 * sin(T * 90); A.inside.push(fearTop(sm(u, LAND, LAND + .2))); A.over.push(shakeLines(1, T)); A.air += 40 * sin(PI * seg(u, LAND, LAND + .32)); }
-      if (!B) { E.objs.push(c => drawEmblem(c, 'sd', p.x0 + dx, FT, 1, 0, 0, 0)); return; }
+      if (!B) return;   // before the pop the triangle is part of the flag (under the lens, magnified in the glass)
       // the cape: from over the head to behind the back (remake 1 sunhat)
       const capeK = sm(u, .35, .75);
       if (capeK > 0) { E.behind = capeK > .5; E.piece.at = [lerp(B.x, B.x + .62 * R, capeK), lerp(top(B) - 150, B.y - B.air - 1.25 * R, capeK)]; E.piece.sc = lerp(E.piece.sc, Math.min(1.7 * R / p.pw, 220 / p.ph), capeK); E.piece.rot = lerp(-.06, -.28, capeK); E.piece.flutter = .08 * sin(T * 7) * capeK; E.piece.amp = 12;

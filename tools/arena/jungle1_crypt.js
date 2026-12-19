@@ -25,7 +25,7 @@ window.J1K = (() => {
   //   Left wall quad QL: u along the wall from the front (0) to the back corner (1), v up. The door: u 0.36…0.70, jambs to v 0.30, arch to v 0.42.
   const QL = [[-60, 1080], [420, 560], [420, 40], [-60, -140]], QR = [[1500, 560], [1980, 1080], [1980, -140], [1500, 40]];
   const qp = (Q, u, v) => { const b0 = lerp(Q[0][0], Q[1][0], u), b1 = lerp(Q[0][1], Q[1][1], u), t0 = lerp(Q[3][0], Q[2][0], u), t1 = lerp(Q[3][1], Q[2][1], u); return [lerp(b0, t0, v), lerp(b1, t1, v)]; };
-  const DOOR = { u0: .36, u1: .70, vj: .30, va: .42 };
+  const DOOR = { u0: .30, u1: .78, vj: .36, va: .52 };   // owner 19.12: a wider side door — the chest jams across it, both jambs over its ends
   const CRYPT = { back: 560, top: 40, x0: 420, x1: 1500, QL, door: { ...DOOR, floor: qp(QL, (DOOR.u0 + DOOR.u1) / 2, 0), x: qp(QL, (DOOR.u0 + DOOR.u1) / 2, 0)[0], w: qp(QL, DOOR.u1, 0)[0] - qp(QL, DOOR.u0, 0)[0] },
     niches: [{ x: 640, k: 'bones' }, { x: 1290, k: 'skel' }], torches: [520, 800, 1120, 1420], sarc: { x: 960, y: 800, w: 504 } };
   // the door opening on the left wall as a screen polygon (u, v → x, y); ins = inset in u/v (for the frame)
@@ -362,65 +362,96 @@ window.J1K = (() => {
   //   7.4 PE at the sarcophagus, 8.0–9.4 pushes the lid off · 9.4 the gold chest out · 10.2–11.8 PE drags it to the side door · 11.8 stuck (the chest across
   //   the passage, wider than the door), the gas pours in 11.0–13.6 · 13.4 fade.
   const CRYPT_D = 14;
-  const PEP = Tc => {   // PE's path in the room: [x, y(contact), dir, air, sx/sy squash, rot]
-    const K = [[0, 150, 860], [2.2, 520, 900], [3.2, 500, 920], [4.2, 470, 930]];
-    let x, y, dir = 1, air = 0, sq = 0, rot = 0, mv = 1;
-    if (Tc < 4.2) { let i = 0; while (i < K.length - 2 && Tc > K[i + 1][0]) i++; const [a, ax, ay] = K[i], [b, bx, by] = K[i + 1], u = eio(cl((Tc - a) / (b - a))); x = lerp(ax, bx, u); y = lerp(ay, by, u); dir = 1; if (Tc > 2.2) { x += 14 * sin(Tc * 9); dir = 1; } }
-    else if (Tc < 6.8) { // the fight: a dodge back + up at 4.5, lunges that hit at 5.2, 5.9, 6.5
-      x = 470; y = 930; const dg = seg(Tc, 4.4, 4.9); x -= 90 * sin(PI * dg); air += 70 * sin(PI * dg);
-      for (const h of [5.2, 5.9, 6.5]) { const l = seg(Tc, h - .3, h + .15); x += 190 * sin(PI * l); if (l > 0 && l < 1) rot += .2 * sin(PI * l); }
-      x += 10 * sin(Tc * 11); }
-    else if (Tc < 8.0) { const u = eio(seg(Tc, 6.8, 7.6)); x = lerp(470, 640, u); y = lerp(930, 860, u); air = 30 * abs(sin(Tc * 9)); }
-    else if (Tc < 9.4) { const u = seg(Tc, 8.0, 9.4); x = 640 + 40 * eoc(u) + 8 * sin(Tc * 14); y = 860; sq = .1 * abs(sin(Tc * 7)); rot = .12; }
-    else if (Tc < 10.2) { const u = eio(seg(Tc, 9.4, 10.2)); x = lerp(680, 520, u); y = lerp(860, 930, u); air = 50 * sin(PI * u); dir = -1; }
-    else if (Tc < 11.8) { const u = eio(seg(Tc, 10.2, 11.8)); x = lerp(520, 190, u); y = lerp(930, 830, u); dir = 1; rot = -.15; sq = .06 * abs(sin(Tc * 10)); }   // walks backwards, pulling (faces the chest)
-    else { x = 190 + 8 * sin(Tc * 17); y = 830; dir = 1; rot = -.12 + .06 * sin(Tc * 9); sq = .1 * abs(sin(Tc * 6)); }   // stuck: tugs at the chest again and again
-    return { x, y, dir, air, sq, rot, mv }; };
-  const CHP = Tc => {   // the chest: null = still inside the sarcophagus; else { x, yb, rot }
-    if (Tc < 9.4) return null; if (Tc < 10.2) { const u = eio(seg(Tc, 9.4, 10.2)); return { x: lerp(960, 760, u), yb: lerp(700, 960, u) - 220 * sin(PI * u), rot: .3 * sin(PI * u) }; }
-    if (Tc < 11.8) { const u = eio(seg(Tc, 10.2, 11.8)); return { x: lerp(760, 482, u), yb: lerp(960, 846, u), rot: .04 * sin(Tc * 12) }; }
-    return { x: 482 + 5 * sin(Tc * 23), yb: 846, rot: .03 * sin(Tc * 19) }; };
-  const SKP = Tc => {   // the skeleton: { x, y, u, walk, dir, atk, hit, fall, eyes, behind (in the niche) }
+  // owner's answer to step 2 (19.12): PE fights the skeleton himself (2 pokes with his pole + a flash; the skeleton answers once, PE is thrown back; the 2nd poke
+  //   breaks it), the chest is ALWAYS in PE's hands (he flies up to the sarcophagus, lifts it over his head, carries it wobbling, greedy and happy), it jams across
+  //   the side door and bangs on the jambs (3 tugs: a hit + a camera shake), the gas fills the crypt (greed → panic), PE is out IN THE CRYPT (his ghost rises there).
+  const HITS = { poke1: 4.45, sk: 5.3, poke2: 6.6 }, TUGS = [11.25, 11.8, 12.35], KO = 12.9;
+  const bump = (t, a, d) => (t >= a && t < a + d) ? sin(PI * (t - a) / d) : 0;
+  const PEP = Tc => {   // PE: { x, y (contact), dir, air, sq, rot, poke (0–1 the thrust), carry }
+    let x, y, dir = 1, air = 0, sq = 0, rot = 0, poke = 0, carry = 0;
+    if (Tc < 2.2) { const u = eio(cl(Tc / 2.2)); x = lerp(150, 520, u); y = lerp(860, 930, u); air = 10 * abs(sin(Tc * 9)); }
+    else if (Tc < 4.0) { const u = eio(seg(Tc, 2.2, 4.0)); x = lerp(520, 470, u) + 12 * sin(Tc * 8); y = 935; air = 8 * abs(sin(Tc * 7)); }
+    else if (Tc < 5.3) { const w1 = seg(Tc, 4.0, 4.25), th = seg(Tc, 4.25, 4.5), bk = seg(Tc, 4.6, 5.1); x = 470 - 40 * sin(PI * .5 * w1) * (1 - th) + 105 * eoc(th) - 35 * eio(bk); y = 935; poke = bump(Tc, 4.25, .45); rot = .25 * poke - .12 * sin(PI * .5 * w1) * (1 - th); air = 6 * abs(sin(Tc * 10)); }
+    else if (Tc < 6.2) { const u = seg(Tc, 5.3, 5.9); x = lerp(540, 340, eoc(u)); y = 935; air = 110 * sin(PI * u); rot = -2.4 * eoc(u) * (1 - seg(Tc, 5.9, 6.2)); sq = .18 * bump(Tc, 5.9, .25); }   // thrown back by the skeleton's blow
+    else if (Tc < 7.0) { const w1 = seg(Tc, 6.2, 6.4), th = seg(Tc, 6.4, 6.65); x = 340 - 30 * sin(PI * .5 * w1) * (1 - th) + 215 * eoc(th); y = 935; poke = bump(Tc, 6.4, .5); rot = .3 * poke; air = 20 * sin(PI * th); }
+    else if (Tc < 7.5) { const u = eio(seg(Tc, 7.0, 7.5)); x = lerp(555, 650, u); y = lerp(935, 860, u); air = 40 * sin(PI * u); }
+    else if (Tc < 8.6) { const u = seg(Tc, 7.5, 8.6); x = 650 + 30 * eoc(u) + 8 * sin(Tc * 14); y = 860; sq = .1 * abs(sin(Tc * 7)); rot = .12; }   // pushes the lid off
+    else if (Tc < 9.1) { const u = eio(seg(Tc, 8.6, 9.1)); x = lerp(680, 960, u); y = lerp(860, 870, u); air = 230 * sin(PI * u * .5 + PI * .5 * u) * (1 - u) + 140 * u; }   // flies up to the sarcophagus
+    else if (Tc < 9.6) { x = 960; y = 870; air = 140 * (1 - eio(seg(Tc, 9.1, 9.6))); sq = .15 * bump(Tc, 9.1, .3); carry = eoc(seg(Tc, 9.15, 9.6)); }   // grabs and lifts the chest over his head
+    else if (Tc < 11.0) { const u = eio(seg(Tc, 9.6, 11.0)); x = lerp(960, 236, u); y = lerp(870, 770, u); dir = -1; air = 16 * abs(sin(Tc * 8)); rot = .16 * sin(Tc * 6.5); carry = 1; }   // carries it, wobbling
+    else { x = 236; y = 770; dir = -1; carry = 1; for (const tg of TUGS) { const k = bump(Tc, tg - .2, .4); x += 34 * k; y += 8 * k; rot += .24 * k; }   /* owner 19.12: PE pulls the chest TOWARDS himself and leans back */ x += 4 * sin(Tc * 21); if (Tc >= KO) { sq = .12; rot = -.25 * eoc(seg(Tc, KO, KO + .4)); } }
+    return { x, y, dir, air, sq, rot, poke, carry, mv: 1 }; };
+  const CHP = Tc => {   // the chest: null = inside the sarcophagus; else { x, yb, rot } — from 9.15 always over PE's head
+    if (Tc < 9.15) return null; const p = PEP(Tc), top = p.y + 4 - (p.air || 0) - 144 * (1 - (p.sq || 0));
+    if (Tc < 9.6) { const u = eoc(seg(Tc, 9.15, 9.6)); return { x: lerp(960, p.x + 20, u), yb: lerp(760, top + 8, u), rot: 0 }; }
+    let rot = .1 * sin(Tc * 6.5 + .6); if (Tc >= 11.0) for (const tg of TUGS) rot += .12 * bump(Tc, tg - .05, .35) * (Tc < tg + .1 ? 1 : -1);
+    return { x: p.x + (Tc >= 11.0 ? 70 : 20), yb: top + 8, rot }; };
+  const SKP = Tc => {   // the skeleton
     const N = CRYPT.niches.find(q => q.k === 'skel'), eyes = cl((Tc - 1.0) / .5);
-    if (Tc < 1.9) return { x: N.x, y: CRYPT.back - 40, u: 40, walk: 0, dir: -1, atk: 0, hit: 0, fall: 0, eyes, niche: 1, shake: Tc > 1.2 ? 4 * sin(Tc * 40) : 0 };
+    if (Tc < 1.9) return { x: N.x, y: CRYPT.back - 40, u: 40, walk: 0, dir: -1, eyes, niche: 1, shake: Tc > 1.2 ? 4 * sin(Tc * 40) : 0 };
     if (Tc < 2.5) { const u = seg(Tc, 1.9, 2.5); return { x: lerp(N.x, N.x + 40, u), y: lerp(CRYPT.back - 40, 700, u) - 120 * sin(PI * u), u: lerp(40, 60, u), walk: 0, dir: -1, eyes }; }
-    if (Tc < 4.2) { const u = eio(seg(Tc, 2.5, 4.2)); const P0 = [N.x + 40, 700], P1 = [1380, 930], P2 = [760, 940], q = u < .45 ? [lerp(P0[0], P1[0], u / .45), lerp(P0[1], P1[1], u / .45)] : [lerp(P1[0], P2[0], (u - .45) / .55), lerp(P1[1], P2[1], (u - .45) / .55)];
+    if (Tc < 4.0) { const u = eio(seg(Tc, 2.5, 4.0)); const P0 = [N.x + 40, 700], P1 = [1380, 930], P2 = [700, 940], q = u < .45 ? [lerp(P0[0], P1[0], u / .45), lerp(P0[1], P1[1], u / .45)] : [lerp(P1[0], P2[0], (u - .45) / .55), lerp(P1[1], P2[1], (u - .45) / .55)];
       return { x: q[0], y: q[1], u: lerp(60, 64, u), walk: Tc * 5, dir: u < .45 ? 1 : -1, eyes }; }
-    const fall = eoc(seg(Tc, 6.6, 7.3)), hit = Math.max(...[5.2, 5.9, 6.5].map(h => Tc >= h && Tc < h + .3 ? 1 - (Tc - h) / .3 : 0));
-    let x = 760 - 30 * sin(PI * seg(Tc, 4.3, 4.9)); for (const h of [5.2, 5.9, 6.5]) x += 60 * eoc(seg(Tc, h, h + .25)) * (1 - seg(Tc, h + .25, h + .6));
-    const atk = Math.max(sin(PI * seg(Tc, 4.2, 4.9)), sin(PI * seg(Tc, 5.4, 5.8)));
+    const fall = eoc(seg(Tc, HITS.poke2, HITS.poke2 + .55)), hit = Math.max(...[HITS.poke1, HITS.poke2].map(h => Tc >= h && Tc < h + .3 ? 1 - (Tc - h) / .3 : 0));
+    const x = 700 + 45 * bump(Tc, HITS.poke1, .5) + 70 * eoc(seg(Tc, HITS.poke2, HITS.poke2 + .3)) - 40 * bump(Tc, 5.0, .5);
+    const atk = Math.max(eio(seg(Tc, 4.9, 5.25)) * (1 - seg(Tc, 5.3, 5.6)), 0);
     return { x: x + (fall ? 0 : 6 * sin(Tc * 8)), y: 940, u: 64, walk: fall ? 0 : Tc * 3, dir: -1, atk: fall ? 0 : atk, hit, fall, eyes: 1 - fall }; };
-  const GASK = Tc => sm(seg(Tc, 11.0, 13.6));
-  function cryptScene(c, Tc, o = {}) { const T = o.T ?? Tc, t = Tc, gas = GASK(Tc), sk = SKP(Tc), pe = PEP(Tc), ch = CHP(Tc), lid = eio(seg(Tc, 8.0, 9.4));
-    c.save(); crypt(c, t, { skelOut: Tc >= 1.9, gas });
+  // the chest jammed in the side door: an affine map into the wall plane (u along the wall, v up); tugs knock it ±u
+  const jamM = Tc => { let dr = 0, dx = 0; TUGS.forEach((tg, i) => { const k = bump(Tc, tg - .12, .38); dr += (i % 2 ? .05 : -.05) * k; dx += 20 * k; });   // the chest jerks FROM PE's pull (a beat after him)   // crooked across the opening: left end behind the left jamb, right end behind the right one
+    const r = -.45 + dr, sx = .74, sy = .55, cx = 178 + dx, cy = 575; return [cos(r) * sx, sin(r) * sx, -sin(r) * sy, cos(r) * sy, cx - sin(r) * sy * 150, cy + cos(r) * sy * 150]; };   // a flattened chest, centre in the opening
+  // PE's two hands gripping the chest's bottom edge (where his top meets it), until the end — he never lets go
+  function grip(c, pe, M) { for (const sd of [-1, 1]) { const lx = (pe.x + sd * 56 - M[4]) / M[0], hx = M[0] * lx + M[4], hy = M[1] * lx + M[5] + 8;
+      c.fillStyle = '#D91023'; c.beginPath(); c.ellipse(hx, hy, 19, 15, M[1] / M[0], 0, TAU); c.fill(); ol(c, 4);
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(hx - 5, hy - 5, 6, 4, 0, 0, TAU); c.fill(); } }  function jambs(c) { for (const [ua, ub] of [[.18, DOOR.u0], [DOOR.u1, .90]]) { const P = [qp(QL, ua, 0), qp(QL, ub, 0), qp(QL, ub, .46), qp(QL, ua, .46)]; poly(c, P);
+      c.fillStyle = lin(c, P[0][0], 0, P[1][0], 0, [[0, '#8E92A2'], [1, '#62667A']]); c.fill(); ol(c, 4);
+      c.strokeStyle = 'rgba(30,28,40,.55)'; c.lineWidth = 3; for (const v of [.12, .24, .36]) { const a = qp(QL, ua, v), b = qp(QL, ub, v); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } } }  const GASK = Tc => sm(seg(Tc, 10.4, 12.6));
+  const SHAKE = Tc => { let k = 0; for (const h of [HITS.poke1, HITS.sk, HITS.poke2, ...TUGS.map(t => t + .1)]) k += Tc >= h && Tc < h + .3 ? 1 - (Tc - h) / .3 : 0; return k; };
+  function flash(c, x, y, u, r = 46) { if (u <= 0 || u >= 1) return; c.save(); c.globalAlpha = 1 - u; c.translate(x, y); c.rotate(u * .6); c.fillStyle = '#FFF6C8'; c.strokeStyle = '#FFB020'; c.lineWidth = 4; c.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = (i % 2 ? .38 : 1) * r * (.7 + .5 * u); i ? c.lineTo(cos(a) * rr, sin(a) * rr) : c.moveTo(cos(a) * rr, sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
+  function ghostC(c, x, y, u, R) { const k = seg(u, 0, 1.2), gy = y - R - 30 - 230 * eoc(k); c.save(); c.globalAlpha = .88 * (1 - seg(u, 1.1, 1.5));
+    c.fillStyle = 'rgba(230,240,255,.85)'; c.strokeStyle = 'rgba(60,70,110,.85)'; c.lineWidth = 3; c.beginPath(); c.arc(x, gy, R * .8, PI, 0); for (let i = 0; i <= 6; i++) c.lineTo(x + R * .8 - i * R * .267, gy + R * .8 + (i % 2 ? 0 : 16) + 5 * sin(u * 9 + i)); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = INK; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * R * .27, gy - 4, 7, 11, 0, 0, TAU); c.fill(); } c.beginPath(); c.ellipse(x, gy + R * .32, 10, 14, 0, 0, TAU); c.fill(); c.restore(); }
+  function cryptScene(c, Tc, o = {}) { const T = o.T ?? Tc, t = Tc, gas = GASK(Tc), sk = SKP(Tc), pe = PEP(Tc), ch = CHP(Tc), lid = eio(seg(Tc, 7.5, 8.6)), sh = SHAKE(Tc);
+    c.save(); if (sh > 0) c.translate(14 * sh * sin(Tc * 70), 9 * sh * cos(Tc * 61));
+    crypt(c, t, { skelOut: Tc >= 1.9, gas });
     if (sk.niche) { c.save(); c.translate(sk.shake || 0, 0); skeleton(c, sk.x, sk.y, sk.u, { t, walk: 0, dir: -1, eyes: sk.eyes }); c.restore(); }
     const A = [];
     A.push({ y: CRYPT.sarc.y, draw: () => sarcophagus(c, CRYPT.sarc.x, CRYPT.sarc.y, CRYPT.sarc.w, { t, lid, glow: lid > .3 ? 1 : 0, chest: !ch }) });
     if (!sk.niche) A.push({ y: sk.y, draw: () => { skeleton(c, sk.x, sk.y, sk.u, { t, walk: sk.walk, dir: sk.dir, atk: sk.atk, hit: sk.hit, fall: sk.fall, eyes: sk.eyes });
       if (sk.hit > 0) { c.save(); c.globalAlpha = sk.hit; c.strokeStyle = '#FFFFFF'; c.lineWidth = 8; c.beginPath(); c.arc(sk.x, sk.y - sk.u * 2.4, sk.u * (1.2 + .5 * (1 - sk.hit)), 0, TAU); c.stroke(); c.restore(); } } });
-    if (ch) A.push({ y: ch.yb + 1, draw: () => { c.save(); c.translate(ch.x, ch.yb); c.rotate(ch.rot); goldChest(c, 0, 0, 420, { t }); c.restore(); } });
-    A.push({ y: Tc >= 11.8 ? ch.yb - 1 : pe.y, draw: () => peBall(c, pe, Tc, T, gas, o) });
+    const inDoor = Tc >= 10.6;
+    A.push({ y: inDoor ? 1e6 : pe.y + (Tc >= 8.6 && Tc < 11 ? 100 : 0), draw: () => { if (!(ch && Tc >= 10.6)) peBall(c, pe, Tc, T, gas, o);
+      if (ch) { const j = eio(seg(Tc, 10.6, 11.0)), M = jamM(Tc), R0 = [cos(ch.rot), sin(ch.rot), -sin(ch.rot), cos(ch.rot), ch.x, ch.yb];
+        if (j > 0) { c.save(); c.globalAlpha = .35 + .5 * gas; c.beginPath(); doorPoly(c); c.clip(); const dc = qp(QL, .5, .2), g = c.createRadialGradient(dc[0], dc[1], 10, dc[0], dc[1], 260);
+          g.addColorStop(0, 'rgba(200,240,90,.95)'); g.addColorStop(1, 'rgba(90,140,40,0)'); c.fillStyle = g; c.fillRect(dc[0] - 300, dc[1] - 400, 600, 800); c.restore(); }   // the gas glow in the passage behind the chest
+        c.save(); c.transform(...R0.map((v, i) => lerp(v, M[i], j))); goldChest(c, 0, 0, 420, { t }); c.restore();
+        if (j > 0) { c.save(); c.globalAlpha = j; jambs(c); c.restore(); peBall(c, pe, Tc, T, gas, o); c.save(); c.globalAlpha = j; grip(c, pe, M); c.restore(); } }
+      if (!ch || Tc < 10.6) {} } });   // jam (owner 19.12): the chest lies in the door's plane, wider than the opening, both jambs drawn OVER its ends; PE in front, face visible
     A.sort((a, b) => a.y - b.y).forEach(a => a.draw());
-    if (Tc >= 10.6) doorFront(c);
-    if (ch && Tc >= 11.8) { c.save(); c.translate(ch.x, ch.yb); c.rotate(ch.rot); goldChest(c, 0, 0, 420, { t }); c.restore(); }   // the chest in front: across the passage, PE behind it in the doorway
+    // the poke flashes at the pole's tip (on the skeleton's ribs, never on PE's face), the skeleton's blow on PE (at PE's side), the chest on the jamb
+    flash(c, 700 - 10, 940 - 64 * 2.2, (Tc - HITS.poke1) / .15, 52); flash(c, 750, 940 - 64 * 2.0, (Tc - HITS.poke2) / .15, 70); flash(c, 560 - 80, 935 - 72, (Tc - HITS.sk) / .15, 40);
+    TUGS.forEach((tg, i) => { const q = qp(QL, i % 2 ? DOOR.u1 : DOOR.u0, i % 2 ? .3 : .2); flash(c, q[0], q[1], (Tc - tg - .05) / .15, 40); });   // on the jamb the chest hits, at the door's edge
+    if (Tc >= KO + .1) ghostC(c, pe.x, pe.y - 60, Tc - KO - .1, 72);
     cryptLight(c, t, { gas });
-    // the cut's edges: 0.3 s from / to black
-    const fd = Math.max(1 - Tc / .3, seg(Tc, CRYPT_D - .35, CRYPT_D)); if (fd > 0) { c.fillStyle = `rgba(0,0,0,${fd})`; c.fillRect(-10, -10, 1940, 1100); }
-    c.restore(); }
-  function peBall(c, pe, Tc, T, gas, o) { const R = 72, fit = CLIB.outfit('PE', T, 'survival'), talk = o.talk ? o.talk('PE') : false, step = abs(sin(Tc * 9)) * (pe.mv ? 12 : 0);
-    const stuck = Tc >= 11.8, fight = Tc >= 4.2 && Tc < 6.8;
-    let mouth = fight ? 'gaspP' : stuck ? 'wavyP' : 'ohP', brow = fight ? 'angry' : 'worried', wide = fight ? 0 : 1, look = [pe.dir * .7, Tc > 8 && Tc < 9.4 ? .1 : -.05], mk = 1;
-    if (Tc < 1.2) { mouth = 'ohP'; look = [.6, -.2]; brow = 'up'; }
+    c.restore();
+    const fd = Math.max(1 - Tc / .3, seg(Tc, CRYPT_D - .35, CRYPT_D)); if (fd > 0) { c.fillStyle = `rgba(0,0,0,${fd})`; c.fillRect(-10, -10, 1940, 1100); } }
+  function peBall(c, pe, Tc, T, gas, o) { const R = 72, fit = CLIB.outfit('PE', T, 'survival'), talk = o.talk ? o.talk('PE') : false, step = pe.mv ? 8 * abs(sin(Tc * 9)) : 0;
+    const fight = Tc >= 4.0 && Tc < 7.0, greed = Tc >= 9.1 && Tc < 13 && gas < .35, panic = Tc >= 9.1 && gas >= .35, ko = Tc >= KO;
+    let mouth = fight ? (pe.poke > .2 ? 'gaspP' : 'pressP') : Tc >= 7.5 && Tc < 8.6 ? 'tightT' : 'flatP', brow = fight ? 'angry' : 'worried', wide = 0, happy = 0, look = [pe.dir * .7, -.05], mk = 1, pain = 0, squint = 0;
+    if (Tc < 1.2) { mouth = Tc > .3 && Tc < .75 ? 'ohP' : 'flatP'; look = [.6, -.2]; brow = 'up'; }
+    if (Tc >= 5.3 && Tc < 5.9) { pain = 1; mouth = 'wavyP'; }
+    if (greed) { mouth = 'smileT'; brow = 'sly'; happy = 1; look = [pe.dir * .5, -.35]; }
+    if (panic) { mouth = 'wavyP'; brow = 'worried'; wide = 1; squint = 0; look = [pe.dir * .8, 0]; }
+    if (ko) { mouth = 'wavyP'; pain = 1; wide = 0; }
     if (talk) { mouth = 'gaspP'; mk = .55 + .45 * abs(sin(T * 16)); }
     const A = (pe.air || 0) + step, sx = 1 + (pe.sq || 0), sy = 1 - (pe.sq || 0);
     c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(pe.x + 10, pe.y + 6, R * .9 / (1 + A / 200), R * .3 / (1 + A / 200), 0, 0, TAU); c.fill(); c.restore();
-    FUF.ball(c, { id: 'PE', x: pe.x, y: pe.y + 4, r: R, t: T, shadow: 0, air: A, look, brow, wide, pain: stuck ? 1 : 0, squint: gas > .4 ? .4 : 0, mouth, mouthK: mk, sx, sy, rot: pe.rot || 0,
+    FUF.ball(c, { id: 'PE', x: pe.x, y: pe.y + 4, r: R, t: T, shadow: 0, air: A, look, brow, wide, happy, pain, squint, mouth, mouthK: mk, sx, sy, rot: pe.rot || 0,
       mouthY: fit.mouthY || 0, under: [...(fit.under || [])], over: [...(fit.over || [])], props: [...(fit.props || [])] });
     const cy = pe.y + 4 - A - R;
-    if (gas > 0) { c.save(); c.globalAlpha = gas * .5; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#C8E060'; c.beginPath(); c.arc(pe.x, cy, R * 1.03, 0, TAU); c.fill(); c.restore();
+    if (gas > 0) { c.save(); c.globalAlpha = (ko ? .75 : gas * .5); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#C8E060'; c.beginPath(); c.arc(pe.x, cy, R * 1.03, 0, TAU); c.fill(); c.restore();
       for (let k = 0; k < 3; k++) { const u = (Tc * .9 + k / 3) % 1; c.fillStyle = `rgba(225,235,110,${.55 * (1 - u) * gas})`; c.beginPath(); c.arc(pe.x + (k - 1) * 36, cy - R - 20 - u * 70, 10 + 12 * u, 0, TAU); c.fill(); } }
-    if (o.faces) { const M = c.getTransform(); o.faces.push({ id: 'PE', x: M.a * pe.x + M.e, y: M.d * cy + M.f, r: R * M.a, mouth, talk }); } }
-  // the room's dynamic objects for the checks: PE's and the skeleton's centres (room px) at Tc
+    if (o.faces) { const M = c.getTransform(); o.faces.push({ id: 'PE', x: M.a * pe.x + M.e, y: M.d * cy + M.f, r: R * M.a, mouth, talk }); } }  // the room's dynamic objects for the checks: PE's and the skeleton's centres (room px) at Tc
   const cryptActors = Tc => { const p = PEP(Tc), k = SKP(Tc); return { PE: { x: p.x, y: p.y - (p.air || 0) - 72 }, SK: { x: k.x, y: k.y, fall: k.fall || 0 } }; };
   return { CRYPT, CRYPT_D, cryptScene, cryptActors, crypt, doorFront, cryptLight, niche, torch, torchLight, skull, bone, skeleton, sarcophagus, goldChest, rock, crystals, caveMouth, punji };
 })();

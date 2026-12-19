@@ -553,8 +553,12 @@ const V2 = () => !!window.JUNGLE_V2 && !!window.JST;   // 19.12 the rework's obj
     if (low.length) { if (!MK) MK = document.createElement('canvas'); MK.width = CL.width; MK.height = CL.height; const mk = MK.getContext('2d'); mk.drawImage(CL, 0, 0); for (const a of low) a.draw(g);
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(MK, 0, 0); g.restore(); g.setTransform(M); }
     const edge = 20 * cv.height / 1920 / Math.hypot(M.a, M.b); g.globalCompositeOperation = 'destination-out';
-    for (const [x, y, r] of c.__cuts) { const R0 = Math.max(1, r - edge / 2), R1 = r + edge / 2, gr = g.createRadialGradient(x, y, 0, x, y, R1); gr.addColorStop(0, 'rgba(0,0,0,.65)'); gr.addColorStop(R0 / R1, 'rgba(0,0,0,.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R1, 0, TAU); g.fill(); }
-    g.globalCompositeOperation = 'source-over'; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(CL, 0, 0); c.restore();
+    for (const [x, y, r] of c.__cuts) { const R0 = Math.max(1, r - edge / 2), R1 = r + edge / 2, gr = g.createRadialGradient(x, y, 0, x, y, R1); const ca = window.JCUT_A ?? .65; gr.addColorStop(0, `rgba(0,0,0,${ca})`); gr.addColorStop(R0 / R1, `rgba(0,0,0,${ca})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R1, 0, TAU); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    // fix1 19.12 (long_jungle_1): the hero visibility probe — the mean crown cover over each registered ball disc (cut r / JCUT_K = the ball), for jungle1_vis_check.mjs
+    if (window.JVIS) { const W = CL.width, H = CL.height; for (const [x, y, r, id] of c.__cuts) { if (!id) continue; const cx = M.a * x + M.e, cy = M.d * y + M.f, rr = r / (window.JCUT_K || 1.4) * Math.hypot(M.a, M.b), x0 = Math.max(0, Math.floor(cx - rr)), y0 = Math.max(0, Math.floor(cy - rr)), x1 = Math.min(W, Math.ceil(cx + rr)), y1 = Math.min(H, Math.ceil(cy + rr)); if (x1 <= x0 || y1 <= y0) continue;
+      const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data; let n = 0, a = 0; for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { if ((xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 > rr * rr) continue; n++; a += d[((yy - y0) * (x1 - x0) + (xx - x0)) * 4 + 3] / 255; } if (n) window.JVIS.push({ id, vis: 1 - a / n }); } }
+c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(CL, 0, 0); c.restore();
     const bars = c.__bars; c.__cuts = null; c.__bars = null; for (const f of bars) f(c); for (const a of top) a.draw(c); }
   // the minimap: the whole island (overview), gas, markers by the caller (mapXY gives minimap coords)
   function minimap(c, X, Y, W, H) { const O = overview(); c.save(); c.beginPath(); c.roundRect(X, Y, W, H, 14); c.save(); c.clip(); c.drawImage(O, 0, 0, O.width, O.height, X, Y, W, H); c.restore();

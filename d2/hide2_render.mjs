@@ -40,10 +40,12 @@ if (TLO) {
   tl.write(`${outDir}/timeline.json`, await p.evaluate('TL.meta()'));
   await b.close(); console.log(`timeline.json: ${N} frames in ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(0);
 }
+// FROM_F / TO_F: render only frames [FROM_F, TO_F) (a patch to splice into a ready video)
+const F0 = +process.env.FROM_F || 0, F1 = Math.min(N, +process.env.TO_F || N);
 const silent = `${outDir}/draft_silent.mp4`;
-const ff = spawn(FF, ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${OW}x${OH}`, '-r', String(FPS), '-i', '-', '-frames:v', String(N), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
+const ff = spawn(FF, ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${OW}x${OH}`, '-r', String(FPS), '-i', '-', '-frames:v', String(F1 - F0), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
 const t1 = Date.now();
-for (let i = 0; i < N; i++) {
+for (let i = F0; i < F1; i++) {
   await tl.begin(p, OW / 1080);
   const url = await p.evaluate((T, w) => window.frame(T, w), i / FPS, OW);
   await tl.take(p);
