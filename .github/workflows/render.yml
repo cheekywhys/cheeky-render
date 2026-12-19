@@ -1,5 +1,6 @@
 name: render
-run-name: render ${{ inputs.clip }} ${{ inputs.width }}x${{ inputs.height }} ${{ inputs.start }}   # the clip in the run's title: tools/cloud_render.mjs finds ITS run by it (19.12: two sessions dispatched at the same second)
+# run-name: the clip in the run's title, tools/cloud_render.mjs finds ITS run by it (19.12: two sessions dispatched at the same second)
+run-name: 'render ${{ inputs.clip }} ${{ inputs.width }}x${{ inputs.height }} ${{ inputs.start }}'
 # Manual cloud render: one clip, silent video only (sound is muxed locally afterwards).
 # ffmpeg (static build) and the Arial Black font come from actions/cache after the first run; npm from setup-node's cache.
 on:
@@ -73,7 +74,6 @@ jobs:
           ~/rtools/bin/ffmpeg -version | head -1
           google-chrome --version
       - name: render
-run-name: render ${{ inputs.clip }} ${{ inputs.width }}x${{ inputs.height }} ${{ inputs.start }}   # the clip in the run's title: tools/cloud_render.mjs finds ITS run by it (19.12: two sessions dispatched at the same second)
         env:
           CHROME: /usr/bin/google-chrome
           MUSIC: /nonexistent
