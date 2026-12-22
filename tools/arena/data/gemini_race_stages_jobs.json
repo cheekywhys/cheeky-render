@@ -1,0 +1,29 @@
+{
+ "pieces": [
+  {
+   "name": "c_E_deep",
+   "voice": "Puck",
+   "style": "an excited, warm, upbeat race commentator on a family cartoon show, energetic and clear, smiling while speaking, amazed, looking down into a huge canyon, a fun fact said with wonder",
+   "say": "It's over a kilometre deep!",
+   "check": "It's over a kilometre deep!",
+   "soft": [
+    "it's",
+    "over",
+    "a",
+    "kilometre",
+    "deep"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "c_E_deep"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

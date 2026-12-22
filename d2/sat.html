@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- d2/sat.html — MAP C «SATELLITE» + flag-window probe (satellite_probe_1): await window.shot({name, ...}) → PNG dataURL + timings. Engine d2/sat_scenes.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Anton";src:url("fonts_ofl/Anton-Regular.ttf") format("truetype")}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script>
+<script src="tz_geodata.js"></script><script src="data/country_colors.js"></script><script src="map_style.js"></script><script src="data/relief/rivers.js"></script><script src="sat_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('60px "Anton"'); if (!document.fonts.check('60px "Anton"')) throw new Error('Anton not loaded from d2/fonts_ofl');
+    const t0 = performance.now(); await MAPSTYLE.loadRelief('data/relief/');  window.prepMs = performance.now() - t0;
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    window.shot = async o => { const r = await SAT.shot(c, o.name, o); return { url: out.toDataURL('image/png'), ...r, heap: performance.memory ? performance.memory.usedJSHeapSize : 0 }; };
+    window.measure = f => SAT.measure(c, f);
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

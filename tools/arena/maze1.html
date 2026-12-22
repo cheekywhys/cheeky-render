@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- tools/arena/maze1.html — long_maze_1, the maze 0:00–4:00: window.shot({t, w}) → PNG dataURL (+ faces, text boxes, camera), window.frame(T, w) → raw RGBA for a renderer.
+     World: maze1_model.js (frozen data/maze1_sim.js; ?live = run the simulation here), scene: scene_maze1.js, speech: data/maze1_speech.js (when it exists). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script>
+<script src="lib/heroes_wear.js"></script><script src="lib/race_wear.js"></script><script src="lib/heroes_wear2.js"></script><script src="lib/heroes_wear3.js"></script>
+<script src="lib/squid_mouths.js"></script>
+<script>if (!/live/.test(location.search)) document.write('<script src="data/maze1_sim.js"><\/script>');</script>
+<script src="maze1_plans.js"></script><script src="maze1_cuts.js"></script><script src="maze1_model.js"></script><script src="maze_art.js"></script><script src="scene_maze1.js"></script>
+<script>document.write('<script src="data/maze1_speech.js" onerror="void 0"><\/script>');</script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'heroes';
+    await document.fonts.load('900 60px "Arial Black"');
+    // fix1 16.12: MAZE_SPEECH is in VIDEO seconds; the scene runs on MAZE (simulation) time → its copy is moved through the cuts
+    const X = MAZE_CUTS, SPV = window.MAZE_SPEECH_V = window.MAZE_SPEECH || []; window.MAZE_SPEECH = SPV.map(L => ({ ...L, start: X.v2m(L.start), end: X.v2m(L.start) + (L.end - L.start) })); window.SQUID_SPEECH = window.MAZE_SPEECH;
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); if (window.TL && TL.setCanvas) TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 9 / 16); } };
+    window.shot = o => { o = o.v != null ? { ...o, t: X.v2m(o.v) } : o;   /* t = MAZE time (the old tools), v = VIDEO time */ const w = o.w || 1920; size(w); c.setTransform(1, 0, 0, 1, 0, 0); window.MZ_FACES = []; const t0 = performance.now(); MAZE1.draw(c, o.t, w / 1920);
+      const faces = window.MZ_FACES, text = window.MZ_TEXT || []; window.MZ_FACES = null; return { url: out.toDataURL('image/png'), ms: performance.now() - t0, faces, text, cam: MAZE1.camAt(o.t) }; };
+    window.frame = (T, w) => { size(w); c.setTransform(1, 0, 0, 1, 0, 0); MAZE1.draw(c, X.v2m(T), w / 1920);   /* T = VIDEO time */ const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // window.setData() → the maze part's length (SPLIT = 270 − cuts: maze 0–240 + flood 240–270, maze time) + stop-list meta in VIDEO seconds (render_maze1.mjs)
+    window.setData = () => { const END = X.SPLIT, ev = MZM.SIM.EV.filter(e => X.m2v(e.t) != null).map(e => ({ ...e, t: X.m2v(e.t) }));   /* events inside a cut are not shown */
+      const actions = [...ev.filter(e => ['hit', 'bolas', 'stab'].includes(e.type)).map(e => ({ start: e.t, end: e.t + 1.3, name: `${e.on || e.who} knocked` })),
+        ...ev.filter(e => e.type === 'death').map(e => ({ start: e.t, end: e.t + 2.4, name: `${e.who} trap` }))];
+      const effects = ev.filter(e => ['hit', 'bolas', 'stab', 'trap fires'].includes(e.type)).map(e => ({ start: e.t, end: e.t + .3, name: e.type }));
+      const events = [0.2, ...ev.filter(e => ['pick', 'hit', 'bolas', 'stab', 'snatch', 'block', 'door', 'key used', 'exit', 'death', 'artifact', 'trap fires', 'build', 'toss', 'leap', 'junk', 'yield', 'panic'].includes(e.type)).map(e => e.t),
+        ...SPV.map(L => L.start), X.m2v(240)].filter(t => t >= 0 && t <= END).sort((a, b) => a - b).map(t => ({ t }));
+      if (window.TL && TL.setMeta) TL.setMeta({ end: END, cuts: [], scenes: [], firstEvent: 0.2, title: { present: true, required: false }, actions, effects, events, mustSee: [], speech: SPV.map(L => ({ who: L.who, start: L.start, end: L.end })) });
+      return END; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

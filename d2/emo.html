@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- d2/emo.html — ball_emotions_sheet_1 (map C + d2/ball_rig.js E10): window.shot({t}) → PNG of the frame at t (1080 wide); window.frame(T, w) → raw RGBA
+     (video, d2/emo_render.mjs); window.faces(list) → the face sheet (each emotion big); window.volume() → sx·sy over the clip. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="tz_geodata.js"></script><script src="sat_scenes.js"></script><script src="ball_rig.js"></script><script src="emo_voice_env.js"></script><script src="emo_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    TL.setCanvas(out); TL.setMeta(PROBE.tlMeta());
+    window.CG = { DUR: PROBE.END };   // d2/cg_render.mjs reads CG.DUR
+    window.shot = async o => { const t0 = performance.now(); await PROBE.prepare(o.t); PROBE.draw(c, o.t); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    window.frame = async (T, w) => { await PROBE.prepare(T); PROBE.draw(c, T);
+      const h = Math.round(w * 16 / 9); if (small.width !== w) { small.width = w; small.height = h; }
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, w, h);
+      const px = sc.getImageData(0, 0, w, h).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // the face sheet: one emotion per cell, big, on a neutral card (u = the time inside the emotion, so a laugh shows its open beat)
+    window.faces = ids => { const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 400 * ids.length; const g = cv.getContext('2d'); g.fillStyle = '#20324A'; g.fillRect(0, 0, cv.width, cv.height); PROBE.faces10(g, ids); return cv.toDataURL('image/png'); };
+    window.focus = t => PROBE.focus(t);
+    window.volume = () => PROBE.volume();
+    window.tiles = () => PROBE.tiles();
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

@@ -1,0 +1,24 @@
+name: smoke
+# Quick check after tools/cloud_cleanup.mjs: the repo checks out, npm ci works, the render code parses. No render, no artifacts.
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: syntax check of the renderers
+        run: |
+          set -e
+          n=0
+          for f in render.mjs d2/*_render.mjs tools/arena/render*.mjs; do [ -f "$f" ] && node --check "$f" && n=$((n+1)); done
+          echo "renderers parsed: $n"
+          google-chrome --version

@@ -1,0 +1,53 @@
+name: gemini_fusion
+# long_fusion_1_v2_fix1: the whole video voiced by Gemini TTS. Key = repo secret GEMINI_API_KEY (masked, never in the code). Artifact: gemini-fusion.
+on:
+  workflow_dispatch:
+    inputs:
+      budget_main:
+        description: 'max requests to gemini-3.8-flash-tts in this run (every call counts)'
+        required: true
+      budget_alt:
+        description: 'max requests to each fallback model'
+        required: true
+      jobs:
+        description: 'jobs file (default: the fusion one)'
+        required: false
+        default: 'tools/arena/data/gemini_fusion_jobs.json'
+      main_model:
+        description: 'main TTS model (empty = gemini-3.8-flash-tts)'
+        required: false
+        default: ''
+      alt_models:
+        description: 'fallback models, comma list ("-" = none; empty = the default list)'
+        required: false
+        default: ''
+      gc:
+        description: '1 = one line a request via generateContent'
+        required: false
+        default: ''
+
+jobs:
+  gemini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: install (numpy + faster-whisper)
+        run: pip install -q numpy "faster-whisper>=1.1"
+      - name: voices
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          JOBS: ${{ inputs.jobs }}
+          MAIN_MODEL: ${{ inputs.main_model }}
+          ALT_MODELS: ${{ inputs.alt_models }}
+          GC: ${{ inputs.gc }}
+        run: python tools/cloud/gemini_fusion.py "${{ inputs.budget_main }}" "${{ inputs.budget_alt }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gemini-fusion
+          path: out/gemf
+          retention-days: 1

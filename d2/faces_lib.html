@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- d2/faces_lib.html — faces_lib_1: the check sheet of the face library (d2/face_sprites.js + faces_lib/parts) on our RIG balls GB and BR.
+     window.sheet() → dataURL of out/faces_lib_1/sheet.png (d2/faces_lib_shots.mjs). Rows: 6 emotions × 3 variants × GB/BR, calm + smile,
+     then strips: blink (FSPR.blink), talking mouths (FSPR.talk on the UK line of ball_emotions_sheet_1), the «click» (FSPR.emote). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<script src="art.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="ball_rig.js"></script><script src="../faces_lib/parts/manifest.js"></script><script src="face_sprites.js"></script><script src="emo_voice_env.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    await FSPR.ready();
+    const RU = { shock: 'ШОК', laugh: 'СМЕХ', anger: 'ЗЛОСТЬ', horror: 'УЖАС', smirk: 'УХМЫЛКА', cry: 'ПЛАЧ', calm: 'СПОКОЙНО', smile: 'УЛЫБКА' };
+    const LOOK = { shock: [.2, 0], laugh: [.2, .1], anger: [.3, .05], horror: [-.25, 0], smirk: [.35, 0], cry: [-.1, .1], calm: [0, 0], smile: [.15, 0] };
+    const ballOf = (id, x, cy, r, t = 0) => ({ id: id + Math.round(x) + '_' + Math.round(cy), x, y: cy + r, r, t, air: 0, rot: 0, sx: 1, sy: 1, look: [0, 0], shadow: 0, keyMode: false, flagDraw: RIG.FLAG[id], inside: [], over: [], props: [] });
+    const txt = (g, s, x, y, px = 24, col = '#fff', al = 'center') => { g.fillStyle = col; g.font = `bold ${px}px Arial`; g.textAlign = al; g.fillText(s, x, y); };
+    window.sheet = () => {
+      const W = 260, H = 300, COLS = 6, HEAD = 54, rows = 7 + 4, cv = document.createElement('canvas'); cv.width = W * COLS; cv.height = HEAD * 5 + H * rows;
+      const g = cv.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, cv.width, cv.height);
+      let y0 = 0; const head = s => { txt(g, s, 16, y0 + 38, 30, '#FFD84A', 'left'); y0 += HEAD; };
+      head('ЭМОЦИИ — 3 варианта × Британия / Бразилия (лица — faces_lib\\parts, шар и флаг — наши)');
+      for (const emo of ['shock', 'laugh', 'anger', 'horror', 'smirk', 'cry']) {
+        for (let v = 1; v <= 3; v++) for (const [k, id] of ['GB', 'BR'].entries()) { const x = W * ((v - 1) * 2 + k) + W / 2;
+          FSPR.ball(g, ballOf(id, x, y0 + 130, 112), emo, v, { look: LOOK[emo] }); txt(g, `${RU[emo]} ${v} · ${id}`, x, y0 + 284); }
+        y0 += H; }
+      [['calm', 'GB'], ['calm', 'BR'], ['smile', 'GB'], ['smile', 'BR']].forEach(([emo, id], i) => { const x = W * i + W / 2;
+        FSPR.ball(g, ballOf(id, x, y0 + 130, 112), emo, 1, { look: LOOK[emo] }); txt(g, `${RU[emo]} · ${id}`, x, y0 + 284); });
+      y0 += H;
+      // blink: find a moment of each state in the first 30 s (seed 3)
+      head('МОРГАНИЕ И ВЗГЛЯД — FSPR.blink (моргание раз в 2–4 с, взгляд влево / вправо / вверх)');
+      const want = ['idle_open', 'idle_half', 'idle_closed', 'idle_left', 'idle_right', 'idle_up'], at = {};
+      for (let t = 0; t < 40 && Object.keys(at).length < 6; t += 1 / 120) { const s = FSPR.blink(t, 3).eyes; if (!(s in at)) at[s] = t; }
+      want.forEach((n, i) => { const x = W * i + W / 2, t = at[n], bl = FSPR.blink(t ?? 0, 3), id = i % 2 ? 'BR' : 'GB';
+        FSPR.ball(g, ballOf(id, x, y0 + 130, 112), 'calm', 1, { eyes: bl.eyes, look: bl.look }); txt(g, `${n.replace('idle_', '')} · t ${t == null ? '—' : t.toFixed(2)} с`, x, y0 + 284); });
+      y0 += H;
+      // talk: the UK line (2.01 s) every 1/6 s → 12 frames, GB then BR
+      head('РОТ ПО СЛОГАМ — FSPR.talk по громкости реплики UK (каждые 0,17 с)');
+      for (let i = 0; i < 12; i++) { const t = .1 + i * .17, m = FSPR.talk(t, EMO_ENV.UK), x = W * (i % 6) + W / 2, yy = y0 + H * Math.floor(i / 6), id = Math.floor(i / 6) ? 'BR' : 'GB';
+        FSPR.ball(g, ballOf(id, x, yy + 130, 112), 'calm', 1, { mouth: m }); txt(g, `${t.toFixed(2)} с · ${m.replace('talk_', '')}`, x, yy + 284); }
+      y0 += 2 * H;
+      // emote: calm → shock 2 at 1.00 s, the click squash
+      head('СМЕНА «ЩЕЛЧКОМ» — FSPR.emote: спокойно → ШОК 2 в 1,00 с (тело −10 % и назад)');
+      [.95, 1.0, 1.033, 1.066, 1.12, 1.3].forEach((t, i) => { const e = FSPR.emote(t, [[0, 'calm'], [1, 'shock', 2]]), x = W * i + W / 2, b = ballOf('GB', x, y0 + 130, 112);
+        Object.assign(b, RIG.vol(e.s)); FSPR.ball(g, b, e.emo, e.v, { look: LOOK[e.emo] }); txt(g, `${t.toFixed(3)} с · s ${e.s.toFixed(2)}`, x, y0 + 284); });
+      return cv.toDataURL('image/png'); };
+    // fixes of 19.12 in one strip: halo .3 (brows / wrinkles), black cavities horror 1 / 3 and shock 2, talk_rest ×1.3
+    window.strip = () => {
+      const W = 260, H = 300, cells = [['anger', 1, 'GB'], ['anger', 1, 'BR'], ['horror', 1, 'GB'], ['horror', 3, 'BR'], ['shock', 2, 'GB'], ['shock', 2, 'BR'], ['calm', 1, 'GB'], ['calm', 1, 'BR']];
+      const cv = document.createElement('canvas'); cv.width = W * cells.length; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, cv.width, cv.height);
+      cells.forEach(([emo, v, id], i) => { const x = W * i + W / 2; FSPR.ball(g, ballOf(id, x, 130, 112), emo, v, { look: LOOK[emo] });
+        txt(g, `${RU[emo]}${emo === 'calm' ? '' : ' ' + v} · ${id}`, x, 284); });
+      return cv.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

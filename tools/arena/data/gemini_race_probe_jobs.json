@@ -1,0 +1,41 @@
+{
+ "pieces": [
+  {
+   "name": "NG_music",
+   "voice": "Sadachbia",
+   "style": "a loud, joyful Nigerian man at a party, hyped, shouting happily",
+   "say": "Turn up the music!",
+   "check": "Turn up the music!",
+   "soft": [
+    "turn",
+    "up",
+    "the",
+    "music"
+   ]
+  },
+  {
+   "name": "NG_hold",
+   "voice": "Sadachbia",
+   "style": "a fearless Nigerian bus driver, hyped, shouting to the passengers before a jump",
+   "say": "Hold your seats!",
+   "check": "Hold your seats!",
+   "soft": [
+    "hold",
+    "your",
+    "seats"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "NG_music",
+    "NG_hold"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

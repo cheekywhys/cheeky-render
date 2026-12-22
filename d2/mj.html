@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- d2/mj.html — space_moon_jump_1 (map C): window.shot({t}) → PNG dataURL of the frame at t (1080 wide); window.frame(T, w) → raw RGBA (video,
+     d2/mj_render.mjs); window.scaleShot(i, t) → the frame + honest-scale marks of landing i (0 AU, 1 US, 2 EU). Engines d2/sat_scenes.js,
+     d2/moon_scenes.js (Moon parts), d2/face_sprites.js + faces_lib (faces), d2/ball_rig.js (splat), d2/mj_scenes.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}
+</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script>
+<script src="../tools/arena/lib/set4.js"></script><script src="../tools/arena/lib/set5.js"></script><script src="../tools/arena/lib/set6.js"></script><script src="../tools/arena/lib/set7.js"></script>
+<script src="ball_rig.js"></script><script src="../faces_lib/parts/manifest.js"></script><script src="face_sprites.js"></script>
+<script src="tz_geodata.js"></script><script src="sat_scenes.js"></script><script src="moon_scenes.js"></script><script src="mj_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded from d2/fonts');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    TL.setCanvas(out); TL.setMeta(MJ.tlMeta());
+    window.CG = { DUR: MJ.END };   // d2/cg_render.mjs reads CG.DUR
+    window.shot = async o => { const t0 = performance.now(); await MJ.prepare(o.t); MJ.draw(c, o.t); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    window.scaleShot = async (i, t) => { await MJ.prepare(t); MJ.draw(c, t); const info = MJ.scaleOverlay(c, i, t); return { url: out.toDataURL('image/png'), info }; };
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    window.frame = async (T, w) => { await MJ.prepare(T); MJ.draw(c, T);
+      const h = Math.round(w * 16 / 9); if (small.width !== w) { small.width = w; small.height = h; }
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, w, h);
+      const px = sc.getImageData(0, 0, w, h).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.tiles = () => MJ.tiles();
+    // the faces sheet (CHANNEL_RULES §13): every ball's face at the moments given, rows = balls, columns = moments; 1080-frame crops scaled to 220 px
+    window.faceSheet = async times => { const rows = {}, S = 220;
+      for (const t of times) { window.MJ_BOX = []; await MJ.prepare(t); MJ.draw(c, t); for (const bx of MJ_BOX) { (rows[bx.id] = rows[bx.id] || {})[t] = bx; } window.MJ_BOX = null;
+        for (const id in rows) if (rows[id][t]) { const bx = rows[id][t], k = document.createElement('canvas'); k.width = k.height = S; const g = k.getContext('2d'); const h = bx.r * 1.25; g.drawImage(out, bx.x - h, bx.y - h, 2 * h, 2 * h, 0, 0, S, S); rows[id][t] = k; } }
+      const ids = Object.keys(rows), sh = document.createElement('canvas'); sh.width = 90 + S * times.length; sh.height = S * ids.length; const g = sh.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, sh.width, sh.height);
+      g.font = 'bold 30px Arial'; g.fillStyle = '#fff'; ids.forEach((id, r) => { g.fillText(id, 12, r * S + S / 2); times.forEach((t, k) => { const im = rows[id][t]; if (im && im.getContext) g.drawImage(im, 90 + k * S, r * S); else { g.fillStyle = '#556'; g.fillText('—', 90 + k * S + 90, r * S + S / 2); g.fillStyle = '#fff'; } }); });
+      return sh.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

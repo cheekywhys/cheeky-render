@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- d2/gs.html — grew_shrank_remake_1: window.shot({t, w}) → PNG dataURL; window.frame(T, w) → raw RGBA. Engine d2/gs_scenes.js, data d2/data/gs_hist.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script><script src="../tools/arena/lib/national_set1.js"></script><script src="../tools/arena/lib/set4.js"></script><script src="../tools/arena/lib/lifts_wear.js"></script><script src="../tools/arena/lib/set6.js"></script><script src="../tools/arena/lib/set7.js"></script>
+<script src="tz_geodata.js"></script><script src="data/country_colors.js"></script><script src="map_style.js"></script><script src="data/relief/rivers.js"></script><script src="data/gs_hist.js"></script><script src="gs_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded from d2/fonts');
+    await MAPSTYLE.loadRelief('data/relief/');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out); TL.setMeta(GSS.tlMeta());
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 16 / 9); } };
+    window.shot = o => { const w = o.w || 1080; size(w); if (o.landClouds != null) MAPSTYLE.landClouds = !!o.landClouds; const t0 = performance.now(); GSS.draw(c, o.t, w / 1080); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    window.frame = (T, w) => { size(w); GSS.draw(c, T, w / 1080); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

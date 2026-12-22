@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- d2/fusion.html — fusion_1 («Country Fusion»): window.shot({t, w}) → PNG dataURL of the frame at time t, w px wide (1080 = full);
+     window.frame(T, w) → raw RGBA for a renderer (with window.lastMeasure = motion vs the previous frame at 135×240). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script><script src="fu_props1.js"></script><script src="fu_props2.js"></script><script src="fu_bg.js"></script><script src="fu_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    await document.fonts.load('900 60px "Arial Black"');
+    window.fontsOk = document.fonts.check('900 60px "Arial Black"');
+    if (!window.fontsOk) throw new Error('fonts not loaded from d2/fonts');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out);
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 16 / 9); } };
+    window.shot = o => { const w = o.w || 1080; size(w); const t0 = performance.now(); FU.draw(c, o.t, w / 1080); const ms = performance.now() - t0; return { url: out.toDataURL('image/png'), ms }; };
+    const sm = document.createElement('canvas'); sm.width = 135; sm.height = 240; const sc = sm.getContext('2d', { willReadFrequently: true }); let prev = null;
+    window.frame = (T, w) => { size(w); FU.draw(c, T, w / 1080);
+      sc.drawImage(out, 0, 0, 135, 240); const d = sc.getImageData(0, 0, 135, 240).data, lum = new Float32Array(135 * 240);
+      for (let i = 0; i < lum.length; i++) lum[i] = .2126 * d[i * 4] + .7152 * d[i * 4 + 1] + .0722 * d[i * 4 + 2];
+      let sum = 0, peak = 0; if (prev) for (let i = 0; i < lum.length; i++) { const x = Math.abs(lum[i] - prev[i]); sum += x; if (x > peak) peak = x; }
+      window.lastMeasure = { T, scene: FU.sceneAt(T).k, mean: prev ? +(sum / lum.length).toFixed(2) : 0, peak: Math.round(peak) }; prev = lum;
+      const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

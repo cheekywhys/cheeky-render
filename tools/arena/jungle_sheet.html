@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- tools/arena/jungle_sheet.html — long_jungle_1 step 1: the sheets (24 heroes in 'survival', the Guardian, the jaguar, the crocodile, the helicopter,
+     the item icons, the effects and traps, the new mountains). window.page(n, t) → { url, share } (share = flag % per hero, FUF measure). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("../../d2/fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../../d2/art.js"></script><script src="../../d2/timeline.js"></script><script src="../../d2/fr_art.js"></script><script src="../../d2/fu_art.js"></script><script src="../../d2/fu_face.js"></script>
+<script src="lib/clib.js"></script><script src="lib/flags_set1.js"></script><script src="lib/national_set1.js"></script><script src="lib/flags_set2.js"></script><script src="lib/national_set2.js"></script>
+<script src="lib/flags_set3.js"></script><script src="lib/national_set3.js"></script><script src="lib/set4.js"></script><script src="lib/set5.js"></script>
+<script src="lib/heroes_wear.js"></script><script src="lib/race_wear.js"></script><script src="lib/heroes_wear2.js"></script><script src="lib/heroes_wear3.js"></script><script src="lib/squid_mouths.js"></script><script src="lib/survival_wear.js"></script><script src="lib/survival_wear2.js"></script>
+<script src="battle_core.js"></script><script src="battle_art.js"></script><script src="fusion_art.js"></script>
+<script src="jungle_island.js"></script><script src="jungle_art.js"></script><script src="jungle_beasts.js"></script>
+<script>
+(async () => {
+  try {
+    CLIB.theme = 'survival';
+    await document.fonts.load('900 60px "Arial Black"');
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }), INK = '#1A1428', TAU = Math.PI * 2;
+    const HEROES = 'KR RU GB DE PL ES GR NL PT CH IE CN ID PH VN TR MN SA MA KE ZA CO PE CU'.split(' ');
+    const MOOD = ['smugP', 'tightT', 'pressP', 'grin', 'grinT', 'puffP', 'chewT', 'smileT', 'wobble', 'flatP', 'laugh', 'smile', 'hmP', 'laughP', 'hmP', 'chewT', 'grinT', 'tightT', 'smugP', 'smileT', 'laughP', 'grin', 'laugh', 'grinT'];
+    const label = (s, x, y, px = 30, col = '#FFFFFF') => { c.font = `900 ${px}px "Arial Black"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = px * .28; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
+    const title = s => { c.fillStyle = 'rgba(10,8,20,.72)'; c.fillRect(0, 0, 1920, 64); label(s, 960, 34, 34, '#FFE680'); };
+    const island = (x, y, z, t = 0, actors = []) => JISL.draw(c, { x, y, z }, t, 1, actors);
+    const OC = document.createElement('canvas'); OC.width = 1920; OC.height = 1080; const half = (x, y, z, t) => { JISL.draw(OC.getContext('2d'), { x, y, z }, t, 1); c.drawImage(OC, 480, 0, 960, 1080, 960, 0, 960, 1080); };
+    const dim = a => { c.fillStyle = `rgba(8,6,16,${a})`; c.fillRect(0, 0, 1920, 1080); };
+    const ball = (id, x, y, r, t, o = {}) => { const f = CLIB.outfit(id, t, 'survival'); FUF.ball(c, Object.assign({ id, x, y, r, t, shadow: 1, look: [0, .05], brow: f.brow || 'up', mouth: MOOD[HEROES.indexOf(id)] || 'smileT',
+      under: [...(f.under || [])], over: [...(f.over || [])], props: [...(f.props || [])], measure: true }, o)); };
+    const P = {};
+    // 1–2: the heroes, 12 per sheet, big
+    const heroSheet = (ids, n, t) => { island(5400, 3500, 1.0, t); dim(.45); title(`LONG_JUNGLE_1 — HEROES ${n}/2 — THEME «SURVIVAL» (flag % = measured)`);
+      ids.forEach((id, i) => { const cx = 160 + (i % 6) * 320, cy = 360 + Math.floor(i / 6) * 470; c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.roundRect(cx - 150, cy - 270, 300, 450, 24); c.fill();
+        ball(id, cx, cy + 90, 96, t); const sh = (window.FU_SHARE || {})[id]; label(`${id}  ${CLIB.NAME[id] || ''}`, cx, cy + 140, 22); if (sh) label(`flag ${sh.all}%`, cx, cy + 172, 22, sh.all >= 70 ? '#8AFF8A' : '#FF6A6A'); }); };
+    P[1] = t => heroSheet(HEROES.slice(0, 12), 1, t); P[2] = t => heroSheet(HEROES.slice(12), 2, t);
+    // 3: the Stone Guardian — idle, step, punch, rising out of the temple, crumbling
+    P[3] = t => { island(5400, 3350, 1.0, t); dim(.3); title('STONE GUARDIAN (≈3× a ball) — idle · step · punch · rise from the temple · crumble (flash)');
+      const s = 46, row = (y, L) => L.forEach(([x, o, lab]) => { JART.guardian(c, x, y, s, Object.assign({ t }, o)); label(lab, x, y + 44, 24); });
+      ball('GR', 150, 560, s, t); label('GR for scale', 150, 604, 20); ball('IE', 150, 990, s, t); label('IE for scale', 150, 1034, 20);
+      row(560, [[520, { pose: 'idle' }, 'IDLE'], [1000, { pose: 'step', u: .25 }, 'STEP (shakes the camera)'], [1520, { pose: 'punch', u: .45 }, 'PUNCH']]);
+      row(990, [[520, { pose: 'rise', u: .5 }, 'RISE FROM THE TEMPLE ≥2 s'], [1000, { pose: 'crumble', u: .24 }, 'CRUMBLE 1: cracks + flash'], [1520, { pose: 'crumble', u: .8 }, 'CRUMBLE 2: falls into stones']]); };
+    // 4: the jaguar (bamboo) + the crocodile (river)
+    window.CROC = [[1200, 395, { pose: 'lurk', h: .5 }, 'LURK: back + ridge under water'], [1500, 540, { pose: 'snap', u: .3, h: .6 }, 'STRIKE: jaws out'], [1650, 700, { pose: 'snap', u: .57, h: .15 }, 'SNAP + SPLASH']]; window.CROC_NL = [1700, 470];
+    P[4] = t => { island(5150, 4700, 1.0, t); half(6400, 2160, 1.0, t); dim(.12);
+      c.fillStyle = INK; c.fillRect(957, 64, 6, 1016); title('JAGUAR ≈2× a ball (stalk · leap from the bamboo · roar · swipe)   |   CROCODILE (lurk · strike · SNAP)');
+      const s = 48; JART.jaguar(c, 250, 400, s, { pose: 'stalk', t, h: .25 }); label('STALK (tail lashes)', 250, 470, 22);
+      JART.jaguar(c, 700, 470, s, { pose: 'leap', u: .5, t, h: .15 }); label('LEAP: shadow on the ground', 700, 530, 22);
+      JART.jaguar(c, 250, 900, s, { pose: 'roar', t, h: 1.15 }); label('ROAR (fangs)', 250, 1000, 22);
+      ball('CO', 840, 930, 50, t, { mouth: 'gaspP', brow: 'worried', wide: 1 }); JART.jaguar(c, 580, 900, s, { pose: 'swipe', u: .5, t, h: -.05 }); label('SWIPE at CO', 620, 1000, 22);
+      window.CROC.forEach(([x, y, o, lab]) => { JART.croc(c, x, y, s, Object.assign({ t }, o)); label(lab, x, y + 90, 22); });
+      ball('NL', window.CROC_NL[0], window.CROC_NL[1], 48, t, { mouth: 'gaspP', brow: 'worried', wide: 1 }); };
+    // 5: the helicopter over the waterfall: rotor disc, spotlight, shadow, rope ladder; ID on the ladder
+    P[5] = t => { island(4600, 1900, .9, t); dim(.15); title('RESCUE HELICOPTER — rotor blur · spotlight · shadow · rope ladder · ID holds the rung with gloves, legs dangle');
+      const gx = 4700, gy = 2140; c.save(); c.setTransform(.9, 0, 0, .9, 960 - 4600 * .9, 540 - 1900 * .9); const sw = .1 * Math.sin(t * 1.6);
+      const e = JART.heli(c, gx, gy, 55, { alt: 520, t, ladder: 1, swing: sw }); if (e) { const hg = JART.ladderHang(c, e.x, e.y, 55, t, { swing: sw * .5 }); ball('ID', hg.x, hg.y + 55, 55, t, { mouth: 'laughP', happy: 1 }); hg.hands(); }
+      JART.heli(c, 3900, 1800, 30, { alt: 300, t: t + .3, ladder: .5, light: false }); c.restore(); };
+    // 6: the item icons (find-badges)
+    P[6] = t => { c.fillStyle = '#16122A'; c.fillRect(0, 0, 1920, 1080); title('ITEM ICONS (find = big icon + glow 1.5–2 s; use = flash)');
+      const K = ['springs', 'jetpack', 'energy', 'leaves', 'medkit', 'ice', 'staff', 'coconuts', 'boomerang', 'hive', 'rocket', 'crystal', 'clover'];
+      K.forEach((k, i) => { const col = i < 7 ? i : i - 7, row = i < 7 ? 0 : 1, x = 150 + col * 270 + (row ? 135 : 0), y = 330 + row * 440; JART.badge(c, k, x, y, .62, t); }); };
+    // 7: effects and traps on the heroes
+    P[7] = t => { island(2400, 4400, 1.0, t); dim(.35); title('EFFECTS & TRAPS — chain lightning · tornado · bee swarm · ice block · vine snare (MN) · quicksand (SA) · camo · drink · jetpack · springs');
+      const r = 46;
+      ball('RU', 130, 380, r, t, { mouth: 'grinT', brow: 'angry' }); ball('TR', 330, 260, r, t, { mouth: 'gaspP', wide: 1 }); ball('KR', 470, 420, r, t, { mouth: 'gaspP', wide: 1 }); JART.chain(c, [[175, 290], [330, 214], [470, 374]], t); label('CHAIN LIGHTNING', 300, 470, 22);
+      JART.tornado(c, 720, 470, 40, t); ball('PH', 680, 300 + 20 * Math.sin(t * 5), r, t, { rot: t * 4, mouth: 'gaspP' }); label('TORNADO BOOMERANG', 730, 520, 22);
+      ball('MN', 1000, 460, r, t, { mouth: 'wavyP', brow: 'worried' }); JART.swarm(c, 1000, 380, 70, t, 12); label('BEE SWARM', 1000, 520, 22);
+      JART.iceBlock(c, 1260, 470, r, t); ball('VN', 1260, 466, r, t, { mouth: 'gaspP', wide: 1, pale: .6 }); c.save(); c.globalAlpha = .35; c.fillStyle = '#BEE8FF'; c.beginPath(); c.arc(1260, 420, r * 1.03, 0, TAU); c.fill(); c.restore(); JART.iceBlock(c, 1260, 470, r, t); label('ICE BLOCK', 1260, 520, 22);
+      const sn = JART.snare(c, 1560, 520, r, t); ball('MN', sn.x, sn.y, r, t, { shadow: 0, rot: sn.rot, mouth: 'wavyP', brow: 'worried', wide: 1 }); JART.snareLoop(c, sn.x, sn.y, r, sn.rot); label('VINE SNARE', 1560, 540, 22);
+      JART.quicksand(c, 1800, 470, r, t); ball('SA', 1800, 470 + r * .5, r, t, { mouth: 'gaspP', brow: 'worried', wide: 1 }); JART.quicksandFront(c, 1800, 470, r, t, .28); label('QUICKSAND', 1800, 520, 22);
+      // in use: VN camo (outline + rustle), CO drinks through a straw, DE on the jetpack (flame), PH on spring boots, KE + medkit
+      c.save(); c.globalAlpha = .22; ball('VN', 200, 900, r, t); c.restore(); c.save(); c.setLineDash([8, 7]); c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(200, 900 - r, r * 1.08, 0, TAU); c.stroke(); c.restore();
+      for (let k = 0; k < 3; k++) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.beginPath(); c.arc(200 + r * 1.4, 900 - r, 10 + k * 9, -.6, .6); c.stroke(); } label('LEAF CAMO', 200, 950, 20);
+      ball('CO', 560, 900, r, t, { mouth: 'chewT', props: [...(CLIB.outfit('CO', t, 'survival').props || []), (cc, rr) => { cc.save(); cc.translate(.9 * rr, .5 * rr); FUF.glove(cc, -.2 * rr, -.1 * rr, 0, 0, .32 * rr, 0, 'fist', { sleeve: '#FCD116' }); cc.translate(0, -.1 * rr); cc.scale(rr / 190, rr / 190); JART.ICON.energy(cc, t); cc.restore(); }] });
+      c.save(); c.fillStyle = 'rgba(200,255,80,.5)'; for (let k = 1; k < 6; k++) { c.beginPath(); c.arc(560 - k * 30, 900 - r + Math.sin(k) * 8, r * (1 - k * .14), 0, TAU); c.fill(); } c.restore(); label('ENERGY DRINK', 560, 950, 20);
+      JART.jetpackOn(c, 900, 800, r, t, false); ball('DE', 900, 800, r, t, { mouth: 'grinT' }); JART.jetpackOn(c, 1080, 860, r, t + .05, true); ball('DE', 1080, 860, r, t, { mouth: 'gaspP', brow: 'worried', wide: 1 }); label('JETPACK: flies / out of fuel', 990, 950, 20);
+      c.save(); c.translate(1330, 880); c.scale(.4, .4); JART.ICON.springs(c, t); c.restore(); ball('PH', 1330, 850, r, t, { mouth: 'laughP', happy: 1 }); label('SPRING BOOTS', 1330, 950, 20);
+      ball('KE', 1620, 900, r, t, { mouth: 'smileT' }); c.save(); c.translate(1700, 840); c.scale(.32, .32); JART.ICON.medkit(c, t); c.restore(); BART.glow(c, 1620, 900 - r, r * 2, '#8AFF8A', .4); label('MEDKIT (green tint goes)', 1620, 950, 20); };
+    // 8: the new mountains (relief by heights)
+    P[8] = t => { island(2700, 1500, .62, t); half(2300, 1300, 1.1, t);
+      c.fillStyle = INK; c.fillRect(957, 64, 6, 1016); title('MOUNTAINS — terraces by height: cliffs lit west / shaded east, strata, gullies, shelves, rounded summits (z .62 | z 1.1)'); };
+    window.page = (n, t = 1.3) => { c.setTransform(1, 0, 0, 1, 0, 0); window.FU_KEY = true; window.FU_SHARE = {}; P[n](t); window.FU_KEY = false; return { url: out.toDataURL('image/png'), share: window.FU_SHARE }; };
+    JISL.overview(); window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

@@ -1,0 +1,102 @@
+name: render
+# run-name: the clip in the run's title, tools/cloud_render.mjs finds ITS run by it (19.12: two sessions dispatched at the same second)
+# cloud_queue_2a (20.12): + kind — шортс передаёт 'short' (tools/short_chain.mjs → cloud_render --kind short); без него запуск считается длинным (tools/wait_cloud_free.mjs)
+run-name: 'render ${{ inputs.clip }} ${{ inputs.width }}x${{ inputs.height }} ${{ inputs.start }} ${{ inputs.kind }}'
+# Manual cloud render: one clip, silent video only (sound is muxed locally afterwards).
+# ffmpeg (static build) and the Arial Black font come from actions/cache after the first run; npm from setup-node's cache.
+on:
+  workflow_dispatch:
+    inputs:
+      clip:
+        description: 'clip name (folder name for the result)'
+        required: true
+        default: 'penalty_1'
+      renderer:
+        description: 'render script: node <renderer> <outDir> <width> <fps>'
+        required: true
+        default: 'd2/pen_render.mjs'
+      width:
+        description: 'width, px'
+        required: true
+        default: '1080'
+      height:
+        description: 'height, px (checked against the video)'
+        required: true
+        default: '1920'
+      fps:
+        description: 'frames per second'
+        required: true
+        default: '60'
+      seconds:
+        description: 'render only the first N seconds (test runs); empty = whole clip'
+        required: false
+        default: ''
+      start:
+        description: 'chunk start, s (arena chunks: START_SECONDS); empty = 0'
+        required: false
+        default: ''
+      kind:
+        description: 'short = a short (its run title ends with short; the queue lets shorts run side by side); empty = long / other'
+        required: false
+        default: ''
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: tools cache
+        id: tools
+        uses: actions/cache@v4
+        with:
+          path: ~/rtools
+          key: rtools-ffmpeg7-arialblack-v1
+      - name: get ffmpeg + font (cache miss only)
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/rtools/bin ~/rtools/fonts /tmp/dl
+          cd /tmp/dl
+          curl -sSL --retry 3 -o ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          tar -xf ff.tar.xz
+          cp ffmpeg-*-amd64-static/ffmpeg ffmpeg-*-amd64-static/ffprobe ~/rtools/bin/
+          curl -sSL --retry 3 -o arialb32.exe https://downloads.sourceforge.net/corefonts/arialb32.exe
+          sudo apt-get install -y -qq --no-install-recommends cabextract > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends cabextract > /dev/null)
+          cabextract -q -F 'AriBlk.TTF' -d ~/rtools/fonts arialb32.exe
+          ls -la ~/rtools/bin ~/rtools/fonts
+      - name: use tools
+        run: |
+          echo "$HOME/rtools/bin" >> "$GITHUB_PATH"
+          mkdir -p d2/fonts
+          cp ~/rtools/fonts/AriBlk.TTF d2/fonts/ariblk.ttf
+          ~/rtools/bin/ffmpeg -version | head -1
+          google-chrome --version
+      - name: render
+        env:
+          CHROME: /usr/bin/google-chrome
+          MUSIC: /nonexistent
+          MAX_SECONDS: ${{ inputs.seconds }}
+          START_SECONDS: ${{ inputs.start }}
+        run: |
+          start=$(date +%s)
+          node "${{ inputs.renderer }}" out/render "${{ inputs.width }}" "${{ inputs.fps }}"
+          echo "render seconds: $(( $(date +%s) - start ))" | tee out/render/render_time.txt
+          size=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 out/render/draft_silent.mp4)
+          echo "video: $size" | tee -a out/render/render_time.txt
+          echo "$size" | grep -q "^${{ inputs.width }},${{ inputs.height }}," || { echo "size mismatch: want ${{ inputs.width }}x${{ inputs.height }}"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.clip }}-${{ inputs.width }}x${{ inputs.height }}-${{ inputs.fps }}
+          path: |
+            out/render/draft_silent.mp4
+            out/render/timeline.json
+            out/render/sheet.jpg
+            out/render/render_time.txt
+          retention-days: 1

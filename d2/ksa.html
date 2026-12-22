@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- d2/ksa.html — saudi_argentina_2022_1 (copy of d2/kg.html): window.shot({t}) → PNG dataURL of the frame at t (1080 wide); window.frame(T, w) → raw RGBA (video);
+     window.faceSheet(times) → every hero's face crop at those times. Engines: d2/ksa_scenes.js, d2/face_sprites.js + faces_lib, d2/props_sprites.js + props_lib. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}
+</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="ball_rig.js"></script><script src="../faces_lib/parts/manifest.js"></script><script src="face_sprites.js"></script>
+<script src="../props_lib/parts/manifest.js"></script><script src="props_sprites.js"></script>
+<script src="ksa_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded from d2/fonts');
+    await FSPR.ready(); await PSPR.ready();
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    TL.setCanvas(out); TL.setMeta(KSA.tlMeta());
+    window.CG = { DUR: KSA.END };
+    window.shot = async o => { const t0 = performance.now(); KSA.draw(c, o.t); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    window.frame = async (T, w) => { KSA.draw(c, T);
+      const h = Math.round(w * 16 / 9); if (small.width !== w) { small.width = w; small.height = h; }
+      sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, w, h);
+      const px = sc.getImageData(0, 0, w, h).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    const IDS = Object.values(KSA.IDS);
+    window.faceSheet = async (times, only) => { const rows = {}, S = 240;
+      for (const t of times) { window.FU_GEO = []; KSA.draw(c, t); const geo = window.FU_GEO; window.FU_GEO = null;
+        for (const g of geo) { if (!(only ? [only] : IDS).includes(g.id) || g.r < 12) continue; const h = g.r * 1.45, k = document.createElement('canvas'); k.width = k.height = S;
+          k.getContext('2d').drawImage(out, g.c[0] - h, g.c[1] - h * .95, 2 * h, 2 * h, 0, 0, S, S); (rows[g.id] = rows[g.id] || {})[t] = k; } }
+      const ids = IDS.filter(i => rows[i]), sh = document.createElement('canvas'); sh.width = 230 + S * times.length; sh.height = 40 + S * ids.length; const g = sh.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, sh.width, sh.height);
+      g.font = 'bold 26px Arial'; g.fillStyle = '#fff'; times.forEach((t, k) => g.fillText(t.toFixed(2) + ' с', 230 + k * S + 70, 28));
+      ids.forEach((id, r) => { g.fillStyle = '#fff'; g.font = 'bold 20px Arial'; g.fillText(id, 8, 40 + r * S + S / 2); times.forEach((t, k) => { const im = rows[id][t]; if (im) g.drawImage(im, 230 + k * S, 40 + r * S); else { g.fillStyle = '#556'; g.fillText('—', 230 + k * S + 100, 40 + r * S + S / 2); } }); });
+      return sh.toDataURL('image/png'); };
+    window.geo = async T => { window.FU_GEO = []; KSA.draw(c, T); const g = window.FU_GEO; window.FU_GEO = null; return { t: T, heroes: g.map(o => [o.id, Math.round(o.c[0]), Math.round(o.c[1]), Math.round(o.r)]) }; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

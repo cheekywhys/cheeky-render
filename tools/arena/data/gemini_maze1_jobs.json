@@ -1,0 +1,1388 @@
+{
+ "pieces": [
+  {
+   "name": "RU_mine",
+   "voice": "Charon",
+   "style": "a greedy triumphant shout, grabbing a prize, one word",
+   "say": "Mine!",
+   "check": "Mine!",
+   "soft": [
+    "mine"
+   ]
+  },
+  {
+   "name": "US_yeehaw",
+   "voice": "Sadaltager",
+   "style": "a happy cowboy whoop while shoving someone aside",
+   "say": "Yeehaw!",
+   "check": "Yeehaw!",
+   "soft": [
+    "yeehaw"
+   ]
+  },
+  {
+   "name": "BR_gift",
+   "voice": "Fenrir",
+   "style": "delighted and surprised, catching something that rolled to his feet",
+   "say": "A gift!",
+   "check": "A gift!",
+   "soft": [
+    "a",
+    "gift"
+   ]
+  },
+  {
+   "name": "E_sixteen",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively",
+   "say": "Sixteen heroes. Eight keys. Only eight get out!",
+   "check": "Sixteen heroes. Eight keys. Only eight get out!",
+   "soft": [
+    "sixteen",
+    "heroes",
+    "eight",
+    "keys",
+    "only",
+    "get",
+    "out"
+   ]
+  },
+  {
+   "name": "E_pick",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, inviting the viewer",
+   "say": "Pick your hero in the comments!",
+   "check": "Pick your hero in the comments!",
+   "soft": [
+    "pick",
+    "your",
+    "hero",
+    "in",
+    "the",
+    "comments"
+   ]
+  },
+  {
+   "name": "E_water",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, with mock alarm",
+   "say": "And the water is coming!",
+   "check": "And the water is coming!",
+   "soft": [
+    "and",
+    "the",
+    "water",
+    "is",
+    "coming"
+   ]
+  },
+  {
+   "name": "AR_keymine",
+   "voice": "Alnilam",
+   "style": "confident and pushy, grabbing a key after a trick shot",
+   "say": "That key is mine!",
+   "check": "That key is mine!",
+   "soft": [
+    "that",
+    "key",
+    "is",
+    "mine"
+   ]
+  },
+  {
+   "name": "BR_never",
+   "voice": "Fenrir",
+   "style": "stubborn and defiant, one firm word",
+   "say": "Never!",
+   "check": "Never!",
+   "soft": [
+    "never"
+   ]
+  },
+  {
+   "name": "EG_pyramid",
+   "voice": "Orus",
+   "style": "calm, smug and unimpressed, like a bored pharaoh",
+   "say": "A maze? I grew up in a pyramid.",
+   "check": "A maze? I grew up in a pyramid.",
+   "soft": [
+    "a",
+    "maze",
+    "i",
+    "grew",
+    "up",
+    "in",
+    "pyramid"
+   ]
+  },
+  {
+   "name": "SE_whichway",
+   "voice": "Callirrhoe",
+   "style": "puzzled, looking around at a crossroads",
+   "say": "Which way?",
+   "check": "Which way?",
+   "soft": [
+    "which",
+    "way"
+   ]
+  },
+  {
+   "name": "CA_afteryou",
+   "voice": "Vindemiatrix",
+   "style": "very polite and friendly, letting someone pass first",
+   "say": "After you!",
+   "check": "After you!",
+   "soft": [
+    "after",
+    "you"
+   ]
+  },
+  {
+   "name": "E_egyptout",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively",
+   "say": "Egypt is out first!",
+   "check": "Egypt is out first!",
+   "soft": [
+    "egypt",
+    "is",
+    "out",
+    "first"
+   ]
+  },
+  {
+   "name": "EG_tooeasy",
+   "voice": "Orus",
+   "style": "smug and relaxed, a cool understatement",
+   "say": "Too easy.",
+   "check": "Too easy.",
+   "soft": [
+    "too",
+    "easy"
+   ]
+  },
+  {
+   "name": "NG_fastest",
+   "voice": "Sadachbia",
+   "style": "proud and excited, shouting while sprinting at full speed",
+   "say": "Fastest in Africa!",
+   "check": "Fastest in Africa!",
+   "soft": [
+    "fastest",
+    "in",
+    "africa"
+   ]
+  },
+  {
+   "name": "E_deadend",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a sudden shocked warning",
+   "say": "Dead end! Spikes!",
+   "check": "Dead end! Spikes!",
+   "soft": [
+    "dead",
+    "end",
+    "spikes"
+   ]
+  },
+  {
+   "name": "NG_toofast",
+   "voice": "Sadachbia",
+   "style": "dazed and sheepish, a soft sigh after a silly crash",
+   "say": "Too fast…",
+   "check": "Too fast…",
+   "soft": [
+    "too",
+    "fast"
+   ]
+  },
+  {
+   "name": "IT_mess",
+   "voice": "Rasalgethi",
+   "style": "loud, theatrical and annoyed, waving his hands",
+   "say": "This maze is a mess!",
+   "check": "This maze is a mess!",
+   "soft": [
+    "this",
+    "maze",
+    "is",
+    "a",
+    "mess"
+   ]
+  },
+  {
+   "name": "IN_breathe",
+   "voice": "Iapetus",
+   "style": "slow, calm and serene, like a yoga teacher",
+   "say": "Breathe. Just breathe.",
+   "check": "Breathe. Just breathe.",
+   "soft": [
+    "breathe",
+    "just"
+   ]
+  },
+  {
+   "name": "KR_shortest",
+   "voice": "Zephyr",
+   "style": "fast, focused and precise, like a pro gamer calling moves",
+   "say": "Shortest path: left, left, right.",
+   "check": "Shortest path: left, left, right.",
+   "soft": [
+    "shortest",
+    "path",
+    "left",
+    "right"
+   ]
+  },
+  {
+   "name": "MX_amigo",
+   "voice": "Algieba",
+   "style": "sly and friendly, a whispered plan, conspiratorial",
+   "say": "Amigo! Ambush at the red door?",
+   "check": "Amigo! Ambush at the red door?",
+   "soft": [
+    "amigo",
+    "ambush",
+    "at",
+    "the",
+    "red",
+    "door"
+   ]
+  },
+  {
+   "name": "IT_si",
+   "voice": "Rasalgethi",
+   "style": "enthusiastic, agreeing to a deal",
+   "say": "Si! Together!",
+   "check": "Si! Together!",
+   "soft": [
+    "si",
+    "together"
+   ]
+  },
+  {
+   "name": "US_thanks",
+   "voice": "Sadaltager",
+   "style": "cheeky and pleased, sneaking off with a stolen prize",
+   "say": "Thanks, guys!",
+   "check": "Thanks, guys!",
+   "soft": [
+    "thanks",
+    "guys"
+   ]
+  },
+  {
+   "name": "BR_hey",
+   "voice": "Fenrir",
+   "style": "an outraged shout, noticing a theft, one word",
+   "say": "Hey!",
+   "check": "Hey!",
+   "soft": [
+    "hey"
+   ]
+  },
+  {
+   "name": "AR_hey",
+   "voice": "Alnilam",
+   "style": "an outraged shout, noticing a theft, one word",
+   "say": "Hey!",
+   "check": "Hey!",
+   "soft": [
+    "hey"
+   ]
+  },
+  {
+   "name": "E_cloak",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, amazed",
+   "say": "Japan found the invisibility cloak!",
+   "check": "Japan found the invisibility cloak!",
+   "soft": [
+    "japan",
+    "found",
+    "the",
+    "invisibility",
+    "cloak"
+   ]
+  },
+  {
+   "name": "AU_danger",
+   "voice": "Achird",
+   "style": "relaxed and fearless, cheerful, a little reckless",
+   "say": "Danger that way? Good.",
+   "check": "Danger that way? Good.",
+   "soft": [
+    "danger",
+    "that",
+    "way",
+    "good"
+   ]
+  },
+  {
+   "name": "CA_careful",
+   "voice": "Vindemiatrix",
+   "style": "kind and worried, gentle",
+   "say": "Please be careful!",
+   "check": "Please be careful!",
+   "soft": [
+    "please",
+    "be",
+    "careful"
+   ]
+  },
+  {
+   "name": "KR_gg",
+   "voice": "Zephyr",
+   "style": "cool and casual, a short gamer sign-off",
+   "say": "G G.",
+   "check": "G G.",
+   "soft": [
+    "g"
+   ]
+  },
+  {
+   "name": "E_pro",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, impressed",
+   "say": "Like a pro!",
+   "check": "Like a pro!",
+   "soft": [
+    "like",
+    "a",
+    "pro"
+   ]
+  },
+  {
+   "name": "RU_three",
+   "voice": "Charon",
+   "style": "greedy, loud and triumphant, boasting",
+   "say": "Three keys! All mine!",
+   "check": "Three keys! All mine!",
+   "soft": [
+    "three",
+    "keys",
+    "all",
+    "mine"
+   ]
+  },
+  {
+   "name": "E_zero",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, with comic timing, a pause then a punchline",
+   "say": "Three keys… now zero!",
+   "check": "Three keys… now zero!",
+   "soft": [
+    "three",
+    "keys",
+    "now",
+    "zero"
+   ]
+  },
+  {
+   "name": "RU_where",
+   "voice": "Charon",
+   "style": "confused and outraged, looking around",
+   "say": "Where are my keys?!",
+   "check": "Where are my keys?!",
+   "soft": [
+    "where",
+    "are",
+    "my",
+    "keys"
+   ]
+  },
+  {
+   "name": "SE_useful",
+   "voice": "Callirrhoe",
+   "style": "pleased and practical, inspecting junk like treasure",
+   "say": "Useful. Very useful.",
+   "check": "Useful. Very useful.",
+   "soft": [
+    "useful",
+    "very"
+   ]
+  },
+  {
+   "name": "IN_trash",
+   "voice": "Iapetus",
+   "style": "calm and dry, a deadpan remark",
+   "say": "That's trash.",
+   "check": "That's trash.",
+   "soft": [
+    "that's",
+    "trash"
+   ]
+  },
+  {
+   "name": "SE_notlong",
+   "voice": "Callirrhoe",
+   "style": "confident and handy, a small smile in the voice",
+   "say": "Not for long.",
+   "check": "Not for long.",
+   "soft": [
+    "not",
+    "for",
+    "long"
+   ]
+  },
+  {
+   "name": "IT_amigo",
+   "voice": "Rasalgethi",
+   "style": "shocked and hurt, betrayed by a friend, one word",
+   "say": "Amigo?!",
+   "check": "Amigo?!",
+   "soft": [
+    "amigo"
+   ]
+  },
+  {
+   "name": "MX_business",
+   "voice": "Algieba",
+   "style": "cheeky and unapologetic, running off with the prize",
+   "say": "Sorry, amigo. Business!",
+   "check": "Sorry, amigo. Business!",
+   "soft": [
+    "sorry",
+    "amigo",
+    "business"
+   ]
+  },
+  {
+   "name": "UA_again",
+   "voice": "Umbriel",
+   "style": "annoyed but tough, getting back up quickly after being knocked down",
+   "say": "Again?!",
+   "check": "Again?!",
+   "soft": [
+    "again"
+   ]
+  },
+  {
+   "name": "E_betrayal",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, dramatic",
+   "say": "Betrayal at the red door!",
+   "check": "Betrayal at the red door!",
+   "soft": [
+    "betrayal",
+    "at",
+    "the",
+    "red",
+    "door"
+   ]
+  },
+  {
+   "name": "IT_gladiator",
+   "voice": "Rasalgethi",
+   "style": "proud and booming, shrugging off a hit",
+   "say": "Ha! Gladiator!",
+   "check": "Ha! Gladiator!",
+   "soft": [
+    "ha",
+    "gladiator"
+   ]
+  },
+  {
+   "name": "AU_noworries",
+   "voice": "Achird",
+   "style": "easy-going and cheerful, totally relaxed",
+   "say": "No worries, mate.",
+   "check": "No worries, mate.",
+   "soft": [
+    "no",
+    "worries",
+    "mate"
+   ]
+  },
+  {
+   "name": "E_yogi",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a gentle joke with comic timing",
+   "say": "Spikes can't stop a yogi. A rock can.",
+   "check": "Spikes can't stop a yogi. A rock can.",
+   "soft": [
+    "spikes",
+    "can't",
+    "stop",
+    "a",
+    "yogi",
+    "rock",
+    "can"
+   ]
+  },
+  {
+   "name": "FR_merci",
+   "voice": "Despina",
+   "style": "quick and cheeky, slipping past someone",
+   "say": "Merci!",
+   "check": "Merci!",
+   "soft": [
+    "merci"
+   ]
+  },
+  {
+   "name": "CA_sorry",
+   "voice": "Vindemiatrix",
+   "style": "confused and too polite, apologizing for no reason",
+   "say": "Oh… sorry?",
+   "check": "Oh… sorry?",
+   "soft": [
+    "oh",
+    "sorry"
+   ]
+  },
+  {
+   "name": "E_canada",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, amused, with comic timing",
+   "say": "Canada opened the door… for France.",
+   "check": "Canada opened the door… for France.",
+   "soft": [
+    "canada",
+    "opened",
+    "the",
+    "door",
+    "for",
+    "france"
+   ]
+  },
+  {
+   "name": "IT_betrayed",
+   "voice": "Rasalgethi",
+   "style": "dramatic and wounded, complaining loudly",
+   "say": "He betrayed me!",
+   "check": "He betrayed me!",
+   "soft": [
+    "he",
+    "betrayed",
+    "me"
+   ]
+  },
+  {
+   "name": "SE_hug",
+   "voice": "Callirrhoe",
+   "style": "kind and practical, offering comfort",
+   "say": "Want a hug? Or a shelf?",
+   "check": "Want a hug? Or a shelf?",
+   "soft": [
+    "want",
+    "a",
+    "hug",
+    "or",
+    "shelf"
+   ]
+  },
+  {
+   "name": "JP_allalong",
+   "voice": "Achernar",
+   "style": "quiet, calm and mysterious, almost a whisper",
+   "say": "I was here all along.",
+   "check": "I was here all along.",
+   "soft": [
+    "i",
+    "was",
+    "here",
+    "all",
+    "along"
+   ]
+  },
+  {
+   "name": "E_japan",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, startled and amazed",
+   "say": "Japan?! Where did you come from?!",
+   "check": "Japan?! Where did you come from?!",
+   "soft": [
+    "japan",
+    "where",
+    "did",
+    "you",
+    "come",
+    "from"
+   ]
+  },
+  {
+   "name": "RU_hadthree",
+   "voice": "Charon",
+   "style": "sad and grumpy, standing in water",
+   "say": "I had three keys.",
+   "check": "I had three keys.",
+   "soft": [
+    "i",
+    "had",
+    "three",
+    "keys"
+   ]
+  },
+  {
+   "name": "BR_hadone",
+   "voice": "Fenrir",
+   "style": "sad and resigned, standing in water",
+   "say": "I had one.",
+   "check": "I had one.",
+   "soft": [
+    "i",
+    "had",
+    "one"
+   ]
+  },
+  {
+   "name": "E_rising",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, urgent and excited",
+   "say": "The water is rising! One key left!",
+   "check": "The water is rising! One key left!",
+   "soft": [
+    "the",
+    "water",
+    "is",
+    "rising",
+    "one",
+    "key",
+    "left"
+   ]
+  },
+  {
+   "name": "SE_raft",
+   "voice": "Callirrhoe",
+   "style": "proud and excited, presenting an invention",
+   "say": "Flat-pack raft!",
+   "check": "Flat-pack raft!",
+   "soft": [
+    "flat",
+    "pack",
+    "raft"
+   ]
+  },
+  {
+   "name": "CA_dropped",
+   "voice": "Vindemiatrix",
+   "style": "helpful and cheerful, handing something back",
+   "say": "You dropped this!",
+   "check": "You dropped this!",
+   "soft": [
+    "you",
+    "dropped",
+    "this"
+   ]
+  },
+  {
+   "name": "E_eight",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a big final announcement",
+   "say": "Eight! The doors are closed!",
+   "check": "Eight! The doors are closed!",
+   "soft": [
+    "eight",
+    "the",
+    "doors",
+    "are",
+    "closed"
+   ]
+  },
+  {
+   "name": "CA_welcome",
+   "voice": "Vindemiatrix",
+   "style": "sweet and polite, a little proud",
+   "say": "You're welcome!",
+   "check": "You're welcome!",
+   "soft": [
+    "you're",
+    "welcome"
+   ]
+  },
+  {
+   "name": "E_swimming",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, amused, with comic timing",
+   "say": "Eight heroes out. Eight… went swimming.",
+   "check": "Eight heroes out. Eight… went swimming.",
+   "soft": [
+    "eight",
+    "heroes",
+    "out",
+    "went",
+    "swimming"
+   ]
+  },
+  {
+   "name": "E_welcome",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a big booming arena announcement",
+   "say": "Welcome to the Arena! One champion!",
+   "check": "Welcome to the Arena! One champion!",
+   "soft": [
+    "welcome",
+    "to",
+    "the",
+    "arena",
+    "one",
+    "champion"
+   ]
+  },
+  {
+   "name": "E_fight",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a loud starting shout, one word",
+   "say": "Fight!",
+   "check": "Fight!",
+   "soft": [
+    "fight"
+   ]
+  },
+  {
+   "name": "US_partners",
+   "voice": "Sadaltager",
+   "style": "friendly, offering a deal, a quick question",
+   "say": "Partners?",
+   "check": "Partners?",
+   "soft": [
+    "partners"
+   ]
+  },
+  {
+   "name": "FR_biensur",
+   "voice": "Despina",
+   "style": "smooth and charming, a little too sweet",
+   "say": "Bien sûr.",
+   "check": "Bien sûr.",
+   "soft": [
+    "bien",
+    "s",
+    "r"
+   ]
+  },
+  {
+   "name": "E_firstout",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, amused, with comic timing",
+   "say": "First out of the maze… first out of the arena!",
+   "check": "First out of the maze… first out of the arena!",
+   "soft": [
+    "first",
+    "out",
+    "of",
+    "the",
+    "maze",
+    "arena"
+   ]
+  },
+  {
+   "name": "US_partner",
+   "voice": "Sadaltager",
+   "style": "shocked and betrayed, one word",
+   "say": "Partner?!",
+   "check": "Partner?!",
+   "soft": [
+    "partner"
+   ]
+  },
+  {
+   "name": "FR_desole",
+   "voice": "Despina",
+   "style": "cool and unapologetic, a short shrug in the voice",
+   "say": "Désolé.",
+   "check": "Désolé.",
+   "soft": [
+    "d",
+    "sol"
+   ]
+  },
+  {
+   "name": "KR_baa",
+   "voice": "Zephyr",
+   "style": "a confused sheep bleat, funny",
+   "say": "Baa!",
+   "check": "Baa!",
+   "soft": [
+    "baa"
+   ]
+  },
+  {
+   "name": "MX_notlike",
+   "voice": "Algieba",
+   "style": "dramatic and wailing, losing a fight",
+   "say": "Not like this!",
+   "check": "Not like this!",
+   "soft": [
+    "not",
+    "like",
+    "this"
+   ]
+  },
+  {
+   "name": "E_back",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, amazed, a pause then a big reveal",
+   "say": "Australia… is back!",
+   "check": "Australia… is back!",
+   "soft": [
+    "australia",
+    "is",
+    "back"
+   ]
+  },
+  {
+   "name": "AU_told",
+   "voice": "Achird",
+   "style": "cocky and relaxed, after coming back to life",
+   "say": "Told you. No worries.",
+   "check": "Told you. No worries.",
+   "soft": [
+    "told",
+    "you",
+    "no",
+    "worries"
+   ]
+  },
+  {
+   "name": "E_ukraine",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, respectful and warm",
+   "say": "Ukraine fought till the end!",
+   "check": "Ukraine fought till the end!",
+   "soft": [
+    "ukraine",
+    "fought",
+    "till",
+    "the",
+    "end"
+   ]
+  },
+  {
+   "name": "FR_non",
+   "voice": "Despina",
+   "style": "a dramatic cry of defeat, one word",
+   "say": "Non!",
+   "check": "Non!",
+   "soft": [
+    "non"
+   ]
+  },
+  {
+   "name": "KR_ggwp",
+   "voice": "Zephyr",
+   "style": "calm and respectful, a pro gamer after winning",
+   "say": "G G. Well played.",
+   "check": "G G. Well played.",
+   "soft": [
+    "g",
+    "well",
+    "played"
+   ]
+  },
+  {
+   "name": "AU_rematch",
+   "voice": "Achird",
+   "style": "good-natured and cheerful, a sporting loser",
+   "say": "Rematch, mate!",
+   "check": "Rematch, mate!",
+   "soft": [
+    "rematch",
+    "mate"
+   ]
+  },
+  {
+   "name": "E_champion",
+   "voice": "Puck",
+   "style": "an excited, warm game-show host commentating a cartoon tournament, clear and lively, a big celebratory announcement, then asking the viewer",
+   "say": "Your champion: Korea! Who did you pick?",
+   "check": "Your champion: Korea! Who did you pick?",
+   "soft": [
+    "your",
+    "champion",
+    "korea",
+    "who",
+    "did",
+    "you",
+    "pick"
+   ]
+  },
+  {
+   "name": "UA_hammer",
+   "voice": "Umbriel",
+   "style": "a fierce battle shout, jumping to smash the ground",
+   "say": "Hammer time!",
+   "check": "Hammer time!",
+   "soft": [
+    "hammer",
+    "time"
+   ]
+  },
+  {
+   "name": "EG_darkness",
+   "voice": "Orus",
+   "style": "a deep, dramatic magic incantation",
+   "say": "Into the darkness!",
+   "check": "Into the darkness!",
+   "soft": [
+    "into",
+    "the",
+    "darkness"
+   ]
+  },
+  {
+   "name": "US_sky",
+   "voice": "Sadaltager",
+   "style": "a loud excited cowboy shout, calling a strike from the sky",
+   "say": "Sky's falling!",
+   "check": "Sky's falling!",
+   "soft": [
+    "sky's",
+    "falling"
+   ]
+  },
+  {
+   "name": "MX_papa",
+   "voice": "Algieba",
+   "style": "a gleeful wrestling shout, pulling everyone in",
+   "say": "Come to papa!",
+   "check": "Come to papa!",
+   "soft": [
+    "come",
+    "to",
+    "papa"
+   ]
+  },
+  {
+   "name": "FR_baguette",
+   "voice": "Despina",
+   "style": "a playful wizard shout, turning someone into a sheep, a silly pun",
+   "say": "Baa-guette!",
+   "check": "Baa-guette!",
+   "soft": [
+    "baa",
+    "guette"
+   ]
+  },
+  {
+   "name": "JP_silent",
+   "voice": "Achernar",
+   "style": "cold, quiet and deadly calm",
+   "say": "Silent blade.",
+   "check": "Silent blade.",
+   "soft": [
+    "silent",
+    "blade"
+   ]
+  },
+  {
+   "name": "AU_chop",
+   "voice": "Achird",
+   "style": "cheerful and fierce, swinging an axe",
+   "say": "Chop chop!",
+   "check": "Chop chop!",
+   "soft": [
+    "chop"
+   ]
+  },
+  {
+   "name": "KR_headshot",
+   "voice": "Zephyr",
+   "style": "sharp and excited, a pro gamer landing a perfect shot",
+   "say": "Headshot!",
+   "check": "Headshot!",
+   "soft": [
+    "headshot"
+   ]
+  },
+  {
+   "name": "MX_nicehat",
+   "voice": "Algieba",
+   "style": "teasing and cheeky",
+   "say": "Nice hat, cowboy!",
+   "check": "Nice hat, cowboy!",
+   "soft": [
+    "nice",
+    "hat",
+    "cowboy"
+   ]
+  },
+  {
+   "name": "US_nicemask",
+   "voice": "Sadaltager",
+   "style": "teasing back, amused",
+   "say": "Nice mask, wrestler!",
+   "check": "Nice mask, wrestler!",
+   "soft": [
+    "nice",
+    "mask",
+    "wrestler"
+   ]
+  },
+  {
+   "name": "UA_sleep",
+   "voice": "Umbriel",
+   "style": "mocking and cheerful, standing over a dizzy opponent",
+   "say": "Sleep well, pharaoh!",
+   "check": "Sleep well, pharaoh!",
+   "soft": [
+    "sleep",
+    "well",
+    "pharaoh"
+   ]
+  },
+  {
+   "name": "UA_ow",
+   "voice": "Umbriel",
+   "style": "hurt and confused, looking around",
+   "say": "Ow! Who did that?!",
+   "check": "Ow! Who did that?!",
+   "soft": [
+    "ow",
+    "who",
+    "did",
+    "that"
+   ]
+  },
+  {
+   "name": "JP_nobody",
+   "voice": "Achernar",
+   "style": "quiet, sly and mysterious, one word",
+   "say": "Nobody.",
+   "check": "Nobody.",
+   "soft": [
+    "nobody"
+   ]
+  },
+  {
+   "name": "AU_isthatall",
+   "voice": "Achird",
+   "style": "cocky and mocking, shrugging off a hit",
+   "say": "Is that all?",
+   "check": "Is that all?",
+   "soft": [
+    "is",
+    "that",
+    "all"
+   ]
+  },
+  {
+   "name": "KR_missed",
+   "voice": "Zephyr",
+   "style": "quick, cocky and playful, after dodging",
+   "say": "Missed me!",
+   "check": "Missed me!",
+   "soft": [
+    "missed",
+    "me"
+   ]
+  },
+  {
+   "name": "MX_next",
+   "voice": "Algieba",
+   "style": "cocky and hungry for more, one word",
+   "say": "Next!",
+   "check": "Next!",
+   "soft": [
+    "next"
+   ]
+  },
+  {
+   "name": "AU_watch",
+   "voice": "Achird",
+   "style": "friendly threat, teasing",
+   "say": "Watch your back, gamer!",
+   "check": "Watch your back, gamer!",
+   "soft": [
+    "watch",
+    "your",
+    "back",
+    "gamer"
+   ]
+  },
+  {
+   "name": "KR_always",
+   "voice": "Zephyr",
+   "style": "calm and cool, confident",
+   "say": "I always do.",
+   "check": "I always do.",
+   "soft": [
+    "i",
+    "always",
+    "do"
+   ]
+  },
+  {
+   "name": "UA_still",
+   "voice": "Umbriel",
+   "style": "tough and stubborn, proud",
+   "say": "Still standing!",
+   "check": "Still standing!",
+   "soft": [
+    "still",
+    "standing"
+   ]
+  },
+  {
+   "name": "JP_impossible",
+   "voice": "Achernar",
+   "style": "shocked and quiet, a stunned whisper",
+   "say": "Impossible…",
+   "check": "Impossible…",
+   "soft": [
+    "impossible"
+   ]
+  },
+  {
+   "name": "FR_staydown",
+   "voice": "Despina",
+   "style": "commanding and annoyed",
+   "say": "Stay down!",
+   "check": "Stay down!",
+   "soft": [
+    "stay",
+    "down"
+   ]
+  },
+  {
+   "name": "UA_makeme",
+   "voice": "Umbriel",
+   "style": "defiant and fierce, getting up again",
+   "say": "Make me!",
+   "check": "Make me!",
+   "soft": [
+    "make",
+    "me"
+   ]
+  },
+  {
+   "name": "JP_slow",
+   "voice": "Achernar",
+   "style": "cold and mocking, very calm",
+   "say": "Your arrows are slow.",
+   "check": "Your arrows are slow.",
+   "soft": [
+    "your",
+    "arrows",
+    "are",
+    "slow"
+   ]
+  },
+  {
+   "name": "KR_watchthis",
+   "voice": "Zephyr",
+   "style": "confident and focused, drawing a bow",
+   "say": "Watch this.",
+   "check": "Watch this.",
+   "soft": [
+    "watch",
+    "this"
+   ]
+  },
+  {
+   "name": "AU_justyou",
+   "voice": "Achird",
+   "style": "friendly but fierce, before a final duel",
+   "say": "Just you and me, mate.",
+   "check": "Just you and me, mate.",
+   "soft": [
+    "just",
+    "you",
+    "and",
+    "me",
+    "mate"
+   ]
+  },
+  {
+   "name": "KR_ggsoon",
+   "voice": "Zephyr",
+   "style": "cocky and calm, a pro gamer",
+   "say": "G G soon.",
+   "check": "G G soon.",
+   "soft": [
+    "g",
+    "soon"
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "name": "j00",
+   "pieces": [
+    "RU_mine",
+    "RU_three",
+    "RU_where",
+    "RU_hadthree"
+   ]
+  },
+  {
+   "name": "j01",
+   "pieces": [
+    "US_yeehaw",
+    "US_thanks",
+    "US_partners",
+    "US_partner",
+    "US_sky",
+    "US_nicemask"
+   ]
+  },
+  {
+   "name": "j02",
+   "pieces": [
+    "BR_gift",
+    "BR_never",
+    "BR_hey",
+    "BR_hadone"
+   ]
+  },
+  {
+   "name": "j03",
+   "pieces": [
+    "E_sixteen",
+    "E_pick",
+    "E_water",
+    "E_egyptout",
+    "E_deadend",
+    "E_cloak",
+    "E_pro",
+    "E_zero",
+    "E_betrayal",
+    "E_yogi",
+    "E_canada",
+    "E_japan",
+    "E_rising",
+    "E_eight",
+    "E_swimming",
+    "E_welcome",
+    "E_fight",
+    "E_firstout",
+    "E_back",
+    "E_ukraine",
+    "E_champion"
+   ]
+  },
+  {
+   "name": "j04",
+   "pieces": [
+    "AR_keymine",
+    "AR_hey"
+   ]
+  },
+  {
+   "name": "j05",
+   "pieces": [
+    "EG_pyramid",
+    "EG_tooeasy",
+    "EG_darkness"
+   ]
+  },
+  {
+   "name": "j06",
+   "pieces": [
+    "SE_whichway",
+    "SE_useful",
+    "SE_notlong",
+    "SE_hug",
+    "SE_raft"
+   ]
+  },
+  {
+   "name": "j07",
+   "pieces": [
+    "CA_afteryou",
+    "CA_careful",
+    "CA_sorry",
+    "CA_dropped",
+    "CA_welcome"
+   ]
+  },
+  {
+   "name": "j08",
+   "pieces": [
+    "NG_fastest",
+    "NG_toofast"
+   ]
+  },
+  {
+   "name": "j09",
+   "pieces": [
+    "IT_mess",
+    "IT_si",
+    "IT_amigo",
+    "IT_gladiator",
+    "IT_betrayed"
+   ]
+  },
+  {
+   "name": "j10",
+   "pieces": [
+    "IN_breathe",
+    "IN_trash"
+   ]
+  },
+  {
+   "name": "j11",
+   "pieces": [
+    "KR_shortest",
+    "KR_gg",
+    "KR_baa",
+    "KR_ggwp",
+    "KR_headshot",
+    "KR_missed",
+    "KR_always",
+    "KR_watchthis",
+    "KR_ggsoon"
+   ]
+  },
+  {
+   "name": "j12",
+   "pieces": [
+    "MX_amigo",
+    "MX_business",
+    "MX_notlike",
+    "MX_papa",
+    "MX_nicehat",
+    "MX_next"
+   ]
+  },
+  {
+   "name": "j13",
+   "pieces": [
+    "AU_danger",
+    "AU_noworries",
+    "AU_told",
+    "AU_rematch",
+    "AU_chop",
+    "AU_isthatall",
+    "AU_watch",
+    "AU_justyou"
+   ]
+  },
+  {
+   "name": "j14",
+   "pieces": [
+    "UA_again",
+    "UA_hammer",
+    "UA_sleep",
+    "UA_ow",
+    "UA_still",
+    "UA_makeme"
+   ]
+  },
+  {
+   "name": "j15",
+   "pieces": [
+    "FR_merci",
+    "FR_biensur",
+    "FR_desole",
+    "FR_non",
+    "FR_baguette",
+    "FR_staydown"
+   ]
+  },
+  {
+   "name": "j16",
+   "pieces": [
+    "JP_allalong",
+    "JP_silent",
+    "JP_nobody",
+    "JP_impossible",
+    "JP_slow"
+   ]
+  }
+ ],
+ "common": [
+  "no"
+ ]
+}

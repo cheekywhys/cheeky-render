@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- d2/danube.html — danube_1 («Дунай: одна уточка, 10 стран»): window.shot({t, w}) → PNG dataURL of the frame at t (w px wide, 1080 = full);
+     window.frame(T, w) → raw RGBA (video); window.faceSheet(times) → every hero's face crop at those times; window.duckAt(t) → the duck's arc length (debug).
+     Engine d2/danube_scenes.js; map B d2/map_style.js + d2/data/country_colors.js + relief; faces d2/face_sprites.js + faces_lib; flags tools/arena/lib (+ set5 HR AT, set8 HU RS BG MD); outfits d2/outfits.js; props d2/props_code.js. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="ball_rig.js"></script><script src="../faces_lib/parts/manifest.js"></script><script src="face_sprites.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script><script src="../tools/arena/lib/national_set1.js"></script>
+<script src="../tools/arena/lib/flags_set2.js"></script><script src="../tools/arena/lib/national_set2.js"></script><script src="../tools/arena/lib/flags_set3.js"></script>
+<script src="../tools/arena/lib/set5.js"></script><script src="../tools/arena/lib/set8.js"></script><script src="outfits.js"></script><script src="props_code.js"></script>
+<script src="tz_geodata.js"></script><script src="data/country_colors.js"></script><script src="map_style.js"></script><script src="data/relief/rivers.js"></script>
+<script src="danube_scenes.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded from d2/fonts');
+    await MAPSTYLE.loadRelief('data/relief/');
+    await FSPR.ready();
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true }); TL.setCanvas(out); TL.setMeta(DNB.tlMeta());
+    const size = w => { if (out.width !== w) { out.width = w; out.height = Math.round(w * 16 / 9); } };
+    window.shot = o => { const w = o.w || 1080; size(w); const t0 = performance.now(); DNB.draw(c, o.t, w / 1080); return { url: out.toDataURL('image/png'), ms: performance.now() - t0 }; };
+    window.frame = (T, w) => { size(w); DNB.draw(c, T, w / 1080); const px = c.getImageData(0, 0, out.width, out.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    // tools\own_land_check.mjs: which land each ball stands on (ground point = b.y, a bit inside the ball's foot)
+    window.ownLand = T => { size(1080); DNB.draw(c, T, 1); const wide = DNB.widthDeg(T) > 12; return DNB.ballsAt(T).map(b => ({ id: b.id, footOnly: wide ? 'общий план: шар больше малой страны' : null, air: Math.round(b.air), r: Math.round(b.r), x: Math.round(b.x), y: Math.round(b.y),
+      on: DNB.landAt(T, b.x, b.y - b.r * .15),
+      mid: DNB.landAt(T, b.x, b.y - b.r), body: [[-.55, -.4], [.55, -.4], [-.35, -1], [.35, -1], [0, -1.2]].map(([u, v]) => DNB.landAt(T, b.x + u * b.r, b.y + v * b.r)) })); };
+    // the faces sheet (CHANNEL_RULES §13): rows = heroes, columns = moments; crops from the real 1080 frame (FU_GEO: each ball's centre / radius)
+    const IDS = ['DE', 'AT', 'SK', 'HU', 'HR', 'RS', 'RO', 'BG', 'MD', 'UA'];
+    window.faceSheet = async times => { size(1080); const rows = {}, S = 240;
+      for (const t of times) { window.FU_GEO = []; DNB.draw(c, t, 1); const geo = window.FU_GEO; window.FU_GEO = null;
+        for (const g of geo) { if (!IDS.includes(g.id) || g.r < 12) continue; const h = g.r * 1.45, k = document.createElement('canvas'); k.width = k.height = S;
+          k.getContext('2d').drawImage(out, g.c[0] - h, g.c[1] - h * .95, 2 * h, 2 * h, 0, 0, S, S); (rows[g.id] = rows[g.id] || {})[t] = k; } }
+      const ids = IDS.filter(i => rows[i]), sh = document.createElement('canvas'); sh.width = 110 + S * times.length; sh.height = 40 + S * ids.length; const g = sh.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, sh.width, sh.height);
+      g.font = 'bold 26px Arial'; g.fillStyle = '#fff'; times.forEach((t, k) => g.fillText(t.toFixed(2) + ' с', 110 + k * S + 70, 28));
+      ids.forEach((id, r) => { g.fillStyle = '#fff'; g.fillText(id, 12, 40 + r * S + S / 2); times.forEach((t, k) => { const im = rows[id][t]; if (im) g.drawImage(im, 110 + k * S, 40 + r * S); else { g.fillStyle = '#556'; g.fillText('—', 110 + k * S + 100, 40 + r * S + S / 2); } }); });
+      return sh.toDataURL('image/png'); };
+    window.duckAt = t => DNB.duckS(t);
+    // key-frame sheets (STOP 1: every new object large next to its sample): outfits (the 10 balls dressed, r 170) and the duck (states + a plain ball of
+    // d2/fu_face.js for the outline / volume / shine level)
+    window.outfitSheet = t => { const S = 460, ids = ['DE', 'AT', 'SK', 'HU', 'HR', 'RS', 'RO', 'BG', 'MD', 'UA'], sh = document.createElement('canvas'); sh.width = S * 5; sh.height = S * 2 + 40;
+      const g = sh.getContext('2d'); g.fillStyle = '#2B6CB0'; g.fillRect(0, 0, sh.width, sh.height); const keep = window.TL; window.TL = null;
+      ids.forEach((id, i) => { const x = (i % 5) * S + S / 2, y = Math.floor(i / 5) * S + S * .8 + 30, k = OUTFIT.kit(id), tw = id === 'AT' ? .8 : 0;
+        const b = { id, x, y, r: 150, t, T: t, sx: 1, sy: 1, rot: .05 * Math.sin(t * 2 + i), air: 0, under: k.under, inside: k.inside, over: k.over, props: [], twirl: tw };
+        FSPR.ball(g, b, 'calm', 1, { eyes: 'eyes_white_normal', mouth: ['smirk_1_mouth', 'talk_smile', 'talk_I', 'smirk_2_mouth', 'talk_M', 'talk_M2', 'talk_U', 'talk_FV', 'talk_rest', 'smirk_3_mouth'][i], gaze: [0, 0], look: [0, 0] });
+        g.font = '900 34px "Arial Black"'; g.fillStyle = '#fff'; g.strokeStyle = '#1C2140'; g.lineWidth = 8; g.strokeText(id, (i % 5) * S + 16, Math.floor(i / 5) * S + 50); g.fillText(id, (i % 5) * S + 16, Math.floor(i / 5) * S + 50); });
+      OUTFIT.lib.skHatAt(g, 4 * S + 60, 2 * S - 40, 70, -.3, t);
+      window.TL = keep; return sh.toDataURL('image/png'); };
+    window.duckSheet = t => { const sh = document.createElement('canvas'); sh.width = 2000; sh.height = 900; const g = sh.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 900); gr.addColorStop(0, '#3FA4E8'); gr.addColorStop(1, '#1F6FB5'); g.fillStyle = gr; g.fillRect(0, 0, 2000, 900); const keep = window.TL; window.TL = null;
+      PROPS.wake(g, 330, 470, 190, 0, 1, t); PROPS.duck(g, 330, 470, 190, { t, dir: 1 }); PROPS.duck(g, 800, 470, 150, { t: t + .5, dir: -1, flap: .8, quack: 1, wet: .6 });
+      PROPS.duck(g, 1200, 470, 150, { t, dir: 1, spin: .35 });
+      FSPR.ball(g, { id: 'DE', x: 1690, y: 690, r: 190, t, T: t, sx: 1, sy: 1, rot: 0, air: 0, under: [], inside: [], over: [], props: [] }, 'calm', 1, { eyes: 'eyes_white_normal', mouth: 'smirk_1_mouth', gaze: [0, 0], look: [0, 0] });
+      PROPS.rope(g, [120, 820], [900, 800], 18, { t, sag: 30 }); for (let i = 0; i < 4; i++) PROPS.paprika(g, 1050 + i * 120, 810, 90, -.3 + i * .2); PROPS.splash(g, 1550, 160, 70, .35, 3); PROPS.bump(g, 1850, 120, 50, 1); PROPS.stars(g, 1300, 110, 90, t, 1);
+      g.font = '900 30px "Arial Black"'; g.fillStyle = '#fff'; g.fillText('duck / wake / rope / paprika / splash / stars / bump  —  sample level: ball (d2/fu_face.js)', 30, 40);
+      window.TL = keep; return sh.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

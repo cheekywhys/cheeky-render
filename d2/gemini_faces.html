@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- d2/gemini_faces.html — gemini_faces_probe_1: sheets of Gemini face sprites (d2/face_sprites.js) on our RIG balls (GB, BR).
+     window.sheet(parts) → sheet_br_gb (4 emotions × 3 variants × GB/BR); window.best(parts, picks, gosURL) → best_vs_gosudarst.
+     parts = {name: dataURL} (cut PNGs, passed from d2/gemini_faces_shots.mjs — no file:// reads, so the canvas is never tainted). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<script src="art.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script><script src="fu_face.js"></script>
+<script src="ball_rig.js"></script><script src="face_sprites.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    const EMO = ['shock', 'laugh', 'anger', 'horror'], RU = { shock: 'ШОК', laugh: 'СМЕХ', anger: 'ЗЛОСТЬ', horror: 'УЖАС' };
+    const LOOK = { shock: [.25, 0], laugh: [.2, .1], anger: [.35, .05], horror: [-.25, 0] };
+    const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.fillStyle = '#1B2536'; g.fillRect(0, 0, w, h); return [cv, g]; };
+    const ballOf = (id, x, y, r) => ({ id: id + Math.round(x), x, y: y + r /* y given as the centre; FUF.ball wants the ground point */, r, t: 0, air: 0, rot: 0, sx: 1, sy: 1, look: [0, 0], shadow: 0, keyMode: false, flagDraw: RIG.FLAG[id], inside: [], over: [], props: [] });
+    const txt = (g, s, x, y, px = 30, col = '#FFD84A') => { g.fillStyle = col; g.font = `bold ${px}px Arial`; g.textAlign = 'center'; g.fillText(s, x, y); };
+    window.sheet = async parts => {
+      const W = 340, H = 390, [cv, g] = mk(W * 6, H * 4);
+      for (const [row, emo] of EMO.entries()) for (let v = 1; v <= 3; v++) {
+        const E = await FSPR.load(parts[`${emo}${v}_eyes`]), M = await FSPR.load(parts[`${emo}${v}_mouth`]);
+        for (const [k, id] of ['GB', 'BR'].entries()) { const col = (v - 1) * 2 + k, x = W * col + W / 2, y = H * row + 205;
+          FSPR.ballImg(g, ballOf(id, x, y, 150), E, M, { look: LOOK[emo] }); txt(g, `${RU[emo]} ${v} · ${id}`, x, H * row + 382, 26, '#fff'); } }
+      return cv.toDataURL('image/png'); };
+    window.best = async (parts, picks, gos) => {   // picks: {emo: variant}; gos: {emo: [dataURL of the Gosudarst crop]}
+      const CW = 1180, CH = 520, [cv, g] = mk(CW * 2, CH * 2);
+      for (const [i, emo] of EMO.entries()) { const ox = CW * (i % 2), oy = CH * Math.floor(i / 2), v = picks[emo];
+        const E = await FSPR.load(parts[`${emo}${v}_eyes`]), M = await FSPR.load(parts[`${emo}${v}_mouth`]), G = await FSPR.load(gos[emo]);
+        txt(g, `${RU[emo]} ${v}:  наш (Gemini)  |  Gosudarst`, ox + CW / 2, oy + 44, 36);
+        FSPR.ballImg(g, ballOf('GB', ox + 290, oy + 290, 200), E, M, { look: LOOK[emo] });
+        const gh = 440, gw = gh * G.width / G.height; g.drawImage(G, ox + 600, oy + 66, gw, gh); }
+      return cv.toDataURL('image/png'); };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- d2/towers.html — «Башни» на новом движке шара (towers_engine_1, 22.12): window.shot({t, w}) → PNG кадра; window.frame(T, w) → RGBA (видео); window.sceneShot(id, t) → кадр одной сцены (сверка).
+     Движок d2/towers_engine.js, флаги d2/towers_flags.js, сцены d2/towers_<страна>.js. Сцены подряд — SCENES. Рисуется всегда 1080×1920, меньшая ширина — уменьшением (лента: tl '1080'). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}
+@font-face{font-family:"Arial Black";src:url("fonts/ariblk.ttf") format("truetype");font-weight:100 900;font-style:normal}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="art.js"></script><script src="timeline.js"></script><script src="fr_art.js"></script><script src="fu_art.js"></script>
+<script src="../tools/arena/lib/clib.js"></script><script src="../tools/arena/lib/flags_set1.js"></script>
+<script src="towers_engine.js"></script><script src="towers_flags.js"></script><script src="towers_italy.js"></script><script src="towers_uk.js"></script><script src="towers_egypt.js"></script>
+<script>
+(async () => {
+  try {
+    if (ART.init) await ART.init();
+    await document.fonts.load('900 60px "Arial Black"');
+    if (!document.fonts.check('900 60px "Arial Black"')) throw new Error('fonts not loaded from d2/fonts');
+    const BY = { IT: window.TOW_ITALY, GB: window.TOW_UK, EG: window.TOW_EGYPT }, SCENES = (new URLSearchParams(location.search).get('s') || 'IT,GB,EG').split(',').map(k => BY[k]).filter(Boolean);
+    const out = document.getElementById('out'), c = out.getContext('2d', { willReadFrequently: true });
+    const small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true });
+    TL.setCanvas(null); window.TOWERS = { END: TOW.filmLen(SCENES), scenes: SCENES, starts: TOW.starts(SCENES) }; TL.setMeta(TOW.meta(SCENES));
+    // рисунок в ленту не пишет (на время рисования TL спрятан: ART / FUA докладывают туда сами); данные — TOW.record
+    const clean = k => { k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.filter = 'none'; };
+    const quiet = fn => { const keep = window.TL; window.TL = null; try { fn(); } finally { window.TL = keep; } };
+    const draw = T => { clean(c); quiet(() => TOW.film(c, T, SCENES)); clean(c); TOW.record(c, T, SCENES); clean(c); };
+    const at = w => { if (w === 1080) return out; small.width = w; small.height = Math.round(w * 16 / 9); sc.imageSmoothingQuality = 'high'; sc.drawImage(out, 0, 0, small.width, small.height); return small; };
+    window.shot = o => { const t0 = performance.now(); draw(o.t); return { url: at(o.w || 1080).toDataURL('image/png'), ms: performance.now() - t0 }; };
+    window.frame = (T, w) => { draw(T); const k = at(w), px = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
+      return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(new Blob([px])); }); };
+    window.sceneShot = (id, t) => { clean(c); quiet(() => BY[id].draw(c, t)); return out.toDataURL('image/png'); };
+    window.sceneMs = (id, n = 60) => { const S = BY[id], t0 = performance.now(); for (let i = 0; i < n; i++) { clean(c); quiet(() => S.draw(c, i / n * S.end)); c.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; };
+    window.ready = true;
+  } catch (e) { console.error('FAIL ' + e.stack); window.ready = 'fail'; }
+})();
+</script></body></html>

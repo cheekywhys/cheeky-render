@@ -1,0 +1,40 @@
+name: gemini_models
+# 16.12 (owner: voices in one day on ALL Gemini TTS models): list the models our key can use (GET models — no TTS request, no quota).
+# Key = repo secret GEMINI_API_KEY, never printed. Artifact: gemini-models (models.json + tts.txt).
+on:
+  workflow_dispatch:
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: list
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p out/gm
+          python - <<'EOF'
+          import json, os, urllib.request
+          key = os.environ.get('GEMINI_API_KEY', '').strip().lstrip('﻿')
+          models, tok = [], ''
+          while True:
+              url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000' + (f'&pageToken={tok}' if tok else '')
+              r = urllib.request.Request(url, headers={'x-goog-api-key': key})
+              with urllib.request.urlopen(r, timeout=60) as f: j = json.loads(f.read())
+              models += j.get('models', []); tok = j.get('nextPageToken', '')
+              if not tok: break
+          slim = [{'name': m.get('name'), 'methods': m.get('supportedGenerationMethods'), 'display': m.get('displayName')} for m in models]
+          json.dump(slim, open('out/gm/models.json', 'w'), indent=1)
+          tts = [m for m in slim if 'tts' in (m['name'] or '').lower() or 'speech' in (m['display'] or '').lower()]
+          open('out/gm/tts.txt', 'w').write('\n'.join(f"{m['name']}\t{','.join(m['methods'] or [])}\t{m['display']}" for m in tts) + '\n')
+          print(f'{len(slim)} models; TTS:'); print(open('out/gm/tts.txt').read())
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-models
+          path: out/gm
+          retention-days: 1

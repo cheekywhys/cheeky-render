@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [page, js] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, protocolTimeout: 600000, args: ['--allow-file-access-from-files', '--disable-web-security'] });
+const p = await b.newPage();
+p.on('console', m => console.log('[page]', m.text().slice(0, 400)));
+p.on('pageerror', e => console.log('[err]', e.message));
+await p.goto(pathToFileURL(resolve(page)).href + '?w=540', { waitUntil: 'load' });
+await p.waitForFunction('window.ready', { timeout: 180000 });
+console.log(await p.evaluate(js));
+await b.close();
