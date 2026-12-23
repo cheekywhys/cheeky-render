@@ -1,0 +1,25 @@
+{
+    "clip":  "chat_probe",
+    "page":  "p.html",
+    "draw":  "ANGRY.draw",
+    "frames":  1100,
+    "fps":  60,
+    "seconds":  18.3333,
+    "track":  "music_lib\\MONTAGEM SUINGUE (Super Slowed) - DJ FKU.mp3",
+    "track_sha1":  "f7e497abc5f6709eae06bb684e3176d6b0113f22",
+    "pieces":  [
+                   {
+                       "len":  13.74648,
+                       "from":  45.829
+                   },
+                   {
+                       "len":  4.58216,
+                       "from":  16.04496
+                   }
+               ],
+    "crossfade_ms":  10,
+    "fade_out_ms":  10,
+    "volume":  0.48,
+    "limit":  0.6,
+    "test":  true
+}
